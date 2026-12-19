@@ -1,8 +1,8 @@
 # PostgreSQL schema
 
-[Documentation](README.md) / **Database** · Design v1
+[Documentation](README.md) / **Database** · Revision `0001` and planned tables
 
-PostgreSQL holds the published fact, its destinations and the result of every execution separately. A temporary receiver failure updates one delivery and leaves the original event intact. This reference describes the planned schema. No Alembic revision has been verified.
+[Revision `0001`](../migrations/versions/0001_identity_and_workspace_foundation.py) creates four application tables for identity and tenancy. Alembic tracks its revision in `alembic_version`. The other eight tables describe future work. They separate a published event, its destinations and each delivery attempt.
 
 [Relationships](#relationships) · [Tables](#tables) · [Ownership constraints](#ownership-constraints) · [Indexes](#indexes) · [Design review](#design-review)
 
@@ -23,24 +23,32 @@ Each engine can check out up to `pool_size + max_overflow` connections. The init
 
 Use `async with database.sessions() as session` outside HTTP or `Depends(get_session)` in FastAPI. Each independent task owns a new session. Merely creating a session does not check out a connection. The factory disables autoflush and expiration on commit. Use `await session.flush()` when generated values are needed before commit. An explicit `async with session.begin()` commits on success and rolls back on exception. Explicit `commit()` and `rollback()` are also available. Closing a session rolls back unfinished work and permanently closes that session. Request completion never commits a write.
 
-Development and integration use [separate PostgreSQL clusters](contributing.md#local-postgresql). The tests use temporary tables only. Readiness verifies connectivity, with no schema check. The 12 tables below remain a design for future migrations. Alembic must reuse the central settings and TLS policy.
+Development and integration use [separate PostgreSQL clusters](contributing.md#local-postgresql). [Migration tests](testing.md#postgresql-integration) use transaction-local search paths and roll back their schemas. Readiness still verifies connectivity only.
+
+### Migration ownership
+
+The [Alembic environment](../migrations/env.py) imports [registered models](../src/sluice/db/metadata.py) from the identity and workspace packages. The online CLI constructs one `Database` from `Settings`, uses the existing asyncpg connection and TLS policy, and disposes the engine on exit. Tests can supply their own transaction through `run_sync`. [Run migrations explicitly](contributing.md#database-migrations). FastAPI startup does no DDL.
 
 ## Relationships
 
-The diagrams split the same schema at the workspace boundary. The first shows who may act. The second shows where data may travel.
+**Implemented in `0001`.** Each identity belongs to one user. A membership links one user to one workspace.
 
 ```mermaid
 erDiagram
     users ||--o{ auth_identities : authenticates
     users ||--o{ workspace_members : joins
-    workspaces ||--|{ workspace_members : contains
-    users ||--o{ api_keys : creates
-    workspaces ||--o{ api_keys : owns
-    workspaces ||--o{ applications : manages
+    workspaces ||--o{ workspace_members : contains
 ```
+
+The database permits a workspace with zero members. The future service must create the first owner in the same transaction and serialize changes that could remove the last owner.
+
+**Planned.** Credentials, recipient configuration and delivery will reference the foundation.
 
 ```mermaid
 erDiagram
+    users ||--o{ api_keys : creates
+    workspaces ||--o{ api_keys : owns
+    workspaces ||--o{ applications : manages
     applications ||--o{ endpoints : configures
     endpoints ||--o{ endpoint_subscriptions : filters
     endpoints ||--o{ endpoint_secrets : signs
@@ -50,21 +58,21 @@ erDiagram
     deliveries ||--o{ delivery_attempts : records
 ```
 
-The one-owner minimum is a service invariant. Create the first membership in the workspace transaction and serialize changes that could remove the last owner.
-
 ## Tables
 
-Use one shared schema with SQLAlchemy 2.x, asyncpg and Alembic. Each internal `id` is a non-null BIGINT identity primary key. The API maps `public_id` to `id` on exposed resources. Keep integer joins internal. Store timestamps as TIMESTAMPTZ and return UTC. A default on `updated_at` initializes it only. Update it explicitly on changes.
+In `0001`, PostgreSQL generates each internal `id` as `BIGINT GENERATED ALWAYS AS IDENTITY`. Primary keys are named `pk_users`, `pk_auth_identities`, `pk_workspaces` and `pk_workspace_members`. Join on these keys internally. For users and workspaces, `gen_random_uuid()` supplies a native UUID. Future API schemas must expose only `public_id` as `id`.
+
+Store timestamps as `TIMESTAMPTZ` and return UTC. `now()` uses the transaction start time. It initializes `created_at`, `updated_at` and `joined_at` on insert. Services must set `updated_at=func.now()` explicitly in each update to a user or workspace. There is no update trigger or implicit ORM write.
 
 ### users
 
-Local user profile. Email is contact data. Never use it to merge identities across providers.
+**Implemented.** `uq_users_public_id` makes the public identifier unique. [ADR 003](decisions/0003-optional-contact-email.md) changes the original required email to optional contact data because a verified session may lack an email. Never fabricate an address or use it to identify or merge users.
 
 | Column | PostgreSQL type | Rules | Reference |
 | --- | --- | --- | --- |
 | `id` | `BIGINT` | PK · identity · required | — |
 | `public_id` | `UUID` | required · unique · default gen_random_uuid() | — |
-| `email` | `VARCHAR(320)` | required | — |
+| `email` | `VARCHAR(320)` | optional · non-unique | — |
 | `full_name` | `VARCHAR(255)` | optional | — |
 | `avatar_url` | `TEXT` | optional | — |
 | `created_at` | `TIMESTAMPTZ` | required · default NOW() | — |
@@ -72,7 +80,7 @@ Local user profile. Email is contact data. Never use it to merge identities acro
 
 ### auth_identities
 
-Map a verified external subject to one user. Bind each provider namespace to one configured issuer. Record login time only when the application can identify a login.
+**Implemented mapping.** `fk_auth_identities_user_id_users` references the local user. The future verifier must bind each server-configured `provider` namespace permanently to one trusted Clerk issuer and take `provider_user_id` from its verified subject. Never accept a caller-selected namespace. A second issuer needs a distinct namespace. Sharing one would require adding issuer to the key first. Record login time only for an identified login.
 
 | Column | PostgreSQL type | Rules | Reference |
 | --- | --- | --- | --- |
@@ -87,7 +95,7 @@ Map a verified external subject to one user. Bind each provider namespace to one
 
 ### workspaces
 
-An organization boundary. Treat a slug as a display route. Keep ownership attached to immutable IDs.
+**Implemented.** `uq_workspaces_public_id` and `uq_workspaces_slug` enforce uniqueness independently. Future writers must trim outer whitespace, lowercase ASCII letters and require nonempty alphanumeric segments separated by single hyphens. Apply the same normalization on lookup. PostgreSQL enforces uniqueness on the stored value only. Use immutable IDs for ownership.
 
 | Column | PostgreSQL type | Rules | Reference |
 | --- | --- | --- | --- |
@@ -100,7 +108,7 @@ An organization boundary. Treat a slug as a display route. Keep ownership attach
 
 ### workspace_members
 
-An owner or member role applies inside exactly one workspace. A user may hold different roles in different workspaces.
+**Implemented.** `ck_workspace_members_role` allows only `owner` and `member`. The same user can hold different roles across workspaces. `fk_workspace_members_workspace_id_workspaces` and `fk_workspace_members_user_id_users` reference their parents. All three foundation foreign keys use PostgreSQL's default `NO ACTION` on delete. There are no cascading ORM relationships.
 
 | Column | PostgreSQL type | Rules | Reference |
 | --- | --- | --- | --- |
@@ -111,6 +119,10 @@ An owner or member role applies inside exactly one workspace. A user may hold di
 | `joined_at` | `TIMESTAMPTZ` | required · default NOW() | — |
 
 **Unique** · `uq_workspace_member` on `(workspace_id, user_id)`
+
+### Planned tables
+
+The following eight tables and their [ownership constraints](#ownership-constraints) are outside revision `0001`.
 
 ### api_keys
 
@@ -275,11 +287,12 @@ The parent unique keys above provide the referenced column sets. A delivery for 
 
 ## Indexes
 
-Candidate access paths are listed below. Check execution plans on representative data before retaining overlapping indexes. Reuse primary and unique indexes where they already serve the query.
+**Implemented.** PostgreSQL backs the four primary keys and five unique constraints with unique B-tree indexes of the same names. `uq_workspace_member` supports workspace-first lookups. The additional non-unique B-tree `ix_workspace_members_user_id_workspace_id` on `workspace_members (user_id, workspace_id)` supports listing a user's workspaces.
+
+**Planned.** Check execution plans on representative data before retaining overlapping indexes.
 
 | Query | Candidate key or existing constraint |
 | --- | --- |
-| Workspaces for a user | `workspace_members (user_id, workspace_id)` |
 | Resolve publisher credential | Unique `api_keys (key_hash)` |
 | Find enabled destinations | `endpoints (workspace_id, application_id, id) WHERE is_enabled` if justified |
 | Match exact subscription | Existing unique `(endpoint_id, event_type)` after scoping endpoints |
@@ -298,13 +311,10 @@ Candidate access paths are listed below. Check execution plans on representative
 
 ## Design review
 
-The 12 definitions above preserve the supplied schema. Identity primary keys are shown as required throughout. These are proposed changes or checks for the migration review.
+Revision `0001` resolves the foundation questions above. The remaining decisions apply to future migrations.
 
 | Stage | Decision needed | Recommended handling |
 | --- | --- | --- |
-| Foundation | Required email may be missing from a session | Resolve a trusted profile before insert or explicitly migrate email to nullable. Never invent a value or merge by email. |
-| Foundation | Multiple Clerk instances | Bind each provider namespace to one trusted issuer. If issuers share a namespace, add issuer to the identity key first. |
-| Foundation | Roles and timestamps | Constrain roles to owner and member. Update mutable timestamps explicitly. |
 | Direct | Historical destination | Add an immutable destination snapshot or version reference before allowing URL edits. Refuse old sends when the approved target changes. |
 | Direct | Event occurrence | The base schema has only ingestion time. Add a dedicated occurrence timestamp before promising an independent event time. |
 | Direct | Integrity checks | Require positive attempt numbers, nonnegative durations and counts, valid HTTP status ranges and documented lifecycle states. |

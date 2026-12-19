@@ -20,14 +20,17 @@ The [integration fixture](../tests/integration/conftest.py) reads only `.env.tes
 
 - [Session tests](../tests/integration/test_database.py) run real sequential and concurrent queries, explicit transaction and rollback checks on a temporary table, pool exhaustion, query failure, command timeout and cancellation. A one-slot pool exposes leaks.
 - [Probe tests](../tests/integration/test_probes.py) check lazy acquisition, repeated readiness, deadline expiry while the single slot is occupied, recovery, dependency cleanup after request cancellation and engine disposal on normal and exceptional shutdown.
-- For a separate socket-level check, follow the [controlled outage drill](operations.md#local-database-outage). The automated suite never stops a database. Local TLS verification used a temporary trusted CA and a negative untrusted-CA check. RDS, migrations and deployed behavior remain unverified.
+- [Foundation tests](../tests/integration/test_foundation.py) recheck the connected database, role and port, then create a unique schema and limit the transaction's search path to it. Alembic shares that connection. Session commits release savepoints and the outer rollback discards rows, DDL and revision history.
+- The migration test starts empty, upgrades to `0001`, inspects keys, identities, the role check and reverse membership index, downgrades to base, reapplies and runs `alembic check`. [CLI verification](contributing.md#database-migrations) also covers a fresh disposable database.
+- PostgreSQL generates IDs, UUIDs and timestamps. Tests check explicit modification times, optional and shared email, issuer-scoped subjects, and independent roles for one user in two workspaces. They verify SQLSTATE and constraint names for duplicate keys, invalid foreign keys and an invalid role. The failed membership rolls back its workspace. P01–P03 still need service and authorization tests.
+- For a separate socket-level check, follow the [controlled outage drill](operations.md#local-database-outage). The automated suite never stops a database. Local TLS verification used a temporary trusted CA and a negative untrusted-CA check. RDS and deployed behavior remain unverified.
 
 pytest discovers tests under `tests/` using importlib mode. Unknown markers and configuration keys are errors. pytest-asyncio automatically runs async tests and fixtures with function-scoped event loops by default.
 
 | Directory | Marker | Scope |
 | --- | --- | --- |
 | `tests/unit/` | `unit` | Package installation and configuration |
-| `tests/integration/` | `integration` | Real PostgreSQL, sessions, pooling and probes |
+| `tests/integration/` | `integration` | Real PostgreSQL, migrations, constraints, sessions, pooling and probes |
 | `tests/api/` | `api` | Application lifecycle, isolation, liveness and OpenAPI |
 | `tests/e2e/` | `e2e` | Pending workflows across running components |
 
@@ -68,8 +71,8 @@ In the direct baseline, stop after step 2 and record the absence of automatic re
 
 ## Foundation checks
 
-- Run migrations on an empty database and compare the current revision to the expected head. Review the four initial tables and uniqueness constraints.
-- [Local liveness and readiness](operations.md#local-database-outage) passed the outage drill. Repeat after migrations and in deployment.
+- The [local migration cycle](progress.md#local-evidence) passed on an empty test database. Repeat it for each revision and inspect the generated constraints.
+- [Local liveness and readiness](operations.md#local-database-outage) passed the outage drill before and after the foundation migration. Repeat in deployment.
 - Reject missing, expired, invalidly signed and wrong-issuer tokens. Verify one valid real Clerk session independently.
 - Request cancellation and exception cleanup passed locally. Repeat with the future transactional routes.
 - Test unauthorized access to both member and owner operations. A successful response must contain only permitted fields.

@@ -40,6 +40,52 @@ Stop only the selected cluster with `bash scripts/postgres.sh test stop` or `bas
 
 **Troubleshooting.** Check `pg_config --bindir` for `initdb` and `pg_ctl`. If startup fails, check `ss -Hltn` for port conflicts and inspect the target's private `server.log` locally. Leave unrelated services running. For a persistent 503, check the target, inherited database overrides, pool pressure and [TLS policy](security.md#database-credentials-and-tls). Never paste secrets or full connection strings into diagnostics.
 
+## Database migrations
+
+Run from the Git root. [Alembic](../migrations/env.py) uses the same `Settings` and TLS configuration as the application. Online commands read the process environment. Use uv's explicit file selection locally in a shell without inherited `DATABASE_*`, `SLUICE_*` or `UV_ENV_FILE` overrides. Confirm the cluster, role and database before any write. The API never migrates on startup. A successful readiness probe establishes connectivity only.
+
+### Verify on the disposable cluster
+
+Start the test cluster as [above](#local-postgresql). Confirm `.env.test` selects test mode, loopback port 55433 and `sluice_test` for both database and role. Use a dedicated database with no unrelated objects. Never display the URL. The first two commands can run without credentials.
+
+```bash
+uv run --locked alembic heads
+uv run --locked alembic upgrade head --sql
+uv run --locked --env-file .env.test alembic current
+uv run --locked --env-file .env.test alembic upgrade head
+uv run --locked --env-file .env.test alembic current
+uv run --locked --env-file .env.test alembic check
+uv run --locked pytest -q tests/integration/test_foundation.py
+```
+
+Expect no initial revision on a fresh database, then `0001 (head)` and no new upgrade operations. `check` compares registered metadata with the database at head. Review checks, defaults, identity columns and constraint names separately. The [integration tests](testing.md#postgresql-integration) repeat the migration cycle in a fresh schema inside a rolled-back transaction.
+
+**Manual reversal deletes all four application tables.** Use only on the confirmed disposable test cluster immediately after a fresh upgrade, with all four tables empty and no other clients. Otherwise use the isolated tests above. Never reverse development or shared data for this check.
+
+```bash
+uv run --locked --env-file .env.test alembic downgrade base
+uv run --locked --env-file .env.test alembic current
+uv run --locked --env-file .env.test alembic upgrade head
+uv run --locked --env-file .env.test alembic current
+uv run --locked --env-file .env.test alembic check
+```
+
+At base, `current` reports no revision. An empty `alembic_version` table may remain. After reapplying, compare `current` to `heads` again.
+
+### Prepare development
+
+Start the persistent cluster and confirm the generated `.env` targets `127.0.0.1:55432` with database and role `sluice_dev`. Inspect the current revision before applying reviewed forward migrations. Stop if the database or its contents are unexpected.
+
+```bash
+uv run --locked --env-file .env alembic current
+uv run --locked --env-file .env alembic upgrade head
+uv run --locked --env-file .env alembic check
+```
+
+### Author a revision
+
+Start with the disposable database at the previous head, change the feature models and register them in [the metadata module](../src/sluice/db/metadata.py). Generate a candidate with `uv run --locked --env-file .env.test alembic revision --autogenerate -m "describe the schema change"`. Inspect both directions, dependencies, names and any proposed drops against [the schema](database.md). Format the revision and run the migration checks before using it elsewhere.
+
 ## Run the API
 
 From the repository root, start Uvicorn on loopback.
@@ -109,7 +155,7 @@ git diff --cached --check
 
 Pre-commit checks tracked files. Stage new files before the final run and review the staged diff for local configuration or credentials.
 
-**Pending migration checks.** Once the Alembic environment exists, point it at a confirmed disposable PostgreSQL database. Check `uv run --locked alembic current` against `uv run --locked alembic heads` after `uv run --locked alembic upgrade head`. Inspect schema changes and exercise the relevant [failure cases](testing.md).
+For model or revision changes, also run the [database migration checks](#database-migrations) and exercise the relevant [failure cases](testing.md).
 
 ## Review a change
 
