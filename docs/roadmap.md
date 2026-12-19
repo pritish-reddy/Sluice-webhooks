@@ -21,10 +21,10 @@ The starting point is the existing Python package. The first executable mileston
 
 - [x] Resolve runtime compatibility, lock dependencies and verify the [development tools and package import](progress.md) (06A).
 - [x] Verify the [application factory](architecture.md#local-application), typed settings, lifespan cleanup and public [liveness probe](api.md#process-liveness) locally (06B).
-- [ ] Add PostgreSQL resource management and a database-backed readiness probe (06C).
+- [x] Verify [PostgreSQL resource management](database.md#connection-management) and [database readiness](api.md#database-readiness) locally (06C).
+- [x] Verify liveness and readiness through a [local PostgreSQL outage and restoration](operations.md#local-database-outage) (06C).
+- [ ] Apply the foundation migration for users, external identities, workspaces and memberships (06D).
 - [ ] Add request IDs, logging, CORS and consistent errors (06E).
-- [ ] Verify liveness and readiness through a PostgreSQL outage and restoration.
-- [ ] Apply the foundation migration for users, external identities, workspaces and memberships.
 - [ ] Resolve the [identity and email decisions](database.md#design-review). Verify one real Clerk session and negative token cases.
 - [ ] Prove workspace creation is atomic and demonstrate cross-tenant denial with two users.
 - [ ] Review the diff, run [quality checks](contributing.md#verification) and record actual test results and the migration head.

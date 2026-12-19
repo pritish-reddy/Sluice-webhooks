@@ -2,7 +2,7 @@
 
 [Repository](../README.md) / **Documentation**
 
-This is a design reference for the first release. The [implementation checkpoint](progress.md) records what runs locally and the next task. The [liveness probe](api.md#process-liveness) runs locally. Business API examples describe proposed behavior. The verification pages describe how to collect evidence once the corresponding features exist.
+This is a design reference for the first release. The [implementation checkpoint](progress.md) records what runs locally and the next task. The [liveness](api.md#process-liveness) and [database readiness](api.md#database-readiness) probes run locally. Business API examples describe proposed behavior. The verification pages describe how to collect evidence once the corresponding features exist.
 
 ## Choose a starting point
 

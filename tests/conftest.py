@@ -7,5 +7,17 @@ import pytest
 def isolate_settings(monkeypatch: pytest.MonkeyPatch) -> None:
     """Prevent developer and CI application settings from leaking into tests."""
     for name in list(os.environ):
-        if name.upper().startswith("SLUICE_"):
+        if name.upper().startswith(("SLUICE_", "DATABASE_", "TEST_DATABASE_")):
             monkeypatch.delenv(name)
+    for name in (
+        "PGHOST",
+        "PGPORT",
+        "PGUSER",
+        "PGPASSWORD",
+        "PGDATABASE",
+        "PGSSLMODE",
+        "PGPASSFILE",
+    ):
+        monkeypatch.delenv(name, raising=False)
+    # A synthetic, unconnected target for factory tests. Integration replaces it explicitly.
+    monkeypatch.setenv("DATABASE_URL", "postgresql+asyncpg://test:synthetic@127.0.0.1:1/unit")

@@ -31,10 +31,9 @@ async def test_health_is_public_and_unversioned() -> None:
         assert response.headers["content-type"] == "application/json"
         assert response.json() == {"status": "ok"}
         assert (await client.get("/v2/health")).status_code == 404
-        assert (await client.get("/ready")).status_code == 404
 
 
-async def test_development_docs_describe_only_liveness() -> None:
+async def test_development_docs_describe_only_probes() -> None:
     app = create_app(Settings(app_name="Custom API", app_version="1.2.3"))
     async with running_client(app) as client:
         docs = await client.get("/docs")
@@ -46,7 +45,11 @@ async def test_development_docs_describe_only_liveness() -> None:
 
     assert schema["info"]["title"] == "Custom API"
     assert schema["info"]["version"] == "1.2.3"
-    assert set(schema["paths"]) == {"/health"}
+    assert set(schema["paths"]) == {"/health", "/ready"}
+    readiness = schema["paths"]["/ready"]["get"]
+    assert not readiness.get("security")
+    assert set(readiness["responses"]) == {"200", "503"}
+    assert "application/problem+json" in readiness["responses"]["503"]["content"]
     assert set(schema["paths"]["/health"]) == {"get"}
     operation = schema["paths"]["/health"]["get"]
     assert not operation.get("security")
@@ -83,6 +86,8 @@ async def test_concurrent_apps_keep_independent_settings(monkeypatch: pytest.Mon
     monkeypatch.setenv("SLUICE_APP_NAME", "Changed after creation")
     async with running_client(first) as client:
         async with running_client(second) as other:
+            assert first.state.database.engine is not second.state.database.engine
+            assert first.state.database.sessions is not second.state.database.sessions
             assert (await client.get("/name")).json() == "First"
             assert (await other.get("/name")).json() == "Second"
         assert not hasattr(second.state, "settings")
@@ -98,3 +103,4 @@ async def test_lifespan_cleans_up_on_exception() -> None:
             assert app.state.settings is settings
             raise RuntimeError("interrupted")
     assert not hasattr(app.state, "settings")
+    assert not hasattr(app.state, "database")

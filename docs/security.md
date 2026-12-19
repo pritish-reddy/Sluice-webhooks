@@ -4,6 +4,16 @@
 
 The sensitive boundary is the path from a workspace credential to an outbound network request. An attacker who can select another recipient or an unapproved URL could cause a disclosure even when authentication succeeds.
 
+## Database credentials and TLS
+
+**Implemented locally.** Keep database URLs in ignored files or inject them through the environment. The [local helper](../scripts/postgres.sh) creates independent random credentials with private file permissions, loopback-only listeners, peer authentication on private sockets and SCRAM password authentication over TCP. Leave the test cluster isolated from development. Never commit or log connection strings, raw settings, exception payloads or private CA material.
+
+`Settings` treats `DATABASE_URL` as a secret and masks it before model validation errors are captured. SQLAlchemy echo is off and statement parameters are hidden. The public readiness response contains no driver diagnostics. Encode reserved characters in the username and password. URL parameters are rejected so they cannot override TLS, timeouts or the target host.
+
+The default `verify-full` mode passes a [Python client SSL context](https://docs.python.org/3/library/ssl.html#ssl.create_default_context) to [asyncpg](https://magicstack.github.io/asyncpg/current/api/index.html). It verifies the certificate chain and hostname with system trust or `DATABASE_SSL_CA_FILE`. Only non-production loopback connections may explicitly disable TLS. A CA file with disabled TLS is invalid.
+
+For a future managed database, inject `DATABASE_URL` using the deployed environment, set `SLUICE_ENVIRONMENT=production` and `DATABASE_SSL_MODE=verify-full`, use the provider's DNS endpoint and mount the trusted CA bundle when required. Follow [Amazon RDS certificate guidance](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/PostgreSQL.Concepts.General.SSL.html) for RDS. Certificate verification was exercised locally. No RDS connection or cloud secret integration has been verified.
+
 ## Human and machine access
 
 | Operation | Workspace owner | Member | Publisher key |

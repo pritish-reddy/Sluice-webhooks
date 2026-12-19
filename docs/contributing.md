@@ -6,7 +6,7 @@ Start with the [implementation checkpoint](progress.md). Work from the existing 
 
 ## Set up a checkout
 
-Use Git, [uv](https://docs.astral.sh/uv/getting-started/installation/) and Python 3.15. The first sync creates `.venv`, provisions the pinned Python version if needed and installs Sluice in editable mode with its runtime and `dev` dependencies. No manual activation, `.env` or database is needed.
+Use Git, [uv](https://docs.astral.sh/uv/getting-started/installation/) and Python 3.15. The first sync creates `.venv`, provisions the pinned Python version if needed and installs Sluice in editable mode with its runtime and `dev` dependencies. Sync requires no manual activation or database. The server needs database settings and the full suite needs a separate PostgreSQL instance.
 
 ```bash
 git status --short --branch
@@ -17,6 +17,28 @@ uv run --locked pre-commit install
 ```
 
 The last command installs a hook in this checkout. Keep uv on your `PATH` for commits. The hooks run the locked Ruff and `pre-commit-hooks` tools. They check Python lint and formatting, validate YAML and TOML, and fix trailing whitespace and final newlines outside Markdown. Review and restage any fixes.
+
+## Local PostgreSQL
+
+Use the native Linux or WSL2 PostgreSQL server and client binaries. The helper needs Bash, `pg_config` pointing to the server binaries and `openssl`. Verified with PostgreSQL 18.7. Run as your regular Linux user from the checkout. Ports 55432 and 55433 must be free on first start. The helper leaves the system cluster on 5432 alone.
+
+```bash
+bash scripts/postgres.sh dev start
+bash scripts/postgres.sh test start
+bash scripts/postgres.sh dev status
+bash scripts/postgres.sh test status
+```
+
+| Target | Loopback port | Private data directory | Generated configuration |
+| --- | --- | --- | --- |
+| Persistent development | 55432 | `.pgdata/dev` | `.env` |
+| Disposable integration | 55433 | `.pgdata/test` | `.env.test` |
+
+[The helper](../scripts/postgres.sh) initializes separate clusters on first start and creates a dedicated login, database and random password for each. Start before creating `.env`. It refuses to overwrite an existing file during setup. Keep any existing configuration private and preserve it separately before initializing. Add overrides to the generated file as needed. Never print or commit these files.
+
+Stop only the selected cluster with `bash scripts/postgres.sh test stop` or `bash scripts/postgres.sh dev stop`. Start again with the same `start` command. Stop preserves data. The test database can be stopped for [outage drills](operations.md#local-database-outage) without touching development.
+
+**Troubleshooting.** Check `pg_config --bindir` for `initdb` and `pg_ctl`. If startup fails, check `ss -Hltn` for port conflicts and inspect the target's private `server.log` locally. Leave unrelated services running. For a persistent 503, check the target, inherited database overrides, pool pressure and [TLS policy](security.md#database-credentials-and-tls). Never paste secrets or full connection strings into diagnostics.
 
 ## Run the API
 
@@ -41,7 +63,27 @@ The server reads the optional UTF-8 `.env` in its working directory at creation.
 | `SLUICE_API_PREFIX` | `/v1` | `/v` plus a positive integer without leading zeros, reserved for future business routes |
 | `SLUICE_DOCS_ENABLED` | `true` | Enables schema and documentation pages in development and test. Production always hides them. |
 
-The server ignores unrelated dotenv entries and rejects unknown `SLUICE_` names in that file. Database and Clerk settings remain planned. For in-process tests, inject `create_app(Settings(environment="test"))`. The direct factory skips dotenv loading.
+The server ignores unrelated dotenv entries and rejects unknown `SLUICE_` names in that file. The direct application factory skips dotenv loading. Tests supply controlled settings. Clerk configuration remains planned.
+
+## Database settings
+
+Use the unprefixed variables below in the same Pydantic `Settings` model. Keep credentials in private configuration. The initial limits bound waiting and concurrency during development. Tune against the [connection budget](database.md#connection-management) and measured workload.
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `DATABASE_URL` | Required | `postgresql+asyncpg` with percent-encoded user and password, host, optional port and database. No URL query parameters or fragments |
+| `DATABASE_POOL_SIZE` | 5 | Persistent pool size, 1–100 |
+| `DATABASE_MAX_OVERFLOW` | 5 | Temporary connections, 0–100 |
+| `DATABASE_POOL_TIMEOUT` | 10 s | Checkout wait |
+| `DATABASE_POOL_RECYCLE` | 1800 s | Recycle aged connections on checkout, 1–86400 s |
+| `DATABASE_POOL_PRE_PING` | true | Check reused connections before checkout |
+| `DATABASE_CONNECT_TIMEOUT` | 5 s | Driver connection establishment |
+| `DATABASE_COMMAND_TIMEOUT` | 15 s | Driver command execution |
+| `DATABASE_READINESS_TIMEOUT` | 3 s | Overall probe deadline, positive and at most 30 s |
+| `DATABASE_SSL_MODE` | `verify-full` | Only non-production loopback may select `disable` |
+| `DATABASE_SSL_CA_FILE` | System trust | Optional trusted CA bundle for `verify-full` |
+
+Pool, connection and command timeouts must be positive and at most 300 seconds. The [example](../.env.example) documents safe placeholders. Keep the generated `disable` setting for the two isolated local clusters. Managed databases require [verified TLS](security.md#database-credentials-and-tls).
 
 ## Change dependencies
 
@@ -58,6 +100,7 @@ uv run --locked ruff check .
 uv run --locked ruff format --check .
 uv run --locked mypy src
 uv run --locked pytest -q
+uv run --locked pytest -q -m integration
 uv run --locked pytest --cov=sluice --cov-report=term-missing
 uv run --locked pre-commit run --all-files
 git diff --check
@@ -66,7 +109,7 @@ git diff --cached --check
 
 Pre-commit checks tracked files. Stage new files before the final run and review the staged diff for local configuration or credentials.
 
-**Pending database checks.** Once the Alembic environment exists, point it at a confirmed disposable PostgreSQL database. Check `uv run --locked alembic current` against `uv run --locked alembic heads` after `uv run --locked alembic upgrade head`. Inspect schema changes and exercise the relevant [failure cases](testing.md).
+**Pending migration checks.** Once the Alembic environment exists, point it at a confirmed disposable PostgreSQL database. Check `uv run --locked alembic current` against `uv run --locked alembic heads` after `uv run --locked alembic upgrade head`. Inspect schema changes and exercise the relevant [failure cases](testing.md).
 
 ## Review a change
 

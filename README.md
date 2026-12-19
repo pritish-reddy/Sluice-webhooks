@@ -4,7 +4,7 @@
 
 [Documentation](docs/README.md) · [API preview](docs/api.md) · [Architecture](docs/architecture.md) · [Contributing](docs/contributing.md)
 
-> **Local backend** — FastAPI serves a public liveness probe and development documentation. The webhook scenario below illustrates the planned product. Database readiness, authentication, delivery and a hosted demo remain pending.
+> **Local backend** — FastAPI serves public liveness and PostgreSQL readiness probes. The webhook scenario below illustrates the planned product. Business tables, authentication, delivery and a hosted demo remain pending.
 
 ## A signed offer, three destinations
 
@@ -26,21 +26,24 @@ One event creates three logical deliveries. If audit succeeds on a second attemp
 
 ## Local development
 
-Use Git, [uv](https://docs.astral.sh/uv/getting-started/installation/) and Python 3.15. The [current checkpoint](docs/progress.md) was verified on Linux with uv 0.14.0 and CPython 3.15.2. From the repository root, let uv provision the pinned interpreter and create `.venv` with the locked dependencies.
+The [current checkpoint](docs/progress.md) was verified in Linux on WSL with CPython 3.15.2, uv 0.14.0 and PostgreSQL 18.7. Install Git, [uv](https://docs.astral.sh/uv/getting-started/installation/), PostgreSQL server and client tools, Bash and OpenSSL. From a Linux checkout, run these commands before creating a local `.env`.
 
 ```bash
 uv sync --locked
+bash scripts/postgres.sh dev start
+bash scripts/postgres.sh test start
 uv run --locked pytest -q
 uv run --locked uvicorn sluice.main:build_app --factory --host 127.0.0.1 --port 8000
 ```
 
-Open [GET /health](http://127.0.0.1:8000/health) or run the following in a second terminal.
+The [local setup](docs/contributing.md#local-postgresql) generates private settings for two loopback clusters. Development uses port 55432. Integration tests use only the separate test cluster on 55433. In another terminal, check both probes.
 
 ```bash
 curl http://127.0.0.1:8000/health
+curl http://127.0.0.1:8000/ready
 ```
 
-A responsive process returns `{"status":"ok"}` with HTTP 200. No database or credentials are needed. Explore [Swagger UI](http://127.0.0.1:8000/docs) and the [OpenAPI schema](http://127.0.0.1:8000/openapi.json) in development. Stop the server with Ctrl+C. See [configuration](docs/contributing.md#application-settings) and the [contributor checks](docs/contributing.md#verification).
+[Liveness](http://127.0.0.1:8000/health) returns `{"status":"ok"}` while the process responds. [Readiness](http://127.0.0.1:8000/ready) returns `{"status":"ready"}` after a successful database query or 503 when unavailable. See [Swagger UI](http://127.0.0.1:8000/docs), [OpenAPI](http://127.0.0.1:8000/openapi.json), [settings](docs/contributing.md#application-settings) and [contributor checks](docs/contributing.md#verification). Stop Uvicorn with Ctrl+C and stop each cluster with `bash scripts/postgres.sh test stop` and `bash scripts/postgres.sh dev stop`.
 
 ## Delivery boundary
 

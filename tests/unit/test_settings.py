@@ -81,3 +81,5 @@ def test_production_rejects_debug_without_echoing_inputs(monkeypatch: pytest.Mon
     with pytest.raises(ValidationError, match="Debug mode is forbidden") as error:
         create_app()
     assert "synthetic-marker" not in str(error.value)
+    assert "synthetic@" not in error.value.json()
+    assert "postgresql+asyncpg://" not in repr(error.value.errors())

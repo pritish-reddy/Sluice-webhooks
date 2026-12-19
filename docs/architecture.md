@@ -13,10 +13,16 @@ The [local launch command](contributing.md#run-the-api) starts one FastAPI appli
 | [main.py](../src/sluice/main.py) | `build_app()` opts into the optional working-directory `.env` and passes validated settings to the factory. |
 | [core/config.py](../src/sluice/core/config.py) | `Settings` validates the [application settings](contributing.md#application-settings) and freezes each instance. |
 | [app.py](../src/sluice/app.py) | `create_app(settings)` configures metadata, debug mode, documentation and the lifespan, then includes the health router. Without an argument it reads process settings and defaults. |
-| [core/lifespan.py](../src/sluice/core/lifespan.py) | Publishes the settings on `app.state` at startup. `Depends(get_settings)` resolves them for the current application. A `finally` block removes the binding on normal or exceptional exit. |
-| [health/router.py](../src/sluice/health/router.py) | Serves [process liveness](api.md#process-liveness) independently of other services. Probes stay outside the version prefix. |
+| [core/lifespan.py](../src/sluice/core/lifespan.py) | Publishes settings and one database owner on `app.state` at startup. `Depends(get_settings)` resolves the settings and `Depends(get_database)` resolves the database owner. A `finally` block removes both bindings and awaits engine disposal on normal or exceptional exit. |
+| [health/router.py](../src/sluice/health/router.py) | Serves [process liveness](api.md#process-liveness) independently of the [database probe](api.md#database-readiness). Probes stay outside the version prefix. |
 
-The lifespan owns no external resources yet. When a database engine or transport client is introduced, acquire it inside this context before yielding, publish it to that application and register cleanup at acquisition so partial startup and shutdown release resources.
+### Database request flow
+
+1. Startup validates settings and builds [one database owner](../src/sluice/db/engine.py) off the event loop so loading a CA bundle cannot block it. Each lifespan owns one async engine and session factory. The pool connects lazily. Invalid configuration fails startup. An unreachable database leaves the process able to serve `/health`.
+2. `/ready` resolves the owner and runs `SELECT 1` under a single deadline including checkout, connection and execution. The connection context releases the slot. Driver or pool failures return a safe 503. Each probe tries again, so recovery needs no application restart.
+3. For transactional work, the [session dependency](../src/sluice/db/dependencies.py) yields one session per request scope. Each parallel task needs its own session. Services own transactions and release connections before outbound I/O. No business routes use sessions yet.
+
+See the [pool budget and session policy](database.md#connection-management). The default maximum is ten connections per application process.
 
 ## Components
 

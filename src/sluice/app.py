@@ -15,7 +15,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     show_docs = settings.docs_enabled and settings.environment != "production"
     app = FastAPI(
         title=settings.app_name,
-        description="Outbound webhook infrastructure for SaaS teams. Only process liveness is available.",
+        description="Outbound webhook infrastructure for SaaS teams. Liveness and PostgreSQL readiness probes.",
         version=settings.app_version,
         debug=settings.debug,
         openapi_url="/openapi.json" if show_docs else None,

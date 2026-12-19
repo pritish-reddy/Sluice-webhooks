@@ -2,7 +2,7 @@
 
 [Documentation](README.md) / **Integration** · Draft v1
 
-Only [process liveness](#process-liveness) is implemented. In local development the [OpenAPI schema](http://127.0.0.1:8000/openapi.json) advertises that one operation. All other routes, credentials and error formats below are planned. No hosted base URL is available. Examples use synthetic UUIDs.
+The local [OpenAPI schema](http://127.0.0.1:8000/openapi.json) advertises [liveness](#process-liveness) and [readiness](#database-readiness). Business routes, credentials and the global error format remain planned. No hosted base URL is available. Examples use synthetic UUIDs.
 
 [Credentials](#credentials) · [Routes](#routes) · [Publish](#publish-an-event) · [Idempotency](#idempotency) · [Pagination](#pagination) · [Errors](#errors)
 
@@ -28,13 +28,33 @@ Accept JSON request bodies. Resource IDs in paths, bodies and response fields ar
 
 The probe makes no database or network calls. It reports only that the process can serve a request. See [local setup](contributing.md#run-the-api) for the server command.
 
+### Database readiness
+
+**Implemented** · Public `GET /ready` checks out a connection and executes `SELECT 1`. HTTP 200 with `application/json` means the database responded within the configured deadline. Schema and migration checks remain pending.
+
+```json
+{"status":"ready"}
+```
+
+Pool exhaustion, timeouts and database errors return HTTP 503 with `application/problem+json`. The [local outage drill](operations.md#local-database-outage) verified this response.
+
+```json
+{
+  "type": "about:blank",
+  "title": "Service Unavailable",
+  "status": 503,
+  "code": "database_unavailable"
+}
+```
+
+This probe-specific problem omits driver messages, connection details and request IDs. Global error handling and request IDs are planned for 06E.
+
 ### Pending Day 01 routes
 
-`/ready` is reserved for a real database check in 06C. It currently returns 404. All planned business routes require authentication and use the `/v1` prefix by default.
+All planned business routes require authentication and use the `/v1` prefix by default.
 
 | Method | Path | Success |
 | --- | --- | --- |
-| GET | `/ready` | 200 if the database is ready, otherwise 503 |
 | GET | `/v1/me` | 200 with resolved user |
 | POST | `/v1/workspaces` | 201 with the workspace and owner role |
 | GET | `/v1/workspaces` | 200 with accessible workspaces |

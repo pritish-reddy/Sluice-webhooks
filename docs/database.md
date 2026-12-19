@@ -13,6 +13,18 @@ PostgreSQL holds the published fact, its destinations and the result of every ex
 | Configuration | [applications](#applications), [endpoints](#endpoints), [endpoint_subscriptions](#endpoint_subscriptions), [endpoint_secrets](#endpoint_secrets) | Select and sign for the intended recipient |
 | Delivery | [events](#events), [deliveries](#deliveries), [delivery_attempts](#delivery_attempts) | Record the business fact and each transmission |
 
+## Connection management
+
+The [implemented application](architecture.md#database-request-flow) uses SQLAlchemy 2.x with the asyncpg dialect. `create_async_engine` selects SQLAlchemy's [async-compatible queue pool](https://docs.sqlalchemy.org/en/21/core/pooling.html). No second driver pool exists. The [settings reference](contributing.md#database-settings) lists limits in seconds.
+
+Each engine can check out up to `pool_size + max_overflow` connections. The initial five persistent slots plus five overflow slots allow ten per process. Four single-app Uvicorn processes can therefore use 40 connections. Multiply again by replica count and reserve database capacity for administrators, migrations and future workers. Pools start empty and discard excess connections on return.
+
+### Session and transaction ownership
+
+Use `async with database.sessions() as session` outside HTTP or `Depends(get_session)` in FastAPI. Each independent task owns a new session. Merely creating a session does not check out a connection. The factory disables autoflush and expiration on commit. Use `await session.flush()` when generated values are needed before commit. An explicit `async with session.begin()` commits on success and rolls back on exception. Explicit `commit()` and `rollback()` are also available. Closing a session rolls back unfinished work and permanently closes that session. Request completion never commits a write.
+
+Development and integration use [separate PostgreSQL clusters](contributing.md#local-postgresql). The tests use temporary tables only. Readiness verifies connectivity, with no schema check. The 12 tables below remain a design for future migrations. Alembic must reuse the central settings and TLS policy.
+
 ## Relationships
 
 The diagrams split the same schema at the workspace boundary. The first shows who may act. The second shows where data may travel.

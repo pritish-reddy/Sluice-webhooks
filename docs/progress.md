@@ -1,14 +1,13 @@
 # Implementation checkpoint
 
-[Documentation](README.md) / [Day 01](roadmap.md#day-01-checklist) · **06B complete** · Backend foundation still in progress
+[Documentation](README.md) / [Day 01](roadmap.md#day-01-checklist) · **06C complete** · Backend foundation still in progress
 
 ## Current state
 
-- **06B** · [Start Uvicorn](contributing.md#run-the-api) with `sluice.main:build_app --factory`. The [application factory](architecture.md#local-application) accepts frozen settings, binds them for the lifespan and serves public [GET /health](api.md#process-liveness). The only advertised operation returns `{"status":"ok"}`.
-- [Configuration](contributing.md#application-settings) uses `SLUICE_` variables. Only the server factory reads `.env`. Production rejects debug mode and hides the schema and documentation pages. No external resources are initialized.
-- **06A** · Sluice 0.1.0 remains an installable `src/sluice` package with nine runtime and seven development dependencies (commit `8a52c68`).
-- Kept the original Python 3.15 pin, `requires-python >=3.15` and [uv_build](https://docs.astral.sh/uv/concepts/build-backend/) range `>=0.14.0,<0.15.0`. Stable dependencies resolved and imported, and both editable and wheel installs worked. No compatibility blocker was found on Linux x86-64.
-- [Project metadata](../pyproject.toml) separates runtime and development dependencies. [uv.lock](../uv.lock) pins both. Ruff handles formatting and lint, mypy runs in strict mode with Pydantic's bundled plugin, and pytest uses importlib with pytest-asyncio and pytest-cov. Local pre-commit hooks reuse the locked tools.
+- **06C** · [Start the local clusters](contributing.md#local-postgresql) and [run Uvicorn](contributing.md#run-the-api). PostgreSQL 18.7 runs natively under WSL. Development and test have separate data directories, credentials and loopback ports 55432 and 55433. Docker Desktop's Linux daemon was unavailable.
+- [Central settings](contributing.md#database-settings) require a redacted `DATABASE_URL`. Production and remote hosts require verified TLS. Each [lifespan](architecture.md#database-request-flow) owns a lazy async SQLAlchemy engine and session factory. The [default pool](database.md#connection-management) allows ten connections per process. Services own transactions. Public `/ready` runs `SELECT 1` with a three-second deadline.
+- **06B** · `18ca1e2` introduced the factory, immutable settings, lifespan and independent public `/health`. Production rejects debug and hides API docs. Both probes are [documented](api.md#routes).
+- **06A** · `8a52c68` established the installable `src/sluice` package and locked tools. [Project metadata](../pyproject.toml) and [uv.lock](../uv.lock) retain Python 3.15, `uv_build` 0.14, nine runtime and seven development dependencies.
 
 ## Local evidence
 
@@ -16,15 +15,15 @@ Reproduce the [verification commands](contributing.md#verification) at the revis
 
 | Check | Result |
 | --- | --- |
-| 06A packaging | Passed, isolated wheel install imported Sluice and all nine direct dependencies |
-| 06B local checks | Lock, locked sync, Ruff lint and format, mypy, six hooks and Git whitespace checks passed |
-| [Automated tests](testing.md#local-tests) | 19 passed. 55 statements and 4 branches covered, none missed |
-| 06B loopback HTTP | Uvicorn on `127.0.0.1:8000` started and shut down cleanly. Health, OpenAPI, Swagger UI and ReDoc returned 200. `/ready` and `/v1/me` returned 404 |
+| Lock, sync, Ruff lint and format, strict mypy, pre-commit and Git whitespace | Passed |
+| [Automated tests](testing.md#postgresql-integration) | 60 passed, including 10 real PostgreSQL tests. 99% coverage, 148 statements covered, one partial branch |
+| [Live outage drill](operations.md#local-database-outage) | Same API process. Health stayed 200. Readiness returned 200, 503 in 1.612 ms, then 200. A separate query succeeded after restoration |
+| Local TLS | PostgreSQL negotiated TLS 1.3 with a temporary trusted CA. Untrusted CA rejected. No RDS test |
 
 ## Next task
 
-**06C** · Add PostgreSQL connection management to the lifespan and implement bounded `GET /ready` checks. Verify 200 when connected, 503 during an outage, recovery after restoration and independent liveness throughout. Follow the [backend guide](../src/sluice/AGENTS.md).
+**06D** · Set up Alembic using the same Pydantic settings and TLS policy. Resolve the [foundation design questions](database.md#design-review) before the first migration for users, external identities, workspaces and memberships. Verify upgrade and rollback only against the disposable test database.
 
-No 06B blockers remain. Migrations, Clerk verification, workspace isolation and 06E middleware are pending. Resolve the [identity and email questions](database.md#design-review) before the foundation migration. There is no delivery, frontend or deployment evidence.
+No business tables or migrations exist. Readiness checks connectivity only. Authentication, tenancy, 06E middleware, delivery, frontend and deployment are pending.
 
 Preserve the [proposed design](decisions/README.md). Scope data by workspace and recipient. Commit events and delivery intent together before direct sends. Workers and queues come later.

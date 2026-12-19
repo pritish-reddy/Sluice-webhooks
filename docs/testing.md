@@ -4,20 +4,30 @@
 
 ## Local tests
 
-Run `uv run --locked pytest -q` after [setup](contributing.md#set-up-a-checkout). The [smoke test](../tests/unit/test_package.py) imports `sluice` and compares the installed distribution version with `pyproject.toml`. The suite runs without external services. It clears inherited `SLUICE_` overrides and tests file loading in temporary directories.
+[Start the test cluster](contributing.md#local-postgresql) and run `uv run --locked pytest -q`. Use `uv run --locked pytest -q -m "not integration"` for checks without PostgreSQL. The [test environment fixture](../tests/conftest.py) clears inherited application and database settings and supplies a synthetic target. Dotenv tests use temporary directories.
 
-- [Settings tests](../tests/unit/test_settings.py) exercise defaults, file and environment precedence, explicit overrides, malformed settings and production debug rejection.
-- [Application tests](../tests/api/test_app.py) use HTTPX with an ASGI transport. They explicitly enter FastAPI’s registered lifespan context around requests. Two overlapping apps resolve independent settings. Normal shutdown and exceptional exit both remove the application binding.
-- The same suite checks the public [health response](api.md#process-liveness), missing readiness route, OpenAPI metadata, response schema and documentation visibility.
+- The [package test](../tests/unit/test_package.py) checks installation. [Settings](../tests/unit/test_settings.py) and [database configuration](../tests/unit/test_database_settings.py) tests exercise precedence, validation, redaction, encoded credentials, bounded limits, production debug rejection and TLS.
+- [Application tests](../tests/api/test_app.py) enter the registered lifespan around HTTPX ASGI requests. They check independent instances, cleanup, documentation and both public probe contracts. [Failure tests](../tests/api/test_readiness.py) use a refused loopback connection and a stalled TCP handshake. Neither simulates successful PostgreSQL queries.
 
-For a separate socket check, [start Uvicorn](contributing.md#run-the-api), request `/health`, `/openapi.json`, `/docs` and `/redoc`, confirm `/ready` returns 404 and stop with Ctrl+C. Check for startup and shutdown completion. This local check does not establish database readiness or deployed behavior.
+## PostgreSQL integration
+
+```bash
+bash scripts/postgres.sh test start
+uv run --locked pytest -q -m integration
+```
+
+The [integration fixture](../tests/integration/conftest.py) reads only `.env.test` for database credentials. It requires test mode, `127.0.0.1:55433` and the dedicated test database and role. A missing file skips integration tests. An invalid target or unavailable configured database fails verification. Never point it at development, production or a shared database.
+
+- [Session tests](../tests/integration/test_database.py) run real sequential and concurrent queries, explicit transaction and rollback checks on a temporary table, pool exhaustion, query failure, command timeout and cancellation. A one-slot pool exposes leaks.
+- [Probe tests](../tests/integration/test_probes.py) check lazy acquisition, repeated readiness, deadline expiry while the single slot is occupied, recovery, dependency cleanup after request cancellation and engine disposal on normal and exceptional shutdown.
+- For a separate socket-level check, follow the [controlled outage drill](operations.md#local-database-outage). The automated suite never stops a database. Local TLS verification used a temporary trusted CA and a negative untrusted-CA check. RDS, migrations and deployed behavior remain unverified.
 
 pytest discovers tests under `tests/` using importlib mode. Unknown markers and configuration keys are errors. pytest-asyncio automatically runs async tests and fixtures with function-scoped event loops by default.
 
 | Directory | Marker | Scope |
 | --- | --- | --- |
 | `tests/unit/` | `unit` | Package installation and configuration |
-| `tests/integration/` | `integration` | Pending real dependencies such as PostgreSQL |
+| `tests/integration/` | `integration` | Real PostgreSQL, sessions, pooling and probes |
 | `tests/api/` | `api` | Application lifecycle, isolation, liveness and OpenAPI |
 | `tests/e2e/` | `e2e` | Pending workflows across running components |
 
@@ -25,7 +35,7 @@ Create each directory with its first test. Run `uv run --locked pytest --cov=slu
 
 ## Test environment
 
-**Pending.** The matrix, receiver drill and foundation checks below are proposals. Store sanitized evidence with the revision under test. A mocked identity can verify authorization logic. It cannot establish that a deployed Clerk instance works.
+**Pending.** The matrix and receiver drill are proposals. The foundation list distinguishes local checks from future service tests. Store sanitized evidence with the revision under test. A mocked identity can verify authorization logic. It cannot establish that a deployed Clerk instance works.
 
 Use an isolated PostgreSQL database, two users, two workspaces and two applications in the first workspace. Subscribe both applications to `document.completed`. Give HireStack three controlled receivers and the second application one receiver that records any unexpected traffic. Reset state between cases. Never target a live customer URL.
 
@@ -59,9 +69,9 @@ In the direct baseline, stop after step 2 and record the absence of automatic re
 ## Foundation checks
 
 - Run migrations on an empty database and compare the current revision to the expected head. Review the four initial tables and uniqueness constraints.
-- Check liveness and readiness with PostgreSQL available, unavailable and restored. Bound readiness time.
+- [Local liveness and readiness](operations.md#local-database-outage) passed the outage drill. Repeat after migrations and in deployment.
 - Reject missing, expired, invalidly signed and wrong-issuer tokens. Verify one valid real Clerk session independently.
-- Exercise request cancellation and exception cleanup. Compare checked-out connection counts before and after.
+- Request cancellation and exception cleanup passed locally. Repeat with the future transactional routes.
 - Test unauthorized access to both member and owner operations. A successful response must contain only permitted fields.
 
 [Requirements](prd.md#acceptance-criteria) · [Commands](contributing.md#verification) · [Performance](benchmarks.md)

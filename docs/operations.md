@@ -4,6 +4,30 @@
 
 No production environment or public URL has been verified. This runbook describes the checks an operator should perform before the first release. Record actual deployment commands, service names and recovery times when infrastructure exists.
 
+## Local database outage
+
+This drill targets only the [disposable test cluster](contributing.md#local-postgresql). Use a free loopback port. If you already have your own Sluice API on port 8000, stop it first or adjust the commands below. Use a shell without exported database overrides so the generated test settings select port 55433. Keep the same Uvicorn process running throughout.
+
+```bash
+bash scripts/postgres.sh test start
+uv run --locked --env-file .env.test uvicorn sluice.app:create_app --factory --host 127.0.0.1 --port 8000
+```
+
+In a second terminal, run the following pair before stopping PostgreSQL, after `bash scripts/postgres.sh test stop` and again after `bash scripts/postgres.sh test start`.
+
+```bash
+curl -sS -w ' HTTP %{http_code} in %{time_total}s\n' http://127.0.0.1:8000/health
+curl -sS -w ' HTTP %{http_code} in %{time_total}s\n' http://127.0.0.1:8000/ready
+```
+
+| Local 06C observation, PostgreSQL 18.7 | Liveness | Readiness | Readiness elapsed |
+| --- | --- | --- | --- |
+| Healthy | 200 | 200 | 8.187 ms |
+| Test cluster stopped | 200 | 503 | 1.612 ms |
+| Restored, same API process | 200 | 200 | 7.793 ms |
+
+A repeat readiness check took 1.972 ms and a separate `SELECT 1` returned 1. The development instance remained available. These are single local observations. A refused TCP connection can fail well before the deadline. If readiness stays down, check the test cluster status, port, TLS and pool waits. Restore the test cluster and stop Uvicorn with Ctrl+C. Production deployment and backup restoration remain pending.
+
 ## Diagnose an incident
 
 | Signal | First check | Safe action | Verify recovery |
