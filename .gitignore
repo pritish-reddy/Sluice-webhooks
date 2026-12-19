@@ -1,10 +1,60 @@
-# Python-generated files
+# Python packages, environments and build output
 __pycache__/
-*.py[oc]
+*.py[cod]
+*.egg-info/
 build/
 dist/
 wheels/
-*.egg-info
+.venv/
+venv/
+.tox/
+.nox/
 
-# Virtual environments
-.venv
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+.envrc
+.secrets/
+secrets/
+credentials.json
+*.pem
+*.key
+*.p12
+*.pfx
+.pgpass
+
+# Test, coverage and analysis output
+.pytest_cache/
+.coverage
+.coverage.*
+coverage.xml
+coverage.json
+htmlcov/
+.ruff_cache/
+.mypy_cache/
+
+# Local database files
+.pgdata/
+pgdata/
+postgres-data/
+*.db
+*.sqlite
+*.sqlite3
+*.sqlite*-wal
+*.sqlite*-shm
+
+# Frontend dependencies and build output
+node_modules/
+.next/
+*.tsbuildinfo
+
+# Editors, operating systems and temporary files
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+*.swp
+*~
+*.log
+*.tmp

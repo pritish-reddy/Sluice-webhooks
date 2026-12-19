@@ -2,42 +2,46 @@
 
 [Documentation](README.md) / **Development**
 
-The current checkout has a root `pyproject.toml`, a Python 3.15 pin and a sample CLI in `src/sluice/__init__.py`. Backend dependencies, a lockfile, migrations and application tests are pending. Start with the existing project. Running `uv init` again would create a competing scaffold.
+Start with the [implementation checkpoint](progress.md). Work from the existing root `pyproject.toml` and `src/sluice` package. For WSL2, keep the clone in the Linux filesystem. Use a short-lived feature branch and keep future frontend work separate from the Python package.
 
-## Inspect a checkout
+## Set up a checkout
 
-From the root of a local clone, these commands inspect the starting state without installing dependencies.
+Use Git, [uv](https://docs.astral.sh/uv/getting-started/installation/) and Python 3.15. The first sync creates `.venv`, provisions the pinned Python version if needed and installs Sluice in editable mode with its runtime and `dev` dependencies. No manual activation, `.env` or database is needed.
 
 ```bash
 git status --short --branch
-git log -1 --oneline
-cat .python-version
-cat pyproject.toml
 uv --version
+uv sync --locked
+uv run --locked python --version
+uv run --locked pre-commit install
 ```
 
-For WSL2, keep the checkout in the Linux filesystem. Use a short-lived feature branch. Check runtime and build-backend compatibility before changing the current version pin. Keep the frontend separate from the Python package.
+The last command installs a hook in this checkout. Keep uv on your `PATH` for commits. The hooks run the locked Ruff and `pre-commit-hooks` tools. They check Python lint and formatting, validate YAML and TOML, and fix trailing whitespace and final newlines outside Markdown. Review and restage any fixes.
 
-## First backend change
+## Change dependencies
 
-1. Check whether the selected Python version resolves the FastAPI, Uvicorn, Pydantic Settings, SQLAlchemy asyncio, asyncpg, Alembic and HTTPX dependencies. Document incompatibilities before changing the pin.
-2. Configure development dependencies for Ruff, mypy, pytest and pytest-asyncio. Commit `uv.lock` with its matching project configuration.
-3. Extend ignore rules before creating local secrets. Add an example configuration with placeholder values and a separate disposable test database. Review staged files for secrets.
-4. Replace the sample CLI and update its package entry point as part of wiring the FastAPI factory. Record the actual local start command only after verifying it.
+Use `uv add` for runtime dependencies and `uv add --dev` for development tools. After a manual dependency edit, run `uv lock` to refresh the lockfile, then `uv sync --locked`. Review and commit `pyproject.toml` and `uv.lock` together. Stable releases are required. Keep `.python-version`, `requires-python`, Ruff and mypy targets aligned when changing Python.
 
 ## Verification
 
-Run the applicable checks below **after** the lockfile, dependencies and tool configuration exist. These commands are the planned development workflow.
+Run `uv run --locked ruff format .` to format Python files. Review the diff, then run these checks from the root.
 
 ```bash
+uv lock --check
 uv sync --locked
 uv run --locked ruff check .
 uv run --locked ruff format --check .
 uv run --locked mypy src
 uv run --locked pytest -q
+uv run --locked pytest --cov=sluice --cov-report=term-missing
+uv run --locked pre-commit run --all-files
+git diff --check
+git diff --cached --check
 ```
 
-Point Alembic at a confirmed disposable PostgreSQL database before applying a new revision. Check `uv run --locked alembic current` against `uv run --locked alembic heads` after `uv run --locked alembic upgrade head`. Inspect schema changes and exercise the relevant [failure cases](testing.md).
+Pre-commit checks tracked files. Stage new files before the final run and review the staged diff for local configuration or credentials. The [example environment](../.env.example) lists planned settings only.
+
+**Pending database checks.** Once the Alembic environment exists, point it at a confirmed disposable PostgreSQL database. Check `uv run --locked alembic current` against `uv run --locked alembic heads` after `uv run --locked alembic upgrade head`. Inspect schema changes and exercise the relevant [failure cases](testing.md).
 
 ## Review a change
 

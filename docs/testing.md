@@ -1,10 +1,25 @@
 # Verification plan
 
-[Documentation](README.md) / **Quality** · All scenarios pending
+[Documentation](README.md) / **Quality** · Package smoke test available
 
-Treat each row as a regression test proposal. Store sanitized evidence with the revision under test. A mocked identity can verify authorization logic. It cannot establish that a deployed Clerk instance works.
+## Local tests
+
+Run `uv run --locked pytest -q` after [setup](contributing.md#set-up-a-checkout). The [smoke test](../tests/unit/test_package.py) imports `sluice` and compares the installed distribution version with `pyproject.toml`. It runs without external services.
+
+pytest discovers tests under `tests/` using importlib mode. Unknown markers and configuration keys are errors. pytest-asyncio automatically runs async tests and fixtures with function-scoped event loops by default.
+
+| Directory | Marker | Scope |
+| --- | --- | --- |
+| `tests/unit/` | `unit` | Isolated checks, currently package installation |
+| `tests/integration/` | `integration` | Pending real dependencies such as PostgreSQL |
+| `tests/api/` | `api` | Pending HTTP contracts |
+| `tests/e2e/` | `e2e` | Pending workflows across running components |
+
+Create each directory with its first test. Run `uv run --locked pytest --cov=sluice --cov-report=term-missing` to see statement and branch coverage with missing lines. There is no minimum threshold. The package currently has no executable statements.
 
 ## Test environment
+
+**Pending.** The matrix, receiver drill and foundation checks below are proposals. Store sanitized evidence with the revision under test. A mocked identity can verify authorization logic. It cannot establish that a deployed Clerk instance works.
 
 Use an isolated PostgreSQL database, two users, two workspaces and two applications in the first workspace. Subscribe both applications to `document.completed`. Give HireStack three controlled receivers and the second application one receiver that records any unexpected traffic. Reset state between cases. Never target a live customer URL.
 

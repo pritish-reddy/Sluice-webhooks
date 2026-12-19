@@ -19,7 +19,7 @@ The starting point is the existing Python package. The first executable mileston
 
 ## Day 01 checklist
 
-- [ ] Resolve runtime compatibility and lock dependencies in the current project.
+- [x] Resolve runtime compatibility, lock dependencies and verify the [development tools and package import](progress.md) (06A).
 - [ ] Configure the app factory, resource cleanup, settings, request IDs and consistent errors.
 - [ ] Verify liveness and readiness through a PostgreSQL outage and restoration.
 - [ ] Apply the foundation migration for users, external identities, workspaces and memberships.

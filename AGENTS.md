@@ -1,6 +1,6 @@
 # Working on Sluice
 
-This is the repository-level guide for coding agents. Start from the checkout and the requested milestone. Read [the docs index](docs/README.md) to find the relevant contract.
+This is the repository-level guide for coding agents. Start from the checkout and the requested milestone. Read the [implementation checkpoint](docs/progress.md) and use [the docs index](docs/README.md) to find the relevant engineering specifications.
 
 ## Before editing
 
@@ -19,6 +19,6 @@ This is the repository-level guide for coding agents. Start from the checkout an
 
 ## Finishing a change
 
-Prefer a small reviewable diff. Run relevant [contributor checks](docs/contributing.md) when available. For a behavior change, exercise the failure path and update its contract. Record consequential decisions in [the decision log](docs/decisions/README.md).
+Prefer a small reviewable diff. Use `uv sync --locked` and run the relevant [contributor checks](docs/contributing.md#verification) from the root. Commit dependency changes with `uv.lock`. Refresh the [checkpoint](docs/progress.md) when a milestone changes the verified state. For a behavior change, exercise the failure path and update its contract. Record consequential decisions in [the decision log](docs/decisions/README.md).
 
 Report changed files, actual check results, skipped checks and the next step. Keep test doubles, real Clerk validation, local tests and deployed smoke tests distinct. Report blockers without weakening verification.

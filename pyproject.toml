@@ -1,17 +1,77 @@
 [project]
 name = "sluice"
 version = "0.1.0"
-description = "Add your description here"
+description = "Multi-tenant outbound webhook infrastructure for SaaS teams"
 readme = "README.md"
 authors = [
     { name = "pritish-git", email = "legaldeveloper18@gmail.com" }
 ]
 requires-python = ">=3.15"
-dependencies = []
-
-[project.scripts]
-sluice = "sluice:main"
+dependencies = [
+    "alembic>=1.20.1,<2",
+    "asyncpg>=0.32,<1",
+    "fastapi>=0.168.3,<1",
+    "httpx>=0.29,<1",
+    "pydantic>=2.14.4,<3",
+    "pydantic-settings>=2.16.4,<3",
+    "sqlalchemy[asyncio]>=2.1.10,<3",
+    "structlog>=26.1",
+    "uvicorn[standard]>=0.58,<1",
+]
 
 [build-system]
 requires = ["uv_build>=0.14.0,<0.15.0"]
 build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "mypy>=2.5,<3",
+    "pre-commit>=4.7,<5",
+    "pre-commit-hooks>=6.0.0",
+    "pytest>=9.2,<10",
+    "pytest-asyncio>=1.5,<2",
+    "pytest-cov>=7.1,<8",
+    "ruff>=0.17.8,<1",
+]
+
+[tool.uv]
+prerelease = "disallow"
+
+[tool.uv.build-backend]
+source-exclude = ["**/AGENTS.md"]
+
+[tool.ruff]
+target-version = "py315"
+line-length = 100
+src = ["src"]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "UP", "B", "ASYNC", "RUF"]
+
+[tool.ruff.format]
+exclude = ["*.md"]
+
+[tool.mypy]
+python_version = "3.15"
+strict = true
+warn_unreachable = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--import-mode=importlib --strict-config --strict-markers"
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+asyncio_default_test_loop_scope = "function"
+markers = [
+    "unit: isolated checks with no external services",
+    "integration: checks against real dependencies such as PostgreSQL",
+    "api: HTTP contract checks",
+    "e2e: workflows across running components",
+]
+
+[tool.coverage.run]
+branch = true
+source = ["sluice"]
+
+[tool.coverage.report]
+show_missing = true
