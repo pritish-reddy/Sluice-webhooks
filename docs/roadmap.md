@@ -20,7 +20,9 @@ The starting point is the existing Python package. The first executable mileston
 ## Day 01 checklist
 
 - [x] Resolve runtime compatibility, lock dependencies and verify the [development tools and package import](progress.md) (06A).
-- [ ] Configure the app factory, resource cleanup, settings, request IDs and consistent errors.
+- [x] Verify the [application factory](architecture.md#local-application), typed settings, lifespan cleanup and public [liveness probe](api.md#process-liveness) locally (06B).
+- [ ] Add PostgreSQL resource management and a database-backed readiness probe (06C).
+- [ ] Add request IDs, logging, CORS and consistent errors (06E).
 - [ ] Verify liveness and readiness through a PostgreSQL outage and restoration.
 - [ ] Apply the foundation migration for users, external identities, workspaces and memberships.
 - [ ] Resolve the [identity and email decisions](database.md#design-review). Verify one real Clerk session and negative token cases.

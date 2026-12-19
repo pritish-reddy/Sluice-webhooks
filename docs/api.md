@@ -2,7 +2,7 @@
 
 [Documentation](README.md) / **Integration** · Draft v1
 
-The following routes are proposals. No live base URL is available. Examples use synthetic UUIDs. The eventual OpenAPI document will describe implemented request schemas.
+Only [process liveness](#process-liveness) is implemented. In local development the [OpenAPI schema](http://127.0.0.1:8000/openapi.json) advertises that one operation. All other routes, credentials and error formats below are planned. No hosted base URL is available. Examples use synthetic UUIDs.
 
 [Credentials](#credentials) · [Routes](#routes) · [Publish](#publish-an-event) · [Idempotency](#idempotency) · [Pagination](#pagination) · [Errors](#errors)
 
@@ -18,11 +18,22 @@ Accept JSON request bodies. Resource IDs in paths, bodies and response fields ar
 
 ## Routes
 
-The first group is the Day 01 target. All routes except probes are protected.
+### Process liveness
+
+**Implemented** · `GET /health` is public and unversioned. A responsive process returns HTTP 200 with `Content-Type: application/json` and this body.
+
+```json
+{"status":"ok"}
+```
+
+The probe makes no database or network calls. It reports only that the process can serve a request. See [local setup](contributing.md#run-the-api) for the server command.
+
+### Pending Day 01 routes
+
+`/ready` is reserved for a real database check in 06C. It currently returns 404. All planned business routes require authentication and use the `/v1` prefix by default.
 
 | Method | Path | Success |
 | --- | --- | --- |
-| GET | `/health` | 200 if the process responds |
 | GET | `/ready` | 200 if the database is ready, otherwise 503 |
 | GET | `/v1/me` | 200 with resolved user |
 | POST | `/v1/workspaces` | 201 with the workspace and owner role |
@@ -32,7 +43,7 @@ The first group is the Day 01 target. All routes except probes are protected.
 
 Creation accepts `{"name":"SignFlow","slug":"signflow"}`. The verified caller becomes the owner. Supplying an owner override is invalid. Duplicate slugs return 409.
 
-### Delivery milestones
+### Planned delivery milestones
 
 | Method | Path | Purpose |
 | --- | --- | --- |

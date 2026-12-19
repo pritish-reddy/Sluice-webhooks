@@ -1,0 +1,100 @@
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from typing import Annotated
+
+import pytest
+from fastapi import Depends, FastAPI
+from httpx import ASGITransport, AsyncClient
+
+from sluice.app import create_app
+from sluice.core.config import Settings
+from sluice.core.lifespan import get_settings
+
+pytestmark = pytest.mark.api
+
+
+@asynccontextmanager
+async def running_client(app: FastAPI) -> AsyncIterator[AsyncClient]:
+    # HTTPX's ASGI transport does not send lifespan events.
+    async with (
+        app.router.lifespan_context(app),
+        AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client,
+    ):
+        yield client
+
+
+async def test_health_is_public_and_unversioned() -> None:
+    app = create_app(Settings(environment="production", app_name="Private name", api_prefix="/v2"))
+    async with running_client(app) as client:
+        response = await client.get("/health")
+        assert response.status_code == 200
+        assert response.headers["content-type"] == "application/json"
+        assert response.json() == {"status": "ok"}
+        assert (await client.get("/v2/health")).status_code == 404
+        assert (await client.get("/ready")).status_code == 404
+
+
+async def test_development_docs_describe_only_liveness() -> None:
+    app = create_app(Settings(app_name="Custom API", app_version="1.2.3"))
+    async with running_client(app) as client:
+        docs = await client.get("/docs")
+        assert docs.status_code == 200
+        assert "/openapi.json" in docs.text
+        response = await client.get("/openapi.json")
+        assert response.status_code == 200
+        schema = response.json()
+
+    assert schema["info"]["title"] == "Custom API"
+    assert schema["info"]["version"] == "1.2.3"
+    assert set(schema["paths"]) == {"/health"}
+    assert set(schema["paths"]["/health"]) == {"get"}
+    operation = schema["paths"]["/health"]["get"]
+    assert not operation.get("security")
+    body = operation["responses"]["200"]["content"]["application/json"]["schema"]
+    model = schema["components"]["schemas"][body["$ref"].split("/")[-1]]
+    assert model["required"] == ["status"]
+    assert model["properties"]["status"]["const"] == "ok"
+
+
+@pytest.mark.parametrize("mode", ["production", "disabled"])
+async def test_documentation_can_be_disabled(mode: str) -> None:
+    settings = (
+        Settings(environment="production", docs_enabled=True)
+        if mode == "production"
+        else Settings(docs_enabled=False)
+    )
+    async with running_client(create_app(settings)) as client:
+        for path in ("/docs", "/redoc", "/openapi.json"):
+            assert (await client.get(path)).status_code == 404
+        assert (await client.get("/health")).status_code == 200
+
+
+async def test_concurrent_apps_keep_independent_settings(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("SLUICE_APP_NAME", "First")
+    first = create_app()
+    second = create_app(Settings(environment="test", app_name="Second"))
+
+    async def name(settings: Annotated[Settings, Depends(get_settings)]) -> str:
+        return settings.app_name
+
+    for app in (first, second):
+        app.add_api_route("/name", name)
+
+    monkeypatch.setenv("SLUICE_APP_NAME", "Changed after creation")
+    async with running_client(first) as client:
+        async with running_client(second) as other:
+            assert (await client.get("/name")).json() == "First"
+            assert (await other.get("/name")).json() == "Second"
+        assert not hasattr(second.state, "settings")
+        assert (await client.get("/name")).json() == "First"
+    assert not hasattr(first.state, "settings")
+
+
+async def test_lifespan_cleans_up_on_exception() -> None:
+    settings = Settings(environment="test")
+    app = create_app(settings)
+    with pytest.raises(RuntimeError, match="interrupted"):
+        async with app.router.lifespan_context(app):
+            assert app.state.settings is settings
+            raise RuntimeError("interrupted")
+    assert not hasattr(app.state, "settings")

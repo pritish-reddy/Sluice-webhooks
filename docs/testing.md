@@ -1,21 +1,27 @@
 # Verification plan
 
-[Documentation](README.md) / **Quality** · Package smoke test available
+[Documentation](README.md) / **Quality** · Local application verified
 
 ## Local tests
 
-Run `uv run --locked pytest -q` after [setup](contributing.md#set-up-a-checkout). The [smoke test](../tests/unit/test_package.py) imports `sluice` and compares the installed distribution version with `pyproject.toml`. It runs without external services.
+Run `uv run --locked pytest -q` after [setup](contributing.md#set-up-a-checkout). The [smoke test](../tests/unit/test_package.py) imports `sluice` and compares the installed distribution version with `pyproject.toml`. The suite runs without external services. It clears inherited `SLUICE_` overrides and tests file loading in temporary directories.
+
+- [Settings tests](../tests/unit/test_settings.py) exercise defaults, file and environment precedence, explicit overrides, malformed settings and production debug rejection.
+- [Application tests](../tests/api/test_app.py) use HTTPX with an ASGI transport. They explicitly enter FastAPI’s registered lifespan context around requests. Two overlapping apps resolve independent settings. Normal shutdown and exceptional exit both remove the application binding.
+- The same suite checks the public [health response](api.md#process-liveness), missing readiness route, OpenAPI metadata, response schema and documentation visibility.
+
+For a separate socket check, [start Uvicorn](contributing.md#run-the-api), request `/health`, `/openapi.json`, `/docs` and `/redoc`, confirm `/ready` returns 404 and stop with Ctrl+C. Check for startup and shutdown completion. This local check does not establish database readiness or deployed behavior.
 
 pytest discovers tests under `tests/` using importlib mode. Unknown markers and configuration keys are errors. pytest-asyncio automatically runs async tests and fixtures with function-scoped event loops by default.
 
 | Directory | Marker | Scope |
 | --- | --- | --- |
-| `tests/unit/` | `unit` | Isolated checks, currently package installation |
+| `tests/unit/` | `unit` | Package installation and configuration |
 | `tests/integration/` | `integration` | Pending real dependencies such as PostgreSQL |
-| `tests/api/` | `api` | Pending HTTP contracts |
+| `tests/api/` | `api` | Application lifecycle, isolation, liveness and OpenAPI |
 | `tests/e2e/` | `e2e` | Pending workflows across running components |
 
-Create each directory with its first test. Run `uv run --locked pytest --cov=sluice --cov-report=term-missing` to see statement and branch coverage with missing lines. There is no minimum threshold. The package currently has no executable statements.
+Create each directory with its first test. Run `uv run --locked pytest --cov=sluice --cov-report=term-missing` to see statement and branch coverage with missing lines. There is no minimum threshold.
 
 ## Test environment
 

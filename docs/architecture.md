@@ -1,12 +1,26 @@
 # System architecture
 
-[Documentation](README.md) / **Engineering** · Proposed baseline
+[Documentation](README.md) / **Engineering** · Local application and proposed delivery design
 
-An API request creates a durable obligation to contact each selected destination. The first version executes those obligations inside the request. Moving execution to a worker later changes when a caller gets a response, while the event and delivery IDs retain their meaning.
+[Local application](#local-application) · [Components](#components) · [Transaction boundaries](#transaction-boundaries) · [Failure windows](#failure-windows) · [Worker transition](#worker-transition)
 
-[Components](#components) · [Transaction boundaries](#transaction-boundaries) · [Failure windows](#failure-windows) · [Worker transition](#worker-transition)
+## Local application
+
+The [local launch command](contributing.md#run-the-api) starts one FastAPI application per Uvicorn factory call. Importing the modules opens no database or network connections.
+
+| Module under `src/sluice/` | Current responsibility |
+| --- | --- |
+| [main.py](../src/sluice/main.py) | `build_app()` opts into the optional working-directory `.env` and passes validated settings to the factory. |
+| [core/config.py](../src/sluice/core/config.py) | `Settings` validates the [application settings](contributing.md#application-settings) and freezes each instance. |
+| [app.py](../src/sluice/app.py) | `create_app(settings)` configures metadata, debug mode, documentation and the lifespan, then includes the health router. Without an argument it reads process settings and defaults. |
+| [core/lifespan.py](../src/sluice/core/lifespan.py) | Publishes the settings on `app.state` at startup. `Depends(get_settings)` resolves them for the current application. A `finally` block removes the binding on normal or exceptional exit. |
+| [health/router.py](../src/sluice/health/router.py) | Serves [process liveness](api.md#process-liveness) independently of other services. Probes stay outside the version prefix. |
+
+The lifespan owns no external resources yet. When a database engine or transport client is introduced, acquire it inside this context before yielding, publish it to that application and register cleanup at acquisition so partial startup and shutdown release resources.
 
 ## Components
+
+**Planned delivery design.** An API request will create a durable obligation to contact each selected destination. The first version will execute those obligations inside the request. Moving execution to a worker later changes when a caller gets a response, while the event and delivery IDs retain their meaning.
 
 ```mermaid
 flowchart TD

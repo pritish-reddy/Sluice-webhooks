@@ -4,7 +4,7 @@
 
 [Documentation](docs/README.md) · [API preview](docs/api.md) · [Architecture](docs/architecture.md) · [Contributing](docs/contributing.md)
 
-> **Design preview** — The installable Python package and development tools are ready for local checks. The HTTP service, delivery engine and hosted demo are pending. All examples below are illustrative.
+> **Local backend** — FastAPI serves a public liveness probe and development documentation. The webhook scenario below illustrates the planned product. Database readiness, authentication, delivery and a hosted demo remain pending.
 
 ## A signed offer, three destinations
 
@@ -26,14 +26,21 @@ One event creates three logical deliveries. If audit succeeds on a second attemp
 
 ## Local development
 
-Use Git, [uv](https://docs.astral.sh/uv/getting-started/installation/) and Python 3.15. The [tooling checkpoint](docs/progress.md) was verified on Linux with uv 0.14.0 and CPython 3.15.2. From the repository root, let uv provision the pinned interpreter and create `.venv` with the locked dependencies.
+Use Git, [uv](https://docs.astral.sh/uv/getting-started/installation/) and Python 3.15. The [current checkpoint](docs/progress.md) was verified on Linux with uv 0.14.0 and CPython 3.15.2. From the repository root, let uv provision the pinned interpreter and create `.venv` with the locked dependencies.
 
 ```bash
 uv sync --locked
 uv run --locked pytest -q
+uv run --locked uvicorn sluice.main:build_app --factory --host 127.0.0.1 --port 8000
 ```
 
-The smoke test imports `sluice` and checks its installed version. It needs no credentials or external services. See the [contributor guide](docs/contributing.md#verification) for lint, types, coverage and Git hooks. The package has no server or CLI entry point yet.
+Open [GET /health](http://127.0.0.1:8000/health) or run the following in a second terminal.
+
+```bash
+curl http://127.0.0.1:8000/health
+```
+
+A responsive process returns `{"status":"ok"}` with HTTP 200. No database or credentials are needed. Explore [Swagger UI](http://127.0.0.1:8000/docs) and the [OpenAPI schema](http://127.0.0.1:8000/openapi.json) in development. Stop the server with Ctrl+C. See [configuration](docs/contributing.md#application-settings) and the [contributor checks](docs/contributing.md#verification).
 
 ## Delivery boundary
 
