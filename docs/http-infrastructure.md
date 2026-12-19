@@ -8,25 +8,28 @@ The HTTP foundation provides request correlation, structured application logs, R
 flowchart LR
     A[Request] --> B[Request correlation middleware]
     B --> C[CORS middleware]
-    C --> D[FastAPI routing]
-    D --> E[Exception handlers]
-    E --> F[Response]
-    F --> C
+    C --> D[Error rendering boundary]
+    D --> E[FastAPI routing]
+    E --> F[Handled exception handlers]
+    F --> D
+    D --> C
     C --> B
     B --> G[Completion log]
 ```
 
-Request correlation is the outer middleware. CORS is inside it, followed by Starlette/FastAPI routing and exception handling. This order adds `X-Request-ID` to normal, error, and CORS responses and allows logging to finish after response delivery.
+Request correlation is the outer middleware. CORS is inside it and wraps the ordinary-exception rendering boundary. FastAPI routing and handled HTTP exceptions remain inside the boundary. This order ensures handled and unexpected application responses receive CORS headers for allowed browser origins, while correlation adds `X-Request-ID` to every response.
 
 ## Request correlation
 
 Sluice generates a server-side `req_` ID for every HTTP request. The ID is returned as `X-Request-ID`, stored in an isolated contextvar and exposed as `request.state.request_id`. Incoming `X-Request-ID` values are ignored, preventing client control of logs or injected response identifiers.
 
-The middleware is pure ASGI. It does not buffer response bodies or streaming responses. Context is reset after completion, cancellation, or exception. If a response has already started, streaming exceptions do not attempt to send a second HTTP response.
+The middleware is pure ASGI. It does not buffer response bodies or streaming responses. Context is reset after completion, cancellation, or exception, independently of completion logging. If a response has already started, streaming exceptions do not attempt to send a second HTTP response.
 
 ## Structured logging
 
 Structlog emits readable development logs and JSON production logs. Application logging uses one process-wide structlog configuration, so repeated test application creation does not add handlers.
+
+At request entry Sluice binds `request_id` to structlog context variables. Route and service logs inherit it through `merge_contextvars`. Structlog and custom request contexts are restored with their original tokens in the completion cleanup path.
 
 | Field | Meaning |
 | --- | --- |
@@ -70,6 +73,8 @@ Example:
 
 HTTP exceptions preserve legitimate status-specific headers. Validation details are omitted rather than echoing input values. Unexpected exceptions return a generic 500 response without traceback or database detail.
 
+HTTP exception details are never reflected into public responses. Statuses use reviewed generic descriptions, including bad requests, authentication and authorization failures, conflicts, validation failures, quotas, internal failures and unavailable services. `SluiceError` detail text is public and must contain only explicitly reviewed safe content. Arbitrary database URLs, bearer tokens, API keys, paths and SQL fragments are not serialized.
+
 ## CORS
 
 CORS is separate from authentication and authorization. CORS controls browser-origin access in front of the API; application credentials and workspace membership remain independent responsibilities.
@@ -88,7 +93,9 @@ Methods are `GET`, `POST`, `PUT`, `PATCH`, `DELETE`, `OPTIONS`, and `HEAD`. Requ
 - Database readiness is still the existing probe contract and may need reconciliation to include `request_id` in its JSON body.
 - Application-specific exceptions should remain small and map to stable Problem Details codes.
 - The direct delivery foundation remains pending.
+- Process-level `BaseException` subclasses and cancellation propagate rather than becoming application Problem Details responses.
+- A streaming exception after `http.response.start` propagates without a second response or appended Problem Details JSON.
 
 ## Verified behavior
 
-Local unit and API checks cover generated and concurrent request IDs, context isolation, unsafe external-ID rejection, structured completion fields, validation and 404/405 handling, application and unexpected exceptions, header preservation, CORS allow/disallow/preflight behavior, and existing health/readiness behavior. Database outage tests are separate and were not run or modified during this milestone.
+Local unit and API checks cover generated and concurrent request IDs, context isolation, unsafe external-ID rejection, structured completion fields, validation and 404/405 handling, application and unexpected exceptions, header preservation, CORS allow/disallow/preflight behavior, request and application log correlation, cancellation and context cleanup, streaming failure boundaries, and existing health/readiness behavior. Database outage tests are separate and were not run or modified during this milestone.

@@ -4,7 +4,7 @@ from fastapi import FastAPI
 from starlette.middleware.cors import CORSMiddleware
 
 from sluice.core.config import Settings
-from sluice.core.errors import register_error_handlers
+from sluice.core.errors import ErrorRenderingMiddleware, register_error_handlers
 from sluice.core.lifespan import lifespan
 from sluice.core.logging import configure_structlog
 from sluice.core.middleware import REQUEST_ID_HEADER, RequestContextMiddleware
@@ -27,6 +27,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     configure_structlog(settings)
     register_error_handlers(app)
+    app.add_middleware(ErrorRenderingMiddleware)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=list(settings.cors_allowed_origins),

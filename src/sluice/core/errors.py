@@ -6,6 +6,7 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from sluice.core.middleware import get_request_id
 
@@ -30,7 +31,12 @@ class ProblemDetails:
 
 
 class SluiceError(Exception):
-    """Small foundation for application-specific HTTP errors."""
+    """Application-specific HTTP error.
+
+    ``detail`` is public response text and must contain only reviewed, safe content.
+    Callers must not pass database diagnostics, credentials, exception strings,
+    file paths or raw request values.
+    """
 
     def __init__(
         self,
@@ -109,11 +115,16 @@ def register_error_handlers(app: FastAPI) -> None:
                 if status in HTTPStatus._value2member_map_
                 else "HTTP error"
             )
-            detail = (
-                str(exc.detail)
-                if isinstance(exc.detail, str)
-                else "The request could not be completed."
-            )
+            detail = {
+                400: "The request is malformed.",
+                401: "Authentication is required.",
+                403: "Permission denied.",
+                409: "The request conflicts with the current resource state.",
+                422: "The request contains invalid or missing parameters.",
+                429: "The request quota has been exceeded.",
+                500: "An unexpected error occurred.",
+                503: "The requested service is unavailable.",
+            }.get(status, "The request could not be completed.")
         return problem_response(
             status=status,
             code=code,
@@ -134,13 +145,37 @@ def register_error_handlers(app: FastAPI) -> None:
             request=request,
         )
 
-    @app.exception_handler(Exception)
-    async def unexpected_handler(request: Request, exc: Exception) -> JSONResponse:
-        del exc
-        return problem_response(
-            status=500,
-            code="internal_error",
-            title="Internal Server Error",
-            detail="An unexpected error occurred.",
-            request=request,
-        )
+
+class ErrorRenderingMiddleware:
+    """Render ordinary exceptions inside CORS and outside response streaming."""
+
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
+        response_started = False
+
+        async def send_with_boundary(message: Message) -> None:
+            nonlocal response_started
+            if message["type"] == "http.response.start":
+                response_started = True
+            await send(message)
+
+        try:
+            await self.app(scope, receive, send_with_boundary)
+        except Exception:
+            if response_started:
+                raise
+            request = Request(scope)
+            response = problem_response(
+                status=500,
+                code="internal_error",
+                title="Internal Server Error",
+                detail="An unexpected error occurred.",
+                request=request,
+            )
+            await response(scope, receive, send)
