@@ -1,10 +1,12 @@
+import json
 import re
 from importlib.metadata import version
 from pathlib import Path
-from typing import Literal, Self
+from typing import Annotated, Literal, Self
+from urllib.parse import urlsplit
 
-from pydantic import Field, SecretStr, model_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic import Field, SecretStr, field_validator, model_validator
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 from sqlalchemy.engine import make_url
 from sqlalchemy.exc import ArgumentError
 
@@ -28,6 +30,10 @@ class Settings(BaseSettings):
     app_version: str = Field(default_factory=lambda: version("sluice"), min_length=1)
     api_prefix: str = Field(default="/v1", pattern=r"^/v[1-9][0-9]*$")
     docs_enabled: bool = True
+    cors_allowed_origins: Annotated[tuple[str, ...], NoDecode] = Field(
+        default=("http://localhost:3000", "http://127.0.0.1:3000"),
+        validation_alias="SLUICE_CORS_ALLOWED_ORIGINS",
+    )
 
     database_url: SecretStr = Field(validation_alias="DATABASE_URL", repr=False)
     database_pool_size: int = Field(5, ge=1, le=100, validation_alias="DATABASE_POOL_SIZE")
@@ -66,6 +72,37 @@ class Settings(BaseSettings):
     def validate_debug(self) -> Self:
         if self.environment == "production" and self.debug:
             raise ValueError("Debug mode is forbidden in production")
+        return self
+
+    @field_validator("cors_allowed_origins", mode="before")
+    @classmethod
+    def parse_cors_origins(cls, value: object) -> object:
+        if isinstance(value, str):
+            if value.startswith("["):
+                parsed = json.loads(value)
+                if isinstance(parsed, list) and all(isinstance(item, str) for item in parsed):
+                    return tuple(parsed)
+            return tuple(part.strip() for part in value.split(",") if part.strip())
+        return value
+
+    @model_validator(mode="after")
+    def validate_cors_origins(self) -> Self:
+        for origin in self.cors_allowed_origins:
+            parsed = urlsplit(origin)
+            if (
+                parsed.scheme not in {"http", "https"}
+                or not parsed.netloc
+                or parsed.path not in {"", "/"}
+                or parsed.query
+                or parsed.fragment
+                or parsed.username
+                or parsed.password
+                or "*" in origin
+            ):
+                raise ValueError("CORS allowed origins must be explicit HTTP(S) origins")
+            if self.environment == "production" and parsed.scheme == "http":
+                if parsed.hostname not in {"localhost", "127.0.0.1"}:
+                    raise ValueError("Production CORS origins must use HTTPS")
         return self
 
     @model_validator(mode="after")
