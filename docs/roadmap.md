@@ -1,0 +1,34 @@
+# Build sequence
+
+[Documentation](README.md) / **Development** · Planned milestones
+
+The starting point is the existing Python package. The first executable milestone is a tested backend foundation. Each milestone below has an observable exit condition. Timing is a planning target.
+
+| Day | Scope | Evidence required to close |
+| --- | --- | --- |
+| 01 | Backend foundation | Fresh migration, working probes, verified Clerk session and workspace isolation tests |
+| 02 | Direct webhook MVP | One signed event visible in the dashboard and a receiver failure visible in history |
+| 03 | First deployment | Container and CI checks, approved demo destination, deployed smoke tests and baseline run |
+| 04 | Portfolio integration | Separate portfolio links to verified product evidence |
+| 05 | Outbox and SQS workers | Kill the relay or worker, recover the committed obligation and reconcile duplicate messages |
+| 06 | Idempotency, retry and replay | Concurrent publication test and receiver-commit-before-timeout drill |
+| 07 | Quotas and security | Tenant fairness, destination controls and credential revocation verified |
+| 08 | Scaling and observability | Correlate a delivery across replicas and account for database connection limits |
+| 09 | Performance and restoration | Reproducible workload comparison and isolated restore |
+| 10 | Public release | Review guarantees, limitations, runnable examples and evidence links |
+
+## Day 01 checklist
+
+- [ ] Resolve runtime compatibility and lock dependencies in the current project.
+- [ ] Configure the app factory, resource cleanup, settings, request IDs and consistent errors.
+- [ ] Verify liveness and readiness through a PostgreSQL outage and restoration.
+- [ ] Apply the foundation migration for users, external identities, workspaces and memberships.
+- [ ] Resolve the [identity and email decisions](database.md#design-review). Verify one real Clerk session and negative token cases.
+- [ ] Prove workspace creation is atomic and demonstrate cross-tenant denial with two users.
+- [ ] Review the diff, run [quality checks](contributing.md#verification) and record actual test results and the migration head.
+
+## Scope boundaries
+
+The first four days exclude worker infrastructure. Public demo safety applies from the first deployment. Billing and the personal portfolio code stay outside this repository. Use contingency time for failed acceptance checks before adding optional features.
+
+The [release evidence table](operations.md#release-evidence) tracks readiness separately from plans.
