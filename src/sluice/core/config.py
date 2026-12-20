@@ -1,12 +1,47 @@
+import json
 import re
 from importlib.metadata import version
 from pathlib import Path
-from typing import Literal, Self
+from typing import Annotated, Literal, Self
 
-from pydantic import Field, SecretStr, model_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic import Field, HttpUrl, SecretStr, field_validator, model_validator
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 from sqlalchemy.engine import make_url
 from sqlalchemy.exc import ArgumentError
+
+
+def _default_origins(data: dict[str, object]) -> tuple[str, ...]:
+    if data["environment"] == "development":
+        return ("http://localhost:3000", "http://127.0.0.1:3000")
+    return ()
+
+
+def _browser_origin(value: object) -> str:
+    """Accept only an HTTP(S) authority and serialize it for exact CORS matching."""
+    if not isinstance(value, str):
+        raise ValueError("CORS origins must be strings")
+    match = re.fullmatch(
+        r"https?://(\[[a-f0-9:.]+\]|[a-z0-9.-]+)(?::[0-9]+)?", value, re.ASCII | re.IGNORECASE
+    )
+    if match is None:
+        raise ValueError("Expected an explicit HTTP(S) origin without a path")
+    host = match[1].lower()
+    origin = HttpUrl(value)
+    if not host.startswith("["):
+        # Reject invalid DNS labels and ambiguous IPv4 shorthand such as 127.1.
+        if (
+            origin.host != host
+            or len(host) > 253
+            or any(
+                not re.fullmatch(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?", label)
+                for label in host.split(".")
+            )
+        ):
+            raise ValueError("Invalid CORS hostname")
+    if origin.port == 0:
+        raise ValueError("Invalid CORS port")
+    # HttpUrl serializes IPv6 and default ports like a browser, adding a root path.
+    return str(origin).removesuffix("/")
 
 
 class Settings(BaseSettings):
@@ -28,6 +63,10 @@ class Settings(BaseSettings):
     app_version: str = Field(default_factory=lambda: version("sluice"), min_length=1)
     api_prefix: str = Field(default="/v1", pattern=r"^/v[1-9][0-9]*$")
     docs_enabled: bool = True
+    cors_allowed_origins: Annotated[tuple[str, ...], NoDecode] = Field(
+        default_factory=_default_origins,
+        validation_alias="SLUICE_CORS_ALLOWED_ORIGINS",
+    )
 
     database_url: SecretStr = Field(validation_alias="DATABASE_URL", repr=False)
     database_pool_size: int = Field(5, ge=1, le=100, validation_alias="DATABASE_POOL_SIZE")
@@ -66,6 +105,28 @@ class Settings(BaseSettings):
     def validate_debug(self) -> Self:
         if self.environment == "production" and self.debug:
             raise ValueError("Debug mode is forbidden in production")
+        return self
+
+    @field_validator("cors_allowed_origins", mode="before")
+    @classmethod
+    def parse_cors_origins(cls, value: object) -> tuple[str, ...]:
+        if isinstance(value, str):
+            if value == "":
+                return ()
+            if value.lstrip().startswith("["):
+                value = json.loads(value)
+            else:
+                value = re.split(r" *, *", value)
+        if not isinstance(value, (tuple, list)):
+            raise ValueError("Expected an array or comma-separated list of CORS origins")
+        return tuple(_browser_origin(origin) for origin in value)
+
+    @model_validator(mode="after")
+    def validate_cors_origins(self) -> Self:
+        if self.environment == "production" and any(
+            not origin.startswith("https://") for origin in self.cors_allowed_origins
+        ):
+            raise ValueError("Production CORS origins must use HTTPS")
         return self
 
     @model_validator(mode="after")

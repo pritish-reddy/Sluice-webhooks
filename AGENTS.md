@@ -6,7 +6,7 @@ This is the repository-level guide for coding agents. Start from the checkout an
 
 1. Inspect the working tree, package metadata, relevant migrations and tests. Preserve unrelated changes. Work from the Git root, which already contains `pyproject.toml`. Do not initialize a second Python project.
 2. Identify the acceptance case in the [PRD](docs/prd.md) and [verification matrix](docs/testing.md). Check [the roadmap](docs/roadmap.md) for features deliberately deferred.
-3. For Python work, read the [backend guide](src/sluice/AGENTS.md). For public behavior, check [API](docs/api.md), [webhooks](docs/webhooks.md) and [security](docs/security.md). Flag material conflicts with the requested behavior before changing a contract.
+3. For Python work, read the [backend guide](src/sluice/AGENTS.md). For public behavior, check [API](docs/api.md), [HTTP infrastructure](docs/http-infrastructure.md), [webhooks](docs/webhooks.md) and [security](docs/security.md). Flag material conflicts with the requested behavior before changing a contract.
 4. Keep a docs-only request confined to Markdown. Place human engineering references under `docs/`. Keep repository entry points and path-specific agent instructions where their tools discover them.
 
 ## Invariants to preserve

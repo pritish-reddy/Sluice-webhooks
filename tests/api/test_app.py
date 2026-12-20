@@ -50,6 +50,11 @@ async def test_development_docs_describe_only_probes() -> None:
     assert not readiness.get("security")
     assert set(readiness["responses"]) == {"200", "503"}
     assert "application/problem+json" in readiness["responses"]["503"]["content"]
+    problem = readiness["responses"]["503"]["content"]["application/problem+json"]["schema"]
+    assert "request_id" in problem["required"]
+    assert problem["properties"]["request_id"]["type"] == "string"
+    for path, status in (("/ready", "503"), ("/ready", "200"), ("/health", "200")):
+        assert "X-Request-ID" in schema["paths"][path]["get"]["responses"][status]["headers"]
     assert set(schema["paths"]["/health"]) == {"get"}
     operation = schema["paths"]["/health"]["get"]
     assert not operation.get("security")

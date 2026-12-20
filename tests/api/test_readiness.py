@@ -33,6 +33,7 @@ async def test_unreachable_database_is_bounded_and_safe(stall: bool) -> None:
                 response = await client.get("/ready")
             assert response.status_code == 503
             assert response.json()["code"] == "database_unavailable"
+            assert response.json()["request_id"] == response.headers["x-request-id"]
             assert "127.0.0.1" not in response.text
             assert "synthetic" not in response.text
             assert (await client.get("/health")).json() == {"status": "ok"}

@@ -14,6 +14,12 @@ The default `verify-full` mode passes a [Python client SSL context](https://docs
 
 For a future managed database, inject `DATABASE_URL` using the deployed environment, set `SLUICE_ENVIRONMENT=production` and `DATABASE_SSL_MODE=verify-full`, use the provider's DNS endpoint and mount the trusted CA bundle when required. Follow [Amazon RDS certificate guidance](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/PostgreSQL.Concepts.General.SSL.html) for RDS. Certificate verification was exercised locally. No RDS connection or cloud secret integration has been verified.
 
+## HTTP boundaries
+
+**Implemented locally.** Use a server-generated request ID for correlation. [CORS](http-infrastructure.md#cors) defaults to an empty browser allowlist outside development. Production accepts explicit HTTPS origins only. Always check identity and membership independently, including for requests without an Origin header.
+
+Use only reviewed public error fields. Log a route template and exception type without raw URLs, exception messages, tracebacks, headers, bodies, secrets or SQL parameters. The documented Uvicorn commands disable access logs to avoid recording query strings. Propagated stream failures can still reach server error logging. Review server and proxy redaction separately before deployment.
+
 ## Human and machine access
 
 | Operation | Workspace owner | Member | Publisher key |
@@ -31,7 +37,7 @@ A signed-in user may create a workspace and becomes its owner. Current membershi
 
 - Use a maintained verifier with a trusted Clerk issuer and its configured public keys. Validate the signature, permitted algorithm, issuer, subject, token lifetime and authorized frontend origin. Enforce the expected audience if configured. Handle missing claims under a documented policy.
 - Bound key refresh work on unknown key IDs. If trust cannot be established, fail closed. Keep verification keys and authorization decisions separate. Local verification alone cannot promise instant session revocation.
-- Bind `provider` to the configured issuer namespace and `provider_user_id` to the verified subject. Resolve email through a trusted profile when the schema requires it.
+- Bind `provider` to the configured issuer namespace and `provider_user_id` to the verified subject. Leave [contact email](decisions/0003-optional-contact-email.md) absent until a trusted source supplies it.
 - Issue high-entropy machine credentials. Return the secret once. Store a verification digest, reject revoked or expired credentials and never authorize from the display prefix.
 - Keep endpoint signing keys encrypted under separately managed key material. Limit access to the transport component. Redact credentials, raw headers, payloads and receiver responses.
 

@@ -8,6 +8,7 @@
 
 - The [package test](../tests/unit/test_package.py) checks installation. [Settings](../tests/unit/test_settings.py) and [database configuration](../tests/unit/test_database_settings.py) tests exercise precedence, validation, redaction, encoded credentials, bounded limits, production debug rejection and TLS.
 - [Application tests](../tests/api/test_app.py) enter the registered lifespan around HTTPX ASGI requests. They check independent instances, cleanup, documentation and both public probe contracts. [Failure tests](../tests/api/test_readiness.py) use a refused loopback connection and a stalled TCP handshake. Neither simulates successful PostgreSQL queries.
+- [HTTP regression tests](../tests/api/test_http_infrastructure.py) cover concurrent request IDs, application log correlation, safe error diagnostics, failed log sinks, propagation, successful and interrupted streams, positive and negative preflight and ASGI lifespan. The cancellation test observes the request task after middleware unwinds, then verifies that its parent's context was unaffected. [Origin tests](../tests/unit/test_http_settings.py) cover defaults, explicit empty lists and validation.
 
 ## PostgreSQL integration
 
@@ -19,11 +20,11 @@ uv run --locked pytest -q -m integration
 The [integration fixture](../tests/integration/conftest.py) reads only `.env.test` for database credentials. It requires test mode, `127.0.0.1:55433` and the dedicated test database and role. A missing file skips integration tests. An invalid target or unavailable configured database fails verification. Never point it at development, production or a shared database.
 
 - [Session tests](../tests/integration/test_database.py) run real sequential and concurrent queries, explicit transaction and rollback checks on a temporary table, pool exhaustion, query failure, command timeout and cancellation. A one-slot pool exposes leaks.
-- [Probe tests](../tests/integration/test_probes.py) check lazy acquisition, repeated readiness, deadline expiry while the single slot is occupied, recovery, dependency cleanup after request cancellation and engine disposal on normal and exceptional shutdown.
+- [Probe tests](../tests/integration/test_probes.py) check lazy acquisition, repeated readiness, deadline expiry while the single slot is occupied, recovery, correlated 503 responses with CORS, dependency cleanup after request cancellation and engine disposal on normal and exceptional shutdown.
 - [Foundation tests](../tests/integration/test_foundation.py) recheck the connected database, role and port, then create a unique schema and limit the transaction's search path to it. Alembic shares that connection. Session commits release savepoints and the outer rollback discards rows, DDL and revision history.
 - The migration test starts empty, upgrades to `0001`, inspects keys, identities, the role check and reverse membership index, downgrades to base, reapplies and runs `alembic check`. [CLI verification](contributing.md#database-migrations) also covers a fresh disposable database.
 - PostgreSQL generates IDs, UUIDs and timestamps. Tests check explicit modification times, optional and shared email, issuer-scoped subjects, and independent roles for one user in two workspaces. They verify SQLSTATE and constraint names for duplicate keys, invalid foreign keys and an invalid role. The failed membership rolls back its workspace. P01–P03 still need service and authorization tests.
-- For a separate socket-level check, follow the [controlled outage drill](operations.md#local-database-outage). The automated suite never stops a database. Local TLS verification used a temporary trusted CA and a negative untrusted-CA check. RDS and deployed behavior remain unverified.
+- For a separate socket-level check, follow the [controlled outage drill](operations.md#local-database-outage). The automated suite never stops a database. Run the integration subset twice and confirm no skips, open test clients or leftover test schemas. Local TLS verification used a temporary trusted CA and a negative untrusted-CA check. RDS and deployed behavior remain unverified.
 
 pytest discovers tests under `tests/` using importlib mode. Unknown markers and configuration keys are errors. pytest-asyncio automatically runs async tests and fixtures with function-scoped event loops by default.
 
@@ -31,7 +32,7 @@ pytest discovers tests under `tests/` using importlib mode. Unknown markers and 
 | --- | --- | --- |
 | `tests/unit/` | `unit` | Package installation and configuration |
 | `tests/integration/` | `integration` | Real PostgreSQL, migrations, constraints, sessions, pooling and probes |
-| `tests/api/` | `api` | Application lifecycle, isolation, liveness and OpenAPI |
+| `tests/api/` | `api` | Application lifecycle, probes, HTTP middleware, errors and OpenAPI |
 | `tests/e2e/` | `e2e` | Pending workflows across running components |
 
 Create each directory with its first test. Run `uv run --locked pytest --cov=sluice --cov-report=term-missing` to see statement and branch coverage with missing lines. There is no minimum threshold.
@@ -48,7 +49,7 @@ Use an isolated PostgreSQL database, two users, two workspaces and two applicati
 | --- | --- | --- |
 | P01 | Two simultaneous first requests for the same verified identity | One identity and one linked user, zero orphan users |
 | P02 | Fail the first owner insert | Neither workspace nor membership persists |
-| P03 | Alternate users on a reused pool, request the other workspace and list members | 404 on foreign details, no foreign rows or counts, no mutation |
+| P03 | Revoke membership, then alternate users on a reused pool, request the other workspace and list members | 404 on foreign details, no foreign rows or counts, no mutation |
 | P04 | List credentials, revoke a key, attempt publication | List contains no secret. Revoked requests create zero events. |
 | P05 | Publish to HireStack, then disable all matches and publish again | Three deliveries then zero. Second application receives no calls. |
 | P06 | Fail the third delivery insert | Zero event rows, delivery rows and outbound requests for that publication |
@@ -75,6 +76,6 @@ In the direct baseline, stop after step 2 and record the absence of automatic re
 - [Local liveness and readiness](operations.md#local-database-outage) passed the outage drill before and after the foundation migration. Repeat in deployment.
 - Reject missing, expired, invalidly signed and wrong-issuer tokens. Verify one valid real Clerk session independently.
 - Request cancellation and exception cleanup passed locally. Repeat with the future transactional routes.
-- Test unauthorized access to both member and owner operations. A successful response must contain only permitted fields.
+- Test sign-in races on independent connections, including a losing insert and a winner that rolls back. Verify the first owner and serialize concurrent last-owner changes. Test unauthorized access to both member and owner operations. A successful response must contain only permitted fields.
 
 [Requirements](prd.md#acceptance-criteria) · [Commands](contributing.md#verification) · [Performance](benchmarks.md)

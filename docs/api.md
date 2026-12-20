@@ -2,7 +2,7 @@
 
 [Documentation](README.md) / **Integration** · Draft v1
 
-The local [OpenAPI schema](http://127.0.0.1:8000/openapi.json) advertises [liveness](#process-liveness) and [readiness](#database-readiness). Business routes, credentials and the global error format remain planned. No hosted base URL is available. Examples use synthetic UUIDs.
+The local [OpenAPI schema](http://127.0.0.1:8000/openapi.json) advertises [liveness](#process-liveness) and [readiness](#database-readiness). The [HTTP layer](http-infrastructure.md) generates a fresh `X-Request-ID` on both probes and application errors, ignoring client-supplied IDs. Business routes and credentials remain planned. No hosted base URL is available. Examples use synthetic UUIDs.
 
 [Credentials](#credentials) · [Routes](#routes) · [Publish](#publish-an-event) · [Idempotency](#idempotency) · [Pagination](#pagination) · [Errors](#errors)
 
@@ -30,7 +30,7 @@ The probe makes no database or network calls. It reports only that the process c
 
 ### Database readiness
 
-**Implemented** · Public `GET /ready` checks out a connection and executes `SELECT 1`. HTTP 200 with `application/json` means the database responded within the configured deadline. Schema and migration checks remain pending.
+**Implemented** · Public `GET /ready` checks out a connection and executes `SELECT 1`. HTTP 200 with `application/json` means the database responded within the configured deadline. The probe checks connectivity only. [Migrations](contributing.md#database-migrations) run independently.
 
 ```json
 {"status":"ready"}
@@ -43,11 +43,12 @@ Pool exhaustion, timeouts and database errors return HTTP 503 with `application/
   "type": "about:blank",
   "title": "Service Unavailable",
   "status": 503,
-  "code": "database_unavailable"
+  "code": "database_unavailable",
+  "request_id": "req_1234567890abcdef1234567890abcdef"
 }
 ```
 
-This probe-specific problem omits driver messages, connection details and request IDs. Global error handling and request IDs are planned for 06E.
+The problem's `request_id` matches `X-Request-ID`. The response omits driver messages and connection details. [Allowed browser origins](http-infrastructure.md#cors) can read the header on failures too.
 
 ### Pending Day 01 routes
 
@@ -141,18 +142,21 @@ List endpoints use `limit` and an opaque `cursor`. Proposed default 25, maximum 
 
 ## Errors
 
-Use [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457.html) with `application/problem+json`. Clients should use `code` for branching and `request_id` for support.
+Handled application errors follow [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457.html) with `application/problem+json`. Clients should use `code` for branching and `request_id` for support.
 
 ```json
 {
-  "type": "urn:sluice:problem:resource-not-found",
-  "title": "Resource not found",
+  "type": "urn:sluice:problem:route_not_found",
+  "title": "Route not found",
   "status": 404,
-  "detail": "The requested application could not be found.",
-  "code": "resource_not_found",
-  "request_id": "req_example_01"
+  "detail": "The requested resource could not be found.",
+  "instance": "/missing",
+  "code": "route_not_found",
+  "request_id": "req_1234567890abcdef1234567890abcdef"
 }
 ```
+
+The following guidance also covers planned business routes. See the [implemented error boundary](http-infrastructure.md#error-responses).
 
 | HTTP | Meaning | Caller action |
 | --- | --- | --- |

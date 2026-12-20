@@ -16,11 +16,15 @@ The [local launch command](contributing.md#run-the-api) starts one FastAPI appli
 | [core/lifespan.py](../src/sluice/core/lifespan.py) | Publishes settings and one database owner on `app.state` at startup. `Depends(get_settings)` resolves the settings and `Depends(get_database)` resolves the database owner. A `finally` block removes both bindings and awaits engine disposal on normal or exceptional exit. |
 | [health/router.py](../src/sluice/health/router.py) | Serves [process liveness](api.md#process-liveness) independently of the [database probe](api.md#database-readiness). Probes stay outside the version prefix. |
 
+### HTTP request flow
+
+The factory registers [request correlation, CORS and the error boundary](http-infrastructure.md#request-lifecycle) around routing. The server-generated ID follows each request into logs and response headers. Readiness failures include it in the problem body. Probes stay public and independent of future tenant routes.
+
 ### Database request flow
 
 1. Startup validates settings and builds [one database owner](../src/sluice/db/engine.py) off the event loop so loading a CA bundle cannot block it. Each lifespan owns one async engine and session factory. The pool connects lazily. Invalid configuration fails startup. An unreachable database leaves the process able to serve `/health`.
 2. `/ready` resolves the owner and runs `SELECT 1` under a single deadline including checkout, connection and execution. The connection context releases the slot. Driver or pool failures return a safe 503. Each probe tries again, so recovery needs no application restart.
-3. For transactional work, the [session dependency](../src/sluice/db/dependencies.py) yields one session per request scope. Each parallel task needs its own session. Services own transactions and release connections before outbound I/O. No business routes use sessions yet.
+3. For transactional work, the [session dependency](../src/sluice/db/dependencies.py) yields one session per request scope. Each parallel task needs its own session. Services own transactions and release connections before outbound I/O. No business routes use sessions yet. Run [Alembic](contributing.md#database-migrations) separately. Startup and probes never modify the schema.
 
 See the [pool budget and session policy](database.md#connection-management). The default maximum is ten connections per application process.
 

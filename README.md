@@ -4,7 +4,7 @@
 
 [Documentation](docs/README.md) · [API preview](docs/api.md) · [Architecture](docs/architecture.md) · [Contributing](docs/contributing.md)
 
-> **Local backend** — FastAPI serves public liveness and PostgreSQL readiness probes. The webhook scenario below illustrates the planned product. Business tables, authentication, delivery and a hosted demo remain pending.
+> **Local backend** — FastAPI serves [correlated probes and safe error responses](docs/http-infrastructure.md). [Alembic revision `0001`](docs/database.md) creates four identity and workspace tables. Authentication, workspace authorization, webhook delivery and deployment remain pending. The scenario below illustrates the planned product.
 
 ## A signed offer, three destinations
 
@@ -33,7 +33,7 @@ uv sync --locked
 bash scripts/postgres.sh dev start
 bash scripts/postgres.sh test start
 uv run --locked pytest -q
-uv run --locked uvicorn sluice.main:build_app --factory --host 127.0.0.1 --port 8000
+uv run --locked uvicorn sluice.main:build_app --factory --host 127.0.0.1 --port 8000 --no-access-log
 ```
 
 The [local setup](docs/contributing.md#local-postgresql) generates private settings for two loopback clusters. Development uses port 55432. Integration tests use only the separate test cluster on 55433. In another terminal, check both probes.
@@ -43,7 +43,7 @@ curl http://127.0.0.1:8000/health
 curl http://127.0.0.1:8000/ready
 ```
 
-[Liveness](http://127.0.0.1:8000/health) returns `{"status":"ok"}` while the process responds. [Readiness](http://127.0.0.1:8000/ready) returns `{"status":"ready"}` after a successful database query or 503 when unavailable. See [Swagger UI](http://127.0.0.1:8000/docs), [OpenAPI](http://127.0.0.1:8000/openapi.json), [settings](docs/contributing.md#application-settings) and [contributor checks](docs/contributing.md#verification). Stop Uvicorn with Ctrl+C and stop each cluster with `bash scripts/postgres.sh test stop` and `bash scripts/postgres.sh dev stop`.
+[Liveness](http://127.0.0.1:8000/health) returns `{"status":"ok"}` while the process responds. [Readiness](http://127.0.0.1:8000/ready) returns `{"status":"ready"}` after a successful database query or 503 with a matching `request_id` when unavailable. Both probes return `X-Request-ID`. See [Swagger UI](http://127.0.0.1:8000/docs), [OpenAPI](http://127.0.0.1:8000/openapi.json), [settings](docs/contributing.md#application-settings) and [contributor checks](docs/contributing.md#verification). Stop Uvicorn with Ctrl+C and stop each cluster with `bash scripts/postgres.sh test stop` and `bash scripts/postgres.sh dev stop`.
 
 ## Delivery boundary
 

@@ -10,23 +10,26 @@ This drill targets only the [disposable test cluster](contributing.md#local-post
 
 ```bash
 bash scripts/postgres.sh test start
-uv run --locked --env-file .env.test uvicorn sluice.app:create_app --factory --host 127.0.0.1 --port 8000
+SLUICE_CORS_ALLOWED_ORIGINS=https://dashboard.example \
+  uv run --locked --env-file .env.test uvicorn sluice.app:create_app --factory --host 127.0.0.1 --port 8000 --no-access-log
 ```
 
-In a second terminal, run the following pair before stopping PostgreSQL, after `bash scripts/postgres.sh test stop` and again after `bash scripts/postgres.sh test start`.
+Confirm the isolated test cluster has no other users. In a second terminal, run the following pair before stopping PostgreSQL, after `bash scripts/postgres.sh test stop` and again after `bash scripts/postgres.sh test start`.
 
 ```bash
 curl -sS -w ' HTTP %{http_code} in %{time_total}s\n' http://127.0.0.1:8000/health
-curl -sS -w ' HTTP %{http_code} in %{time_total}s\n' http://127.0.0.1:8000/ready
+curl -i -sS -H 'Origin: https://dashboard.example' -w ' HTTP %{http_code} in %{time_total}s\n' http://127.0.0.1:8000/ready
 ```
 
-| Local 06C observation, PostgreSQL 18.7 | Liveness | Readiness | Readiness elapsed |
+| Local 06F observation, PostgreSQL 18.7 | Liveness | Readiness | Readiness elapsed |
 | --- | --- | --- | --- |
-| Healthy | 200 | 200 | 8.187 ms |
-| Test cluster stopped | 200 | 503 | 1.612 ms |
-| Restored, same API process | 200 | 200 | 7.793 ms |
+| Healthy | 200 | 200 | 51.418 ms |
+| Test cluster stopped | 200 | 503 | 45.103 ms |
+| Restored, same API process | 200 | 200 | 53.189 ms |
 
-A repeat readiness check took 1.972 ms and a separate `SELECT 1` returned 1. The development instance remained available. These are single local observations. A refused TCP connection can fail well before the deadline. If readiness stays down, check the test cluster status, port, TLS and pool waits. Restore the test cluster and stop Uvicorn with Ctrl+C. Production deployment and backup restoration remain pending.
+These timings are individual observations. The [503 body](api.md#database-readiness) contained only the expected probe fields and a request ID matching the exposed header. The configured origin received CORS headers throughout. The next readiness check succeeded in 47.512 ms.
+
+Always restore the original test cluster state, including on failure. Stop Uvicorn with Ctrl+C. Confirm shutdown, check for leftover sessions and run the [migration checks](contributing.md#database-migrations). The drill left zero test clients and revision `0001` intact. Deployment and backup restoration remain pending.
 
 ## Diagnose an incident
 
@@ -51,7 +54,7 @@ A repeat readiness check took 1.972 ms and a separate `SELECT 1` returned 1. The
 
 | Gate | Required record | Current state |
 | --- | --- | --- |
-| Local foundation | Revision, migration head and test output | Pending |
+| Local foundation | Revision, migration head and test output | [Verified through 06F](progress.md#local-evidence) |
 | Authentication and isolation | Real Clerk smoke test and negative authorization cases | Pending |
 | Hosted demo | Approved destinations, limits and deployment smoke results | Pending |
 | Reliability | Timeout drill and recovery reconciliation | Pending |

@@ -24,10 +24,10 @@ The starting point is the existing Python package. The first executable mileston
 - [x] Verify [PostgreSQL resource management](database.md#connection-management) and [database readiness](api.md#database-readiness) locally (06C).
 - [x] Verify liveness and readiness through a [local PostgreSQL outage and restoration](operations.md#local-database-outage) (06C).
 - [x] Verify [revision `0001`](progress.md#local-evidence) on empty PostgreSQL, inspect all four foundation tables, reverse, reapply and check for drift (06D).
-- [ ] Integrate and verify request IDs, logging, CORS and consistent errors (06E, in development independently).
+- [x] Integrate [HTTP infrastructure](http-infrastructure.md) with the database foundation and verify correlated probes during a [live outage](operations.md#local-database-outage) (06E–06F).
 - [x] Record [optional email](decisions/0003-optional-contact-email.md) and the [issuer namespace rule](database.md#auth_identities) (06D).
-- [ ] Verify one real Clerk session, negative token cases and concurrent first sign-ins.
-- [ ] Prove workspace creation is atomic and demonstrate cross-tenant denial with two users.
+- [ ] Lesson 07 · Verify one real Clerk session, negative token cases and concurrent first sign-ins.
+- [ ] Prove atomic workspace creation, membership revocation and cross-tenant denial with two users on reused connections.
 - [ ] Review the diff, run [quality checks](contributing.md#verification) and record actual test results and the migration head.
 
 ## Scope boundaries

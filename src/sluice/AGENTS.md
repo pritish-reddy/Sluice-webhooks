@@ -12,6 +12,10 @@ Read the [root guidance](../../AGENTS.md), [implementation checkpoint](../../doc
 - Resolve a human through a verified Clerk issuer and subject. Load current membership from PostgreSQL. Scope every tenant query, including list, count, update and delete operations. Machine credentials arrive later.
 - Keep connection ownership short. Never await remote webhook delivery with a transaction open. A timeout can leave the external effect unknown.
 
+## HTTP contracts
+
+Preserve the [ASGI order](../../docs/http-infrastructure.md#request-lifecycle). Use the generated request ID and log only reviewed fields. Keep cancellation observable in the request task and propagate failures after response start. Verify CORS on failures and keep probe responses aligned with OpenAPI. Configure explicit origins in browser tests.
+
 ## Local verification
 
 Run `uv lock --check` and `uv sync --locked` at the root. Keep runtime dependencies separate from the `dev` group. Follow the [test layout](../../docs/testing.md#local-tests) and [contributor workflow](../../docs/contributing.md#verification).
@@ -25,7 +29,7 @@ Run `uv lock --check` and `uv sync --locked` at the root. Keep runtime dependenc
 | Coverage | `uv run --locked pytest --cov=sluice --cov-report=term-missing` |
 | Git hooks | `uv run --locked pre-commit run --all-files` |
 
-Follow [local PostgreSQL setup](../../docs/contributing.md#local-postgresql) first. Run `uv run --locked pytest -q -m integration` against the disposable cluster. Report skipped database tests explicitly. Start locally with `uv run --locked uvicorn sluice.main:build_app --factory --host 127.0.0.1 --port 8000` and verify [GET /health](../../docs/api.md#process-liveness) and [GET /ready](../../docs/api.md#database-readiness). Enter the registered lifespan context explicitly when using HTTPX ASGI transport in tests.
+Follow [local PostgreSQL setup](../../docs/contributing.md#local-postgresql) first. Run `uv run --locked pytest -q -m integration` against the disposable cluster. Report skipped database tests explicitly. Start locally with `uv run --locked uvicorn sluice.main:build_app --factory --host 127.0.0.1 --port 8000 --no-access-log` and verify [GET /health](../../docs/api.md#process-liveness) and [GET /ready](../../docs/api.md#database-readiness). Enter the registered lifespan context explicitly when using HTTPX ASGI transport in tests.
 
 ## Models and migrations
 
