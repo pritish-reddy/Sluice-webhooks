@@ -1,0 +1,518 @@
+[
+  {
+    "method": "GET",
+    "path": "/health",
+    "status": "200",
+    "workspace": false,
+    "query": [],
+    "input": [],
+    "output": [
+      "status"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/ready",
+    "status": "200",
+    "workspace": false,
+    "query": [],
+    "input": [],
+    "output": [
+      "status"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/me",
+    "status": "200",
+    "workspace": false,
+    "query": [],
+    "input": [],
+    "output": [
+      "id",
+      "email",
+      "full_name",
+      "avatar_url"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/workspaces",
+    "status": "201",
+    "workspace": false,
+    "query": [],
+    "input": [
+      "name",
+      "slug"
+    ],
+    "output": [
+      "id",
+      "name",
+      "slug",
+      "role",
+      "created_at",
+      "updated_at"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/workspaces",
+    "status": "200",
+    "workspace": false,
+    "query": [
+      "limit",
+      "cursor"
+    ],
+    "input": [],
+    "output": [
+      "items",
+      "has_more",
+      "next_cursor"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/workspaces/{id}",
+    "status": "200",
+    "workspace": false,
+    "query": [],
+    "input": [],
+    "output": [
+      "id",
+      "name",
+      "slug",
+      "role",
+      "created_at",
+      "updated_at"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/workspaces/{id}/members",
+    "status": "200",
+    "workspace": false,
+    "query": [
+      "limit",
+      "cursor"
+    ],
+    "input": [],
+    "output": [
+      "items",
+      "has_more",
+      "next_cursor"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/workspaces/{id}/api-keys",
+    "status": "201",
+    "workspace": false,
+    "query": [],
+    "input": [
+      "name",
+      "expires_at?"
+    ],
+    "output": [
+      "id",
+      "created_at",
+      "name",
+      "key_prefix",
+      "expires_at",
+      "revoked_at",
+      "last_used_at",
+      "key"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/workspaces/{id}/api-keys",
+    "status": "200",
+    "workspace": false,
+    "query": [
+      "limit",
+      "cursor"
+    ],
+    "input": [],
+    "output": [
+      "items",
+      "has_more",
+      "next_cursor"
+    ]
+  },
+  {
+    "method": "DELETE",
+    "path": "/v1/workspaces/{id}/api-keys/{key_id}",
+    "status": "204",
+    "workspace": false,
+    "query": [],
+    "input": [],
+    "output": []
+  },
+  {
+    "method": "POST",
+    "path": "/v1/applications",
+    "status": "201",
+    "workspace": true,
+    "query": [],
+    "input": [
+      "name",
+      "external_id?",
+      "metadata?"
+    ],
+    "output": [
+      "id",
+      "created_at",
+      "name",
+      "metadata",
+      "external_id",
+      "is_active",
+      "updated_at"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/applications",
+    "status": "200",
+    "workspace": true,
+    "query": [
+      "limit",
+      "cursor"
+    ],
+    "input": [],
+    "output": [
+      "items",
+      "has_more",
+      "next_cursor"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/applications/{id}",
+    "status": "200",
+    "workspace": true,
+    "query": [],
+    "input": [],
+    "output": [
+      "id",
+      "created_at",
+      "name",
+      "metadata",
+      "external_id",
+      "is_active",
+      "updated_at"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/v1/applications/{id}",
+    "status": "200",
+    "workspace": true,
+    "query": [],
+    "input": [
+      "name?",
+      "external_id?",
+      "metadata?",
+      "is_active?"
+    ],
+    "output": [
+      "id",
+      "created_at",
+      "name",
+      "metadata",
+      "external_id",
+      "is_active",
+      "updated_at"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/applications/{id}/endpoints",
+    "status": "201",
+    "workspace": true,
+    "query": [],
+    "input": [
+      "url",
+      "subscriptions",
+      "description?",
+      "is_enabled?"
+    ],
+    "output": [
+      "id",
+      "created_at",
+      "application_id",
+      "url",
+      "description",
+      "subscriptions",
+      "is_enabled",
+      "updated_at",
+      "signing_secret"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/applications/{id}/endpoints",
+    "status": "200",
+    "workspace": true,
+    "query": [
+      "limit",
+      "cursor"
+    ],
+    "input": [],
+    "output": [
+      "items",
+      "has_more",
+      "next_cursor"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/endpoints/{id}",
+    "status": "200",
+    "workspace": true,
+    "query": [],
+    "input": [],
+    "output": [
+      "id",
+      "created_at",
+      "application_id",
+      "url",
+      "description",
+      "subscriptions",
+      "is_enabled",
+      "updated_at"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/v1/endpoints/{id}",
+    "status": "200",
+    "workspace": true,
+    "query": [],
+    "input": [
+      "url?",
+      "subscriptions?",
+      "description?",
+      "is_enabled?"
+    ],
+    "output": [
+      "id",
+      "created_at",
+      "application_id",
+      "url",
+      "description",
+      "subscriptions",
+      "is_enabled",
+      "updated_at",
+      "signing_secret"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/endpoints/{id}/rotate-secret",
+    "status": "200",
+    "workspace": true,
+    "query": [],
+    "input": [],
+    "output": [
+      "id",
+      "signing_secret"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/events",
+    "status": "201",
+    "workspace": false,
+    "query": [],
+    "input": [
+      "application_id",
+      "type",
+      "data",
+      "metadata?"
+    ],
+    "output": [
+      "id",
+      "created_at",
+      "application_id",
+      "type",
+      "status",
+      "delivery_count"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/events",
+    "status": "200",
+    "workspace": true,
+    "query": [
+      "limit",
+      "cursor",
+      "application_id",
+      "endpoint_id",
+      "type",
+      "status",
+      "since",
+      "until"
+    ],
+    "input": [],
+    "output": [
+      "items",
+      "has_more",
+      "next_cursor"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/endpoints/{id}/test",
+    "status": "201",
+    "workspace": true,
+    "query": [],
+    "input": [],
+    "output": [
+      "id",
+      "created_at",
+      "application_id",
+      "type",
+      "status",
+      "delivery_count"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/deliveries/{id}/replay",
+    "status": "200",
+    "workspace": true,
+    "query": [],
+    "input": [
+      "reason"
+    ],
+    "output": [
+      "id",
+      "status",
+      "attempt_number"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/events/{id}",
+    "status": "200",
+    "workspace": true,
+    "query": [],
+    "input": [],
+    "output": [
+      "id",
+      "created_at",
+      "application_id",
+      "type",
+      "synthetic",
+      "data",
+      "metadata"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/events/{id}/deliveries",
+    "status": "200",
+    "workspace": true,
+    "query": [
+      "limit",
+      "cursor",
+      "application_id",
+      "endpoint_id",
+      "type",
+      "status",
+      "since",
+      "until"
+    ],
+    "input": [],
+    "output": [
+      "items",
+      "has_more",
+      "next_cursor"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/deliveries",
+    "status": "200",
+    "workspace": true,
+    "query": [
+      "id",
+      "limit",
+      "cursor",
+      "application_id",
+      "endpoint_id",
+      "type",
+      "status",
+      "since",
+      "until"
+    ],
+    "input": [],
+    "output": [
+      "items",
+      "has_more",
+      "next_cursor"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/deliveries/{id}",
+    "status": "200",
+    "workspace": true,
+    "query": [],
+    "input": [],
+    "output": [
+      "id",
+      "created_at",
+      "application_id",
+      "event_id",
+      "endpoint_id",
+      "type",
+      "status",
+      "attempt_count",
+      "last_attempt_at",
+      "delivered_at",
+      "updated_at"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/deliveries/{id}/attempts",
+    "status": "200",
+    "workspace": true,
+    "query": [
+      "limit",
+      "cursor"
+    ],
+    "input": [],
+    "output": [
+      "items",
+      "has_more",
+      "next_cursor"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/v1/overview",
+    "status": "200",
+    "workspace": true,
+    "query": [
+      "days"
+    ],
+    "input": [],
+    "output": [
+      "since",
+      "total_events",
+      "total_deliveries",
+      "successful",
+      "failed",
+      "incomplete",
+      "success_rate",
+      "average_duration_ms",
+      "max_duration_ms",
+      "recent_events",
+      "recent_failures",
+      "series"
+    ]
+  }
+]
