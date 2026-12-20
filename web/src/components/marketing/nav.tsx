@@ -1,4 +1,5 @@
 "use client";
+import { useRef } from "react";
 import Link from "next/link";
 import * as Menu from "@radix-ui/react-dropdown-menu";
 import {
@@ -11,31 +12,47 @@ import {
   Terminal,
   BookOpen,
   CodeXml,
+  SlidersHorizontal,
+  LayoutDashboard,
 } from "lucide-react";
 import { Brand, repo } from "../ui/brand";
 const features = [
   {
+    title: "Dashboard preview",
+    summary: "Inspect a delivery and its timing",
+    id: "showcase",
+    icon: LayoutDashboard,
+  },
+  {
     title: "Delivery trace",
-    summary: "Follow a publication to its destination",
+    summary: "Follow an event to three receivers",
     id: "trace",
     icon: Route,
   },
   {
+    title: "Routing and security",
+    summary: "Explore keys, endpoints and signatures",
+    id: "features",
+    icon: SlidersHorizontal,
+  },
+  {
     title: "Developer tools",
-    summary: "Build your first API request",
+    summary: "Build a publisher request",
     id: "publish",
     icon: Terminal,
   },
   {
     title: "Delivery history",
-    summary: "Inspect failures and replay safely",
+    summary: "Replay a failed example delivery",
     id: "inspect",
     icon: ScanSearch,
   },
 ];
 function Product({ mobile = false }: { mobile?: boolean }) {
+  // When navigating within this document, let the fragment receive focus.
+  const destination = useRef<string | null>(null);
   return (
-    <Menu.Root>
+    <Menu.Root modal={false}>
       <Menu.Trigger
         className={mobile ? "iconBtn" : "navLink"}
         aria-label={mobile ? "Open navigation" : "Product"}
@@ -50,15 +67,30 @@ function Product({ mobile = false }: { mobile?: boolean }) {
       </Menu.Trigger>
       <Menu.Portal>
         <Menu.Content
-          className="popup w-[min(340px,92vw)]"
+          onCloseAutoFocus={(event) => {
+            if (destination.current) {
+              event.preventDefault();
+              document
+                .getElementById(destination.current)
+                ?.focus({ preventScroll: true });
+              destination.current = null;
+            }
+          }}
+          className="popup productMenu"
           align={mobile ? "end" : "start"}
           sideOffset={14}
           collisionPadding={10}
         >
           {features.map(({ title, id, summary, icon: Icon }) => (
-            <Menu.Item key={id} asChild>
+            <Menu.Item
+              key={id}
+              onSelect={() => {
+                destination.current = id;
+              }}
+              asChild
+            >
               <a className="menuItem" href={"#" + id}>
-                <Icon size={20} />
+                <Icon aria-hidden size={20} />
                 <span>
                   {title}
                   <small>{summary}</small>

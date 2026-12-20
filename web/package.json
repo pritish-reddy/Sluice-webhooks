@@ -11,12 +11,14 @@
     "test": "node --test tests/*.test.mjs",
     "test:console": "node tests/console.browser.mjs",
     "test:public": "node tests/public.browser.mjs",
-    "docs:reference": "node scripts/reference.mjs"
+    "docs:reference": "node scripts/reference.mjs",
+    "test:marketing": "node tests/marketing.browser.mjs"
   },
   "dependencies": {
     "@clerk/nextjs": "^7.15.3",
     "@radix-ui/react-dialog": "^1.3.6",
     "@radix-ui/react-dropdown-menu": "^2.3.1",
+    "@radix-ui/react-tabs": "^1.2.6",
     "@tanstack/react-query": "^5.108.9",
     "lucide-react": "^1.94.0",
     "motion": "^15.0.3",

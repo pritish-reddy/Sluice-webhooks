@@ -1,79 +1,133 @@
 "use client";
-import { useState } from "react";
-import { motion, useReducedMotion } from "motion/react";
-import {
-  Braces,
-  Webhook,
-  Fingerprint,
-  Server,
-  NotebookTabs,
-} from "lucide-react";
-const outcomes = [
-  {
-    label: "Success",
-    response: "204 No Content",
-    state: "Delivered",
-    note: "The receiver acknowledged the webhook. This delivery needs no further action.",
-  },
-  {
-    label: "Failed response",
-    response: "503 Unavailable",
-    state: "Failed",
-    note: "Check receiver health. Once it recovers, an owner can replay this delivery.",
-  },
-  {
-    label: "Timeout",
-    response: "No response",
-    state: "Unknown",
-    note: "The receiver might have committed the change. Reconcile its inbox by webhook ID before replaying.",
-  },
-];
+import Image from "next/image";
+import { useRef, useState, useSyncExternalStore } from "react";
+import { useInView, useReducedMotion } from "motion/react";
+import { Braces, FileKey2, Server } from "lucide-react";
+import { deliveries, ExampleLabel, Outcome } from "./examples";
+import "./trace.css";
+
+function subscribe(onChange: () => void) {
+  document.addEventListener("visibilitychange", onChange);
+  return () => document.removeEventListener("visibilitychange", onChange);
+}
+
+function Wires({ mobile, current }: { mobile: boolean; current: number }) {
+  const start = mobile
+    ? ["M165 80 H500", "M500 80 H835"]
+    : ["M110 180 H333", "M333 180 H556"];
+  const branches = mobile
+    ? [165, 500, 835].map((x) => `M835 80 C835 237 ${x} 148 ${x} 285`)
+    : [60, 180, 300].map((y) => `M556 180 C700 180 646 ${y} 822 ${y}`);
+  return (
+    <svg
+      className={mobile ? "phoneWires" : "wideWires"}
+      aria-hidden
+      viewBox="0 0 1000 360"
+      preserveAspectRatio="none"
+    >
+      {[...start, ...branches].map((d, i) => {
+        const active = i < 2 || i === current + 2;
+        return (
+          <g key={i}>
+            <path d={d} className={active ? "liveWire" : "wire"} />
+            {active && (
+              <path
+                d={d}
+                pathLength="1"
+                className={"packet hop" + Math.min(i, 2)}
+              />
+            )}
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
 export function Trace() {
   const [index, set] = useState(0);
+  const ref = useRef<HTMLDivElement>(null);
+  const visible = useInView(ref);
+  const foreground = useSyncExternalStore(
+    subscribe,
+    () => !document.hidden,
+    () => false,
+  );
   const reduce = useReducedMotion();
-  const item = outcomes[index];
-  const steps = [
-    { name: "Customer app", detail: "document.completed", icon: Braces },
-    { name: "Sluice", detail: "201 Accepted", icon: Webhook },
-    { name: "Signed webhook", detail: "HMAC-SHA256", icon: Fingerprint },
-    { name: "Destination", detail: item.response, icon: Server },
-    { name: "Attempt 01", detail: item.state, icon: NotebookTabs },
-  ];
+  const item = deliveries[index];
   return (
-    <div className="traceBox">
-      <div className="flex flex-wrap justify-between items-center gap-4">
-        <span className="eyebrow">Illustrative example</span>
-        <div role="group" aria-label="Simulate outcome" className="outcomes">
-          {outcomes.map((s, i) => (
-            <button key={i} aria-pressed={index === i} onClick={() => set(i)}>
-              {s.label}
+    <div
+      className="beamBox"
+      ref={ref}
+      data-running={visible && foreground && !reduce}
+    >
+      <div className="beamControls">
+        <ExampleLabel>Illustrative event flow</ExampleLabel>
+        <div className="segmented" role="group" aria-label="Simulate outcome">
+          {deliveries.map((d, i) => (
+            <button
+              key={d.id}
+              aria-pressed={i === index}
+              onClick={() => set(i)}
+            >
+              {d.scenario}
             </button>
           ))}
         </div>
       </div>
-      <ol key={index}>
-        {steps.map(({ name, detail, icon: Icon }, i) => (
-          <motion.li
-            key={name}
-            initial={false}
-            animate={reduce ? {} : { y: [0, -5, 0] }}
-            transition={{ delay: i * 0.09, duration: 0.32 }}
-          >
+      <div className="beamMap">
+        <Wires key={"wide" + index} current={index} mobile={false} />
+        <Wires key={"small" + index} current={index} mobile />
+        <ol className="beamStart">
+          <li>
             <span>
-              <Icon size={24} />
+              <Braces size={32} />
             </span>
-            <strong>{name}</strong>
-            <code>{detail}</code>
-          </motion.li>
-        ))}
-      </ol>
-      <div className="traceNote" aria-live="polite">
-        <strong
-          style={{ color: ["var(--ok)", "var(--bad)", "var(--warn)"][index] }}
-        >
-          {item.state}
-        </strong>{" "}
-        {item.note}
+            <b>Customer app</b>
+            <small>POST /events</small>
+          </li>
+          <li>
+            <span>
+              <Image
+                src="/brand/sluice-icon-color.svg"
+                alt=""
+                width={44}
+                height={44}
+                unoptimized
+              />
+            </span>
+            <b>Sluice</b>
+            <small>201 Created</small>
+          </li>
+          <li>
+            <span>
+              <FileKey2 size={32} />
+            </span>
+            <b>Signed POST</b>
+            <small>HMAC-SHA256</small>
+          </li>
+        </ol>
+        <ul className="beamEnds" aria-label="Destination results">
+          {deliveries.map((d, i) => (
+            <li key={d.id}>
+              <button
+                aria-pressed={i === index}
+                data-tone={d.tone}
+                onClick={() => set(i)}
+              >
+                <Server size={23} />
+                <span>
+                  <b>{d.name}</b>
+                  <small>{d.http ? "HTTP " + d.http : "No response"}</small>
+                </span>
+                <Outcome item={d} />
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <div className="beamNote" aria-live="polite">
+        <Outcome item={item} />
+        <p key={index}>{item.result}</p>
       </div>
     </div>
   );
