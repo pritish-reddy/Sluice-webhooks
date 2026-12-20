@@ -12,6 +12,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from sluice.identity.dependencies import CurrentUser, Session
+from sluice.webhooks import responses as api
 from sluice.webhooks.common import (
     BoundedRoute,
     EventType,
@@ -28,6 +29,7 @@ from sluice.webhooks.common import (
 from sluice.webhooks.models import Application, Endpoint, EndpointSecret, Subscription
 from sluice.webhooks.transport import Outbound
 from sluice.workspaces.router import Paging
+from sluice.workspaces.schemas import Page
 
 router = APIRouter(tags=["Recipients"], route_class=BoundedRoute)
 External = Annotated[str, Field(min_length=1, max_length=255)]
@@ -95,7 +97,7 @@ async def application(session: AsyncSession, wid: int, id: UUID, lock: bool = Fa
     return required(await session.scalar(query.with_for_update() if lock else query))
 
 
-@router.post("/applications", status_code=201)
+@router.post("/applications", status_code=201, response_model=api.Recipient)
 async def register(
     body: AppCreate, wid: WorkspaceId, user: CurrentUser, session: Session
 ) -> Record:
@@ -107,7 +109,7 @@ async def register(
         return await save_app(session, app)
 
 
-@router.get("/applications")
+@router.get("/applications", response_model=Page[api.Recipient])
 async def applications(
     wid: WorkspaceId, user: CurrentUser, session: Session, page: Paging
 ) -> Record:
@@ -122,13 +124,13 @@ async def applications(
         return {**info, "items": [app_view(r[0]) for r in rows]}
 
 
-@router.get("/applications/{id}")
+@router.get("/applications/{id}", response_model=api.Recipient)
 async def get_app(id: UUID, wid: WorkspaceId, user: CurrentUser, session: Session) -> Record:
     async with access(session, user, wid) as ws:
         return app_view(await application(session, ws.id, id))
 
 
-@router.patch("/applications/{id}")
+@router.patch("/applications/{id}", response_model=api.Recipient)
 async def update_app(
     id: UUID, body: AppPatch, wid: WorkspaceId, user: CurrentUser, session: Session
 ) -> Record:
@@ -193,7 +195,7 @@ async def rotate(session: AsyncSession, ep: Endpoint, out: Outbound, response: R
     return "whsec_" + base64.b64encode(key).decode()
 
 
-@router.post("/applications/{id}/endpoints", status_code=201)
+@router.post("/applications/{id}/endpoints", status_code=201, response_model=api.IssuedEndpoint)
 async def register_endpoint(
     id: UUID,
     body: EndpointCreate,
@@ -228,7 +230,7 @@ async def register_endpoint(
         return {**(await views(session, [ep], id))[0], "signing_secret": secret}
 
 
-@router.get("/applications/{id}/endpoints")
+@router.get("/applications/{id}/endpoints", response_model=Page[api.Destination])
 async def endpoints(
     id: UUID, wid: WorkspaceId, user: CurrentUser, session: Session, page: Paging
 ) -> Record:
@@ -243,14 +245,14 @@ async def endpoints(
         return {**info, "items": await views(session, [r[0] for r in rows], id)}
 
 
-@router.get("/endpoints/{id}")
+@router.get("/endpoints/{id}", response_model=api.Destination)
 async def get_endpoint(id: UUID, wid: WorkspaceId, user: CurrentUser, session: Session) -> Record:
     async with access(session, user, wid) as ws:
         ep, aid = await endpoint(session, ws.id, id)
         return (await views(session, [ep], aid))[0]
 
 
-@router.patch("/endpoints/{id}")
+@router.patch("/endpoints/{id}", response_model=api.IssuedEndpoint | api.Destination)
 async def update_endpoint(
     id: UUID,
     body: EndpointPatch,
@@ -279,7 +281,7 @@ async def update_endpoint(
         return {**(await views(session, [ep], aid))[0], **extra}
 
 
-@router.post("/endpoints/{id}/rotate-secret")
+@router.post("/endpoints/{id}/rotate-secret", response_model=api.Rotation)
 async def rotate_key(
     id: UUID,
     wid: WorkspaceId,

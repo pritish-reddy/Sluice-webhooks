@@ -12,6 +12,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from sluice.identity.dependencies import CurrentUser, Session
+from sluice.webhooks import responses as api
 from sluice.webhooks.common import (
     BoundedRoute,
     Input,
@@ -25,6 +26,7 @@ from sluice.webhooks.common import (
 )
 from sluice.webhooks.models import ApiKey
 from sluice.workspaces.router import Paging
+from sluice.workspaces.schemas import Page
 
 router = APIRouter(
     prefix="/workspaces/{id}/api-keys", tags=["Publisher keys"], route_class=BoundedRoute
@@ -76,7 +78,7 @@ async def authenticate(
     return key
 
 
-@router.post("", status_code=201)
+@router.post("", status_code=201, response_model=api.IssuedKey)
 async def issue(
     id: UUID, body: KeyCreate, response: Response, user: CurrentUser, session: Session
 ) -> Record:
@@ -98,7 +100,7 @@ async def issue(
         return {**key_view(key), "key": secret}
 
 
-@router.get("")
+@router.get("", response_model=Page[api.KeyInfo])
 async def keys(id: UUID, user: CurrentUser, session: Session, page: Paging) -> Record:
     async with access(session, user, id, owner=True) as workspace:
         rows, info = await page_rows(

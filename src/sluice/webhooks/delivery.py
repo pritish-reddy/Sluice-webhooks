@@ -1,0 +1,327 @@
+"""Commit obligations before dispatch. A crash never implies receiver failure."""
+
+import asyncio
+import json
+import time
+from datetime import UTC, datetime
+from uuid import UUID, uuid4
+
+import structlog
+from cryptography.fernet import InvalidToken
+from fastapi import APIRouter, Request, Response
+from pydantic import Field
+from sqlalchemy import func, or_, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from sluice.db.engine import Database
+from sluice.db.transactions import transaction
+from sluice.identity.dependencies import CurrentUser, Session
+from sluice.webhooks import responses as api
+from sluice.webhooks.common import (
+    BoundedRoute,
+    EventType,
+    Input,
+    Record,
+    WorkspaceId,
+    access,
+    error,
+    required,
+)
+from sluice.webhooks.credentials import Publisher, authenticate
+from sluice.webhooks.models import (
+    Application,
+    Attempt,
+    Delivery,
+    Endpoint,
+    EndpointSecret,
+    Event,
+    Subscription,
+)
+from sluice.webhooks.resources import application, endpoint
+from sluice.webhooks.transport import Outbound, Outcome
+
+router = APIRouter(tags=["Direct delivery"], route_class=BoundedRoute)
+
+
+class Publication(Input):
+    application_id: UUID
+    type: EventType
+    data: Record
+    metadata: Record = Field(default_factory=dict)
+
+
+class Replay(Input):
+    reason: str = Field(min_length=1, max_length=255)
+
+
+async def persist(
+    session: AsyncSession,
+    app: Application,
+    body: Publication,
+    out: Outbound,
+    test: Endpoint | None = None,
+) -> tuple[Record, list[UUID]]:
+    if not app.is_active:
+        raise error(409, "application_disabled")
+    settings = out.settings
+    if test:
+        if not test.is_enabled:
+            raise error(409, "endpoint_disabled")
+        targets = [test]
+    else:
+        targets = list(
+            await session.scalars(
+                select(Endpoint)
+                .join(Subscription)
+                .where(
+                    Endpoint.workspace_id == app.workspace_id,
+                    Endpoint.application_id == app.id,
+                    Endpoint.is_enabled,
+                    Subscription.event_type == body.type,
+                )
+                .limit(settings.webhook_max_endpoints + 1)
+            )
+        )
+    if len(targets) > settings.webhook_max_endpoints:
+        raise error(409, "fanout_limit")
+    eid = uuid4()
+    raw = json.dumps(
+        {"id": str(eid), "type": body.type, "data": body.data},
+        ensure_ascii=False,
+        separators=(",", ":"),
+        allow_nan=False,
+    ).encode()
+    if len(raw) > settings.webhook_body_limit:
+        raise error(413, "payload_too_large")
+    event = Event(
+        public_id=eid,
+        application_id=app.id,
+        workspace_id=app.workspace_id,
+        event_type=body.type,
+        payload=body.data,
+        extra=body.metadata,
+        body=raw,
+        synthetic=test is not None,
+    )
+    session.add(event)
+    await session.flush()
+    deliveries = [
+        Delivery(
+            application_id=app.id,
+            workspace_id=app.workspace_id,
+            event_id=event.id,
+            endpoint_id=ep.id,
+            destination=ep.url,
+        )
+        for ep in targets
+    ]
+    session.add_all(deliveries)
+    await session.flush()
+    return {
+        "id": eid,
+        "application_id": app.public_id,
+        "type": body.type,
+        "status": "accepted",
+        "delivery_count": len(deliveries),
+        "created_at": event.created_at,
+    }, [d.public_id for d in deliveries]
+
+
+async def claim(
+    session: AsyncSession,
+    wid: int,
+    uid: UUID,
+    out: Outbound,
+    actor: int | None = None,
+    reason: str | None = None,
+) -> tuple[Delivery, Attempt, bytes, bytes] | None:
+    query = (
+        select(Delivery, Endpoint, Event.body, Application.is_active)
+        .select_from(Delivery)
+        .join(Endpoint, Endpoint.id == Delivery.endpoint_id)
+        .join(Event, Event.id == Delivery.event_id)
+        .join(Application, Application.id == Delivery.application_id)
+        .where(Delivery.workspace_id == wid, Delivery.public_id == uid)
+        .with_for_update(of=Delivery)
+    )
+    delivery, ep, raw, active = required((await session.execute(query)).one_or_none())
+    allowed = {"failed", "unknown"} if actor else {"pending"}
+    if delivery.status not in allowed:
+        raise error(409, "delivery_ineligible")
+    secret = await session.scalar(
+        select(EndpointSecret).where(
+            EndpointSecret.endpoint_id == ep.id,
+            EndpointSecret.revoked_at.is_(None),
+            or_(EndpointSecret.expires_at.is_(None), EndpointSecret.expires_at > func.now()),
+        )
+    )
+    key = None
+    if (
+        active
+        and ep.is_enabled
+        and delivery.destination == ep.url
+        and ep.url in out.settings.webhook_destinations
+        and secret
+        and out.cipher
+    ):
+        try:
+            key = out.cipher.decrypt(secret.encrypted_secret)
+        except InvalidToken:
+            pass
+    now = datetime.now(UTC)
+    if key is None:
+        if actor:
+            raise error(409, "destination_ineligible")
+        delivery.status = "failed"
+        delivery.updated_at = now
+        return None
+    delivery.status = "delivering"
+    delivery.attempt_count += 1
+    delivery.last_attempt_at = delivery.updated_at = now
+    attempt = Attempt(
+        delivery_id=delivery.id,
+        attempt_number=delivery.attempt_count,
+        started_at=now,
+        replayed_by=actor,
+        reason=reason,
+    )
+    session.add(attempt)
+    await session.flush()
+    return delivery, attempt, raw, key
+
+
+async def transmit(
+    db: Database, out: Outbound, d: Delivery, attempt: Attempt, raw: bytes, key: bytes
+) -> Record:
+    # A same-second replay must sign a new timestamp without dating a request in the future.
+    if attempt.attempt_number > 1:
+        await asyncio.sleep(1)
+    start = time.monotonic()
+    stamp = datetime.now(UTC).replace(microsecond=0)
+    try:
+        result = await out.send(d.destination, d.public_id, raw, key, stamp)
+    except Exception:
+        result = Outcome("unknown", failure="transport_error")
+    duration = int(1000 * (time.monotonic() - start))
+    finish = datetime.now(UTC)
+    async with db.sessions.begin() as session:
+        current = required(
+            await session.scalar(
+                select(Delivery)
+                .where(
+                    Delivery.workspace_id == d.workspace_id,
+                    Delivery.id == d.id,
+                    Delivery.attempt_count == attempt.attempt_number,
+                    Delivery.status == "delivering",
+                )
+                .with_for_update()
+            )
+        )
+        row = required(await session.get(Attempt, attempt.id))
+        row.status = current.status = result.status
+        row.signed_at = stamp
+        row.error_type = result.failure
+        row.response_status_code = result.code
+        row.duration_ms = duration
+        row.finished_at = current.updated_at = finish
+        if result.status == "delivered":
+            current.delivered_at = finish
+    return {"id": d.public_id, "status": result.status, "attempt_number": attempt.attempt_number}
+
+
+async def dispatch(request: Request, wid: int, ids: list[UUID]) -> None:
+    db: Database = request.app.state.database
+    out: Outbound = request.app.state.outbound
+    pending = iter(ids)
+
+    async def worker() -> None:
+        for uid in pending:
+            try:
+                async with out.slots:
+                    async with db.sessions.begin() as session:
+                        job = await claim(session, wid, uid, out)
+                    if job:
+                        await transmit(db, out, *job)
+            except Exception as exc:
+                # Acceptance already committed. Preserve pending or processing for inspection.
+                structlog.get_logger("sluice.delivery").error(
+                    "delivery.interrupted", exception_type=type(exc).__name__
+                )
+
+    try:
+        async with asyncio.timeout(30), asyncio.TaskGroup() as group:
+            for _ in range(min(len(ids), out.settings.webhook_concurrency)):
+                group.create_task(worker())
+    except TimeoutError:
+        structlog.get_logger("sluice.delivery").warning("delivery.deadline")
+
+
+@router.post("/events", status_code=201, response_model=api.Accepted)
+async def publish(
+    body: Publication,
+    credentials: Publisher,
+    session: Session,
+    request: Request,
+    response: Response,
+) -> Record:
+    async with transaction(session):
+        key = await authenticate(session, credentials, request)
+        app = await application(session, key.workspace_id, body.application_id)
+        view, ids = await persist(session, app, body, request.app.state.outbound)
+    response.headers["Location"] = f"{request.url.path}/{view['id']}"
+    await dispatch(request, key.workspace_id, ids)
+    return view
+
+
+@router.post("/endpoints/{id}/test", status_code=201, response_model=api.Accepted)
+async def test_endpoint(
+    id: UUID,
+    wid: WorkspaceId,
+    user: CurrentUser,
+    session: Session,
+    request: Request,
+    response: Response,
+) -> Record:
+    out: Outbound = request.app.state.outbound
+    async with access(session, user, wid) as ws:
+        ep, aid = await endpoint(session, ws.id, id)
+        app = await application(session, ws.id, aid)
+        body = Publication(application_id=aid, type="sluice.test", data={"synthetic": True})
+        view, ids = await persist(session, app, body, out, ep)
+    response.headers["Location"] = f"{out.settings.api_prefix}/events/{view['id']}"
+    await dispatch(request, ws.id, ids)
+    return view
+
+
+@router.post("/deliveries/{id}/replay", response_model=api.ReplayResult)
+async def replay(
+    id: UUID,
+    wid: WorkspaceId,
+    user: CurrentUser,
+    session: Session,
+    request: Request,
+    body: Replay | None = None,
+) -> Record:
+    out: Outbound = request.app.state.outbound
+    async with access(session, user, wid, owner=True) as ws:
+        previous = required(
+            await session.scalar(
+                select(Delivery).where(Delivery.workspace_id == ws.id, Delivery.public_id == id)
+            )
+        )
+        if previous.status not in {"failed", "unknown"}:
+            raise error(409, "delivery_ineligible")
+        number = previous.attempt_count
+    await out.check(previous.destination)
+    try:
+        async with asyncio.timeout(30), out.slots:
+            session.expunge(previous)
+            async with access(session, user, wid, owner=True) as ws:
+                job = required(
+                    await claim(session, ws.id, id, out, user.id, body.reason if body else "manual")
+                )
+                if job[1].attempt_number != number + 1:
+                    raise error(409, "delivery_ineligible")
+            return await transmit(request.app.state.database, out, *job)
+    except TimeoutError:
+        raise error(503, "replay_deadline") from None
