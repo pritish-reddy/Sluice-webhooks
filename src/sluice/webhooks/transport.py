@@ -97,7 +97,7 @@ class Outbound:
     async def check(self, url: str) -> None:
         self.encryption()
         try:
-            async with asyncio.timeout(self.settings.webhook_timeout):
+            async with asyncio.timeout(self.settings.webhook_timeout), self.slots:
                 await self.pin(url)
         except Blocked, OSError, ValueError, TimeoutError:
             raise error(422, "destination_unavailable") from None

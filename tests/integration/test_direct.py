@@ -5,6 +5,7 @@ from typing import Any
 import httpx
 import pytest
 from sqlalchemy import text
+from sqlalchemy.exc import IntegrityError
 from standardwebhooks.webhooks import Webhook
 from structlog.testing import capture_logs
 
@@ -197,6 +198,11 @@ async def test_publication_and_replay(portal: Portal, monkeypatch: pytest.Monkey
     assert one.headers["webhook-id"] == two.headers["webhook-id"] == failed["id"]
     assert one.headers["webhook-signature"] != two.headers["webhook-signature"]
     history = (await c.get(path + "/attempts", headers=h)).json()["items"]
+    first_page = (await c.get(path + "/attempts?limit=1", headers=h)).json()
+    second_page = await c.get(
+        path + "/attempts", headers=h, params={"cursor": first_page["next_cursor"]}
+    )
+    assert first_page["items"] + second_page.json()["items"] == history
     assert [(a["attempt_number"], a["response_status_code"]) for a in history] == [
         (1, 503),
         (2, 204),
@@ -278,3 +284,82 @@ async def test_bounds_and_destination_changes(
     assert (await c.post(f"{DEL}/{did}/replay", headers=h)).status_code == 409
     assert (await c.get(f"{DEL}/{did}", headers=h)).json()["attempt_count"] == 1
     assert portal.app.state.database.engine.pool.checkedout() == 0
+
+
+async def test_cancel_after_commit_and_isolation(
+    portal: Portal, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    h, m, aid = await setup(portal)
+    ep = await register(portal, h, aid, 0)
+    c = portal.client
+    other, _, second = await setup(portal, "two")
+    await register(portal, other, second, 1)
+    started = asyncio.Event()
+
+    async def stalled(*args: Any) -> None:
+        started.set()
+        await asyncio.Event().wait()
+
+    monkeypatch.setattr(portal.app.state.outbound, "send", stalled)
+    request = asyncio.create_task(c.post(EVENTS, headers=m, json=payload(aid)))
+    try:
+        await asyncio.wait_for(started.wait(), 5)
+    finally:
+        request.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await request
+    d = (await c.get(DEL, headers=h)).json()["items"][0]
+    assert d["status"] == "delivering" and d["attempt_count"] == 1
+    assert (await c.post(f"{DEL}/{d['id']}/replay", headers=h)).status_code == 409
+    assert (await c.get(f"/v1/endpoints/{ep['id']}", headers=other)).status_code == 404
+    async with portal.db.engine.connect() as conn:
+        with pytest.raises(IntegrityError) as exc:
+            await conn.execute(
+                text("UPDATE deliveries SET endpoint_id=(SELECT max(id) FROM endpoints)")
+            )
+        assert getattr(exc.value.orig, "sqlstate", None) == "23503"
+        await conn.rollback()
+        assert (
+            await conn.scalar(
+                text(
+                    "SELECT count(*) FROM delivery_attempts WHERE status='processing' AND finished_at IS NULL"
+                )
+            )
+            == 1
+        )
+    detail = (await c.get(f"{EVENTS}/{d['event_id']}", headers=h)).json()
+    assert detail["metadata"] == {"private": True} and detail["data"] == payload(aid)["data"]
+    assert portal.app.state.database.engine.pool.checkedout() == 0
+
+
+async def test_disabled_destination_and_filtered_pages(
+    portal: Portal, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    h, m, aid = await setup(portal)
+    ep = await register(portal, h, aid, 0)
+    path = "/v1/endpoints/" + ep["id"]
+    c = portal.client
+
+    async def reject(self: object, req: httpx.Request) -> httpx.Response:
+        return httpx.Response(400, stream=Stream())
+
+    monkeypatch.setattr(httpx.AsyncHTTPTransport, "handle_async_request", reject)
+    await c.post(EVENTS, headers=m, json=payload(aid))
+    params = {
+        "application_id": aid,
+        "type": "doc.done",
+        "since": "2000-01-01T00:00:00Z",
+        "until": "2099-01-01T00:00:00Z",
+    }
+    assert len((await c.get(EVENTS, headers=h, params=params)).json()["items"]) == 1
+    d = (await c.get(DEL, headers=h, params=params)).json()["items"][0]
+    await c.patch(path, headers=h, json={"is_enabled": False})
+    assert (await c.post(path + "/test", headers=h)).status_code == 409
+    assert (await c.post(f"{DEL}/{d['id']}/replay", headers=h)).status_code == 409
+    assert (
+        await c.patch(path, headers=h, json={"subscriptions": ["dup", "dup"]})
+    ).status_code == 422
+    assert (await c.patch(path, headers=h, json={"is_enabled": None})).status_code == 422
+    assert (
+        await c.get(DEL, headers=h, params={**params, "until": params["since"]})
+    ).status_code == 422

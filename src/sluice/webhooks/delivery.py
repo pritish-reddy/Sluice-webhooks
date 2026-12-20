@@ -193,9 +193,7 @@ async def claim(
 async def transmit(
     db: Database, out: Outbound, d: Delivery, attempt: Attempt, raw: bytes, key: bytes
 ) -> Record:
-    # A same-second replay must sign a new timestamp without dating a request in the future.
-    if attempt.attempt_number > 1:
-        await asyncio.sleep(1)
+
     start = time.monotonic()
     stamp = datetime.now(UTC).replace(microsecond=0)
     try:
@@ -304,18 +302,32 @@ async def replay(
 ) -> Record:
     out: Outbound = request.app.state.outbound
     async with access(session, user, wid, owner=True) as ws:
-        previous = required(
-            await session.scalar(
-                select(Delivery).where(Delivery.workspace_id == ws.id, Delivery.public_id == id)
+        delivery_id, status, number, destination = required(
+            (
+                await session.execute(
+                    select(
+                        Delivery.id, Delivery.status, Delivery.attempt_count, Delivery.destination
+                    ).where(Delivery.workspace_id == ws.id, Delivery.public_id == id)
+                )
+            ).one_or_none()
+        )
+        if status not in {"failed", "unknown"}:
+            raise error(409, "delivery_ineligible")
+        previous = await session.scalar(
+            select(Attempt.signed_at).where(
+                Attempt.delivery_id == delivery_id, Attempt.attempt_number == number
             )
         )
-        if previous.status not in {"failed", "unknown"}:
-            raise error(409, "delivery_ineligible")
-        number = previous.attempt_count
-    await out.check(previous.destination)
+    await out.check(destination)
+    # Standard Webhooks timestamps have second precision. Wait outside any transaction.
+    if previous:
+        delay = previous.timestamp() + 1 - time.time()
+        if delay > 1:
+            raise error(409, "clock_out_of_sync")
+        if delay > 0:
+            await asyncio.sleep(delay)
     try:
         async with asyncio.timeout(30), out.slots:
-            session.expunge(previous)
             async with access(session, user, wid, owner=True) as ws:
                 job = required(
                     await claim(session, ws.id, id, out, user.id, body.reason if body else "manual")
