@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import pytest
 from pydantic import ValidationError
 
@@ -100,3 +102,20 @@ def test_production_rejects_http_loopback(host: str) -> None:
 def test_origins_reject_non_list_configuration() -> None:
     with pytest.raises(ValidationError):
         Settings.model_validate({"cors_allowed_origins": {"host": "https://dashboard.example"}})
+
+
+def test_explicit_origins_from_dotenv(tmp_path: Path) -> None:
+    source = tmp_path / "settings.env"
+    source.write_text(
+        "SLUICE_CORS_ALLOWED_ORIGINS=http://localhost:3000\n"
+        "SLUICE_CLERK_ISSUER=https://clerk.example\n"
+        "SLUICE_CLERK_PROVIDER_NAMESPACE=dashboard\n"
+        "SLUICE_CLERK_AUTHORIZED_PARTIES=http://localhost:3000\n",
+        encoding="utf-8",
+    )
+    settings = Settings(_env_file=source)
+    assert (
+        settings.cors_allowed_origins
+        == settings.clerk_authorized_parties
+        == ("http://localhost:3000",)
+    )

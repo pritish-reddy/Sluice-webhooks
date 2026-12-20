@@ -66,7 +66,6 @@ class Settings(BaseSettings):
     docs_enabled: bool = True
     cors_allowed_origins: Annotated[tuple[str, ...], NoDecode] = Field(
         default_factory=_default_origins,
-        validation_alias="SLUICE_CORS_ALLOWED_ORIGINS",
     )
 
     clerk_issuer: str | None = None
