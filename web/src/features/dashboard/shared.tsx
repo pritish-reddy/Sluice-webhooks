@@ -5,6 +5,7 @@ import {
   useState,
   type ReactNode,
   type FormEvent,
+  type CSSProperties,
 } from "react";
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import * as Dialog from "@radix-ui/react-dialog";
@@ -202,11 +203,19 @@ export function Grid({
       role="region"
       aria-label={head[0] + " table"}
     >
-      <table>
+      <table
+        style={
+          Object.fromEntries(
+            head.map((label, i) => ["--col-" + (i + 1), JSON.stringify(label)]),
+          ) as CSSProperties
+        }
+      >
         <thead>
           <tr>
             {head.map((h) => (
-              <th key={h}>{h}</th>
+              <th key={h} scope="col">
+                {h}
+              </th>
             ))}
           </tr>
         </thead>

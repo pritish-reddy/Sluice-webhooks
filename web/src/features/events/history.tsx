@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { states, uuid, type Filters, type State } from "@/lib/resources";
 import {
   Grid,
@@ -118,6 +118,8 @@ function FilterForm({
 export function History({ events = false }: { events?: boolean }) {
   const { base } = useWorkspace();
   const params = useSearchParams();
+  const router = useRouter();
+  const resource = events ? "events" : "deliveries";
   const initial: Filters = {};
   for (const k of ["application_id", "endpoint_id"] as const) {
     const value = params.get(k);
@@ -139,6 +141,23 @@ export function History({ events = false }: { events?: boolean }) {
           </Link>
         )}
       </Heading>
+      <form
+        className="flex items-center gap-2 max-w-lg"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const id = field(new FormData(e.currentTarget), "id");
+          if (uuid.test(id)) router.push(base + "/" + resource + "/" + id);
+        }}
+      >
+        <input
+          required
+          name="id"
+          aria-label="Public ID"
+          placeholder={events ? "Find by event UUID" : "Find by delivery UUID"}
+          pattern={uuid.source.slice(1, -1).replaceAll("a-f", "a-fA-F")}
+        />
+        <button className="btn">Open</button>
+      </form>
       <Filtered
         key={JSON.stringify(initial) + events}
         events={events}

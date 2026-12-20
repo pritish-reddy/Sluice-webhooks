@@ -24,10 +24,12 @@ export function Session({ children }: { children: React.ReactNode }) {
       api={api}
       account={<UserButton />}
       name={
-        user?.fullName ||
-        user?.username ||
-        user?.primaryEmailAddress?.emailAddress ||
-        "My account"
+        user?.id !== userId
+          ? "My account"
+          : user?.fullName ||
+            user?.username ||
+            user?.primaryEmailAddress?.emailAddress ||
+            "My account"
       }
     >
       {children}

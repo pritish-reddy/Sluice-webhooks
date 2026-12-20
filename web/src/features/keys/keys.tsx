@@ -94,7 +94,7 @@ export default function Keys() {
                 <td>{date(k.expires_at)}</td>
                 <td>{date(k.revoked_at)}</td>
                 <td>
-                  {keyState(k) === "active" && (
+                  {keyState(k) === "active" ? (
                     <Action
                       action="Revoke key"
                       danger
@@ -106,6 +106,8 @@ export default function Keys() {
                       Revoke {k.name}? Subsequent requests using this key will
                       fail immediately. This cannot be undone.
                     </Action>
+                  ) : (
+                    "—"
                   )}
                 </td>
               </tr>

@@ -82,9 +82,9 @@ export function Console(props: Props) {
     setDark(!dark);
   }
   return (
-    <Cache>
+    <Cache key={workspaceId}>
       <div className="console" data-theme={dark ? "dark" : "light"}>
-        <Shell key={workspaceId} {...props} dark={dark} toggle={toggle} />
+        <Shell {...props} dark={dark} toggle={toggle} />
       </div>
     </Cache>
   );
@@ -155,6 +155,15 @@ function Shell({
   function links(search = "") {
     return (
       <nav aria-label="Workspace navigation">
+        {search &&
+          !pages.some(([, label]) =>
+            label.toLowerCase().includes(search.toLowerCase()),
+          ) &&
+          !"documentation".includes(search.toLowerCase()) && (
+            <p role="status" className="muted p-3">
+              No matching pages
+            </p>
+          )}
         {pages
           .filter(([, label]) =>
             label.toLowerCase().includes(search.toLowerCase()),
@@ -279,7 +288,7 @@ function Shell({
               </button>
             </header>
             <main className="work">
-              <Cache key={ws.id + ":" + ws.role}>
+              <Cache key={path + ":" + ws.role}>
                 <Context.Provider
                   value={{
                     workspace: ws,

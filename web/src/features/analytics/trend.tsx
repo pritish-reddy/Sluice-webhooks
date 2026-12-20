@@ -43,7 +43,13 @@ export default function Trend({ data }: { data: Overview }) {
               }}
               itemStyle={{ color: "var(--text)" }}
             />
-            <Legend iconType="circle" iconSize={9} />
+            <Legend
+              iconType="circle"
+              iconSize={9}
+              formatter={(label) => (
+                <span style={{ color: "var(--text)" }}>{label}</span>
+              )}
+            />
             {(["deliveries", "successful", "failed"] as const).map((key, i) => (
               <Bar
                 key={key}

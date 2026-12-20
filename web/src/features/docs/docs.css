@@ -1,26 +1,195 @@
-.docsSite>header{display:flex;align-items:center;gap:24px;padding:0 5%;height:72px;position:sticky;top:0;background:white;z-index:3;border-bottom:1px solid var(--line);font-size:14px;font-weight:560}
-.docsSite>header img{width:102px}
-.docsLayout{width:min(90%,1440px);margin:auto;display:grid;grid-template-columns:218px minmax(0,760px) 194px;gap:5%;justify-content:space-between;align-items:start}
-.docsLayout nav{position:sticky;top:72px;max-height:calc(100dvh - 72px);overflow:auto;scrollbar-width:thin;padding:36px 0;font-size:14px}
-.docsLayout nav a{display:block;padding:6px 10px;color:var(--muted);font-weight:490;border-radius:6px}
-.docsLayout strong{display:block;font-weight:630;padding:6px 10px}
-.docsResults strong{margin-top:16px}
-.docsNav label{display:flex;align-items:center;gap:9px;background:var(--wash);border:1px solid var(--line);border-radius:8px;padding:9px;color:var(--muted)}
-.docsNav input{min-width:0;width:100%}
-.docsLayout nav a[aria-current],.docsLayout nav a:hover{color:var(--accent);background:var(--tint)}
-.docsLayout main{padding:clamp(46px,5vw,80px) 0;overflow-wrap:anywhere}
-.docsLayout h1{font-size:clamp(36px,4vw,54px);font-weight:650;line-height:1.1;letter-spacing:-.058em;margin:12px 0 18px}
-.docsLayout .intro{font-size:20px;line-height:1.55;margin:0 0 32px;border-bottom:1px solid var(--line);padding-bottom:32px}
-.docsLayout main p:not(.eyebrow){color:var(--muted);line-height:1.78}
-.docsLayout section{margin-top:34px;scroll-margin-top:98px}
-.docsLayout h2{font-size:23px;letter-spacing:-.04em;font-weight:620;margin-bottom:10px}
-.docsLayout .codeBlock{margin-top:20px}
-.docsPager{display:flex;gap:20px;padding-top:30px;border-top:1px solid var(--line);margin-top:54px}
-.docsPager a{display:inline-flex;align-items:center;gap:8px;font-weight:530;color:var(--accent)}
-.operation{margin-top:10px;padding:14px 16px;border:1px solid var(--line);border-radius:8px;font-size:14px}
-.operation summary b{color:var(--accent);font-size:12px;margin-right:6px}
-.operation summary span{color:var(--ok)}
-.operation p{margin-top:10px}
-.docsLayout .toc{font-size:13px}
-@media(max-width:1160px){.docsLayout{grid-template-columns:208px minmax(0,1fr)}.docsLayout .toc{display:none}}
-@media(max-width:800px){.docsSite>header{gap:12px;height:62px}.docsSite>header img{width:80px}.docsSite>header .btn{font-size:12px;padding:6px 10px}.docsSite>header>a:nth-child(2){display:none}.docsLayout{display:block}.docsLayout .docsNav{position:static;padding:18px 0 0;max-height:none}.docsLayout main{padding-top:30px}.docsResults{display:flex;overflow:auto;gap:4px;white-space:nowrap;padding-top:10px}.docsResults strong{display:none}.docsNav:focus-within .docsResults{display:grid;max-height:34vh;overflow:auto}.docsLayout .intro{font-size:18px}}
+.docsSite > header {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 0 5%;
+  height: 72px;
+  position: sticky;
+  top: 0;
+  background: white;
+  z-index: 3;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+  font-weight: 560;
+}
+.docsSite > header img {
+  width: 102px;
+}
+.docsLayout {
+  width: min(90%, 1440px);
+  margin: auto;
+  display: grid;
+  grid-template-columns: 218px minmax(0, 760px) 194px;
+  gap: 5%;
+  justify-content: space-between;
+  align-items: start;
+}
+.docsLayout nav {
+  position: sticky;
+  top: 72px;
+  max-height: calc(100dvh - 72px);
+  overflow: auto;
+  scrollbar-width: thin;
+  padding: 36px 0;
+  font-size: 14px;
+}
+.docsLayout nav a {
+  display: block;
+  padding: 6px 10px;
+  color: var(--muted);
+  font-weight: 490;
+  border-radius: 6px;
+}
+.docsLayout strong {
+  display: block;
+  font-weight: 630;
+  padding: 6px 10px;
+}
+.docsResults strong {
+  margin-top: 16px;
+}
+.docsNav label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  background: var(--wash);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 9px;
+  color: var(--muted);
+}
+.docsNav input {
+  min-width: 0;
+  width: 100%;
+}
+.docsLayout nav a[aria-current],
+.docsLayout nav a:hover {
+  color: var(--accent);
+  background: var(--tint);
+}
+.docsLayout main {
+  padding: clamp(46px, 5vw, 80px) 0;
+  overflow-wrap: anywhere;
+}
+.docsLayout h1 {
+  font-size: clamp(36px, 4vw, 54px);
+  font-weight: 650;
+  line-height: 1.1;
+  letter-spacing: -0.058em;
+  margin: 12px 0 18px;
+}
+.docsLayout .intro {
+  font-size: 20px;
+  line-height: 1.55;
+  margin: 0 0 32px;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 32px;
+}
+.docsLayout main p:not(.eyebrow) {
+  color: var(--muted);
+  line-height: 1.78;
+}
+.docsLayout section {
+  margin-top: 34px;
+  scroll-margin-top: 98px;
+}
+.docsLayout h2 {
+  font-size: 23px;
+  letter-spacing: -0.04em;
+  font-weight: 620;
+  margin-bottom: 10px;
+}
+.docsLayout .codeBlock {
+  margin-top: 20px;
+}
+.docsPager {
+  display: flex;
+  gap: 20px;
+  padding-top: 30px;
+  border-top: 1px solid var(--line);
+  margin-top: 54px;
+}
+.docsPager a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 530;
+  color: var(--accent);
+}
+.operation {
+  margin-top: 10px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-size: 14px;
+}
+.operation summary b {
+  color: var(--accent);
+  font-size: 12px;
+  margin-right: 6px;
+}
+.operation summary span {
+  color: var(--ok);
+}
+.operation p {
+  margin-top: 10px;
+}
+.docsLayout .toc {
+  font-size: 13px;
+}
+@media (max-width: 1160px) {
+  .docsLayout {
+    grid-template-columns: 208px minmax(0, 1fr);
+  }
+  .docsLayout .toc {
+    display: none;
+  }
+}
+.guidePicker.btn {
+  display: none;
+}
+@media (max-width: 800px) {
+  .docsSite > header {
+    gap: 12px;
+    height: 62px;
+  }
+  .docsSite > header img {
+    width: 80px;
+  }
+  .docsSite > header .btn {
+    font-size: 12px;
+    padding: 6px 10px;
+  }
+  .docsSite > header > a:nth-child(2) {
+    display: none;
+  }
+  .docsLayout {
+    display: block;
+  }
+  .docsLayout .docsNav {
+    position: static;
+    padding: 18px 0 0;
+    max-height: none;
+  }
+  .docsLayout main {
+    padding-top: 30px;
+  }
+  .guidePicker.btn {
+    display: flex;
+    justify-content: space-between;
+    width: 100%;
+    margin-top: 8px;
+  }
+  .docsResults {
+    display: none;
+  }
+  .docsResults[data-open="true"] {
+    display: grid;
+    max-height: 38dvh;
+    overflow: auto;
+    padding-top: 8px;
+  }
+  .docsLayout .intro {
+    font-size: 18px;
+  }
+}
