@@ -49,9 +49,9 @@ def migration_config(connection: Connection) -> Config:
 
 def verify_cycle(connection: Connection) -> None:
     config = migration_config(connection)
-    assert ScriptDirectory.from_config(config).get_current_head() == "0001"
+    assert ScriptDirectory.from_config(config).get_current_head() == "0002"
     assert inspect(connection).get_table_names() == []
-    command.upgrade(config, "head")
+    command.upgrade(config, "0001")
     tables = {"users", "auth_identities", "workspaces", "workspace_members"}
     inspector = inspect(connection)
     assert set(inspector.get_table_names()) == tables | {"alembic_version"}
@@ -71,11 +71,25 @@ def verify_cycle(connection: Connection) -> None:
     assert index["column_names"] == ["user_id", "workspace_id"]
     assert not index["unique"]
 
+    command.upgrade(config, "head")
+    direct = {
+        "applications",
+        "api_keys",
+        "endpoints",
+        "endpoint_secrets",
+        "endpoint_subscriptions",
+        "events",
+        "deliveries",
+        "delivery_attempts",
+    }
+    assert set(inspect(connection).get_table_names()) == tables | direct | {"alembic_version"}
+    command.downgrade(config, "0001")
+    assert set(inspect(connection).get_table_names()) == tables | {"alembic_version"}
     command.downgrade(config, "base")
     assert MigrationContext.configure(connection).get_current_revision() is None
     assert set(inspect(connection).get_table_names()) <= {"alembic_version"}
     command.upgrade(config, "head")
-    assert MigrationContext.configure(connection).get_current_revision() == "0001"
+    assert MigrationContext.configure(connection).get_current_revision() == "0002"
     command.check(config)
 
 
