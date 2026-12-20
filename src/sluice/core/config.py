@@ -81,6 +81,14 @@ class Settings(BaseSettings):
         default_factory=lambda: SecretStr(secrets.token_urlsafe(32)), min_length=32, repr=False
     )
 
+    webhook_encryption_key: SecretStr | None = Field(default=None, repr=False)
+    webhook_destinations: tuple[str, ...] = Field(default=(), max_length=100)
+    webhook_max_endpoints: int = Field(default=10, ge=1, le=50)
+    webhook_concurrency: int = Field(default=4, ge=1, le=32)
+    webhook_timeout: float = Field(default=5, gt=0, le=15)
+    webhook_body_limit: int = Field(default=65536, ge=1024, le=524288)
+    webhook_response_limit: int = Field(default=8192, ge=1, le=65536)
+
     database_url: SecretStr = Field(validation_alias="DATABASE_URL", repr=False)
     database_pool_size: int = Field(5, ge=1, le=100, validation_alias="DATABASE_POOL_SIZE")
     database_max_overflow: int = Field(5, ge=0, le=100, validation_alias="DATABASE_MAX_OVERFLOW")
@@ -113,6 +121,8 @@ class Settings(BaseSettings):
                 "database_url",
                 "SLUICE_CURSOR_SIGNING_KEY",
                 "cursor_signing_key",
+                "webhook_encryption_key",
+                "SLUICE_WEBHOOK_ENCRYPTION_KEY",
             ):
                 value = data.get(key)
                 if isinstance(value, str):
@@ -146,6 +156,15 @@ class Settings(BaseSettings):
         ):
             raise ValueError("Production CORS origins must use HTTPS")
         return self
+
+    @field_validator("webhook_encryption_key")
+    @classmethod
+    def validate_encryption_key(cls, key: SecretStr | None) -> SecretStr | None:
+        if key is not None:
+            from cryptography.fernet import Fernet
+
+            Fernet(key.get_secret_value())
+        return key
 
     @field_validator("clerk_issuer", mode="before")
     @classmethod
