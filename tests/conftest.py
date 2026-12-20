@@ -21,3 +21,10 @@ def isolate_settings(monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.delenv(name, raising=False)
     # A synthetic, unconnected target for factory tests. Integration replaces it explicitly.
     monkeypatch.setenv("DATABASE_URL", "postgresql+asyncpg://test:synthetic@127.0.0.1:1/unit")
+
+
+@pytest.fixture
+def clerk_configuration(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("SLUICE_CLERK_ISSUER", "https://clerk.example")
+    monkeypatch.setenv("SLUICE_CLERK_PROVIDER_NAMESPACE", "dashboard")
+    monkeypatch.setenv("SLUICE_CLERK_AUTHORIZED_PARTIES", "https://dashboard.example")

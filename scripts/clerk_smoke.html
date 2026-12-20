@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Sluice · Local Clerk check</title>
+<script defer crossorigin="anonymous" src="__ISSUER__/npm/@clerk/ui@1/dist/ui.browser.js"></script>
+<script defer crossorigin="anonymous" data-clerk-publishable-key="__KEY__"
+        src="__ISSUER__/npm/@clerk/clerk-js@6/dist/clerk.browser.js"></script>
+<h1>Sluice · Local Clerk check</h1>
+<div id="sign-in"></div>
+<button hidden id="run">Create a smoke workspace and check access</button>
+<pre id="status">Loading Clerk…</pre>
+<script>
+const statusBox = document.getElementById("status");
+const run = document.getElementById("run");
+
+async function call(path, method = "GET", body) {
+  const token = await Clerk.session.getToken();
+  if (!token) throw Error();
+  const headers = {Authorization: "Bearer " + token};
+  if (body) headers["Content-Type"] = "application/json";
+  const response = await fetch("http://127.0.0.1:8000__PREFIX__" + path, {
+    method, headers, redirect: "error", credentials: "omit", cache: "no-store",
+    body: JSON.stringify(body)
+  });
+  statusBox.textContent += method + " " + path + " → " + response.status + "\n";
+  if (response.status !== (body ? 201 : 200)) throw Error();
+  return response.json();
+}
+
+run.onclick = async () => {
+  run.disabled = true;
+  statusBox.textContent = "";
+  try {
+    const me = await call("/me");
+    const created = await call("/workspaces", "POST", {
+      name: "Smoke check", slug: "smoke-" + crypto.randomUUID()
+    });
+    const list = await call("/workspaces");
+    if (!me.id || !created.id || created.role !== "owner" ||
+        !list.items.some(w => w.id === created.id && w.role === "owner")) throw Error();
+    statusBox.textContent += "Passed. The new workspace appears with owner access.";
+  } catch {
+    statusBox.textContent += "Check failed. Review configuration and request IDs.";
+  } finally {
+    run.disabled = false;
+  }
+};
+
+window.addEventListener("load", async () => {
+  try {
+    await Clerk.load({ui: {ClerkUI: window.__internal_ClerkUICtor}});
+    statusBox.textContent = "";
+    if (Clerk.isSignedIn) {
+      run.hidden = false;
+    } else {
+      Clerk.mountSignIn(document.getElementById("sign-in"));
+      Clerk.addListener(({session}) => { if (session?.status === "active") location.reload(); });
+    }
+  } catch {
+    statusBox.textContent = "Clerk failed to load. Check the development issuer and key.";
+  }
+});
+</script>
+</html>

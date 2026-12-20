@@ -19,7 +19,7 @@ def _default_origins(data: dict[str, object]) -> tuple[str, ...]:
 def _browser_origin(value: object) -> str:
     """Accept only an HTTP(S) authority and serialize it for exact CORS matching."""
     if not isinstance(value, str):
-        raise ValueError("CORS origins must be strings")
+        raise ValueError("Browser origins must be strings")
     match = re.fullmatch(
         r"https?://(\[[a-f0-9:.]+\]|[a-z0-9.-]+)(?::[0-9]+)?", value, re.ASCII | re.IGNORECASE
     )
@@ -37,9 +37,9 @@ def _browser_origin(value: object) -> str:
                 for label in host.split(".")
             )
         ):
-            raise ValueError("Invalid CORS hostname")
+            raise ValueError("Invalid origin hostname")
     if origin.port == 0:
-        raise ValueError("Invalid CORS port")
+        raise ValueError("Invalid origin port")
     # HttpUrl serializes IPv6 and default ports like a browser, adding a root path.
     return str(origin).removesuffix("/")
 
@@ -67,6 +67,15 @@ class Settings(BaseSettings):
         default_factory=_default_origins,
         validation_alias="SLUICE_CORS_ALLOWED_ORIGINS",
     )
+
+    clerk_issuer: str | None = None
+    clerk_provider_namespace: str | None = Field(default=None, pattern=r"^[a-z0-9_-]{1,17}$")
+    clerk_authorized_parties: Annotated[tuple[str, ...], NoDecode] = ()
+    clerk_audience: str | None = Field(default=None, min_length=1)
+    clerk_clock_skew: int = Field(default=5, ge=0, le=60)
+    clerk_jwks_timeout: float = Field(default=3, gt=0, le=10)
+    clerk_jwks_ttl: int = Field(default=300, ge=30, le=3600)
+    clerk_jwks_refresh_interval: int = Field(default=10, ge=1, le=30)
 
     database_url: SecretStr = Field(validation_alias="DATABASE_URL", repr=False)
     database_pool_size: int = Field(5, ge=1, le=100, validation_alias="DATABASE_POOL_SIZE")
@@ -107,9 +116,9 @@ class Settings(BaseSettings):
             raise ValueError("Debug mode is forbidden in production")
         return self
 
-    @field_validator("cors_allowed_origins", mode="before")
+    @field_validator("cors_allowed_origins", "clerk_authorized_parties", mode="before")
     @classmethod
-    def parse_cors_origins(cls, value: object) -> tuple[str, ...]:
+    def parse_origins(cls, value: object) -> tuple[str, ...]:
         if isinstance(value, str):
             if value == "":
                 return ()
@@ -118,7 +127,7 @@ class Settings(BaseSettings):
             else:
                 value = re.split(r" *, *", value)
         if not isinstance(value, (tuple, list)):
-            raise ValueError("Expected an array or comma-separated list of CORS origins")
+            raise ValueError("Expected an array or comma-separated list of origins")
         return tuple(_browser_origin(origin) for origin in value)
 
     @model_validator(mode="after")
@@ -127,6 +136,38 @@ class Settings(BaseSettings):
             not origin.startswith("https://") for origin in self.cors_allowed_origins
         ):
             raise ValueError("Production CORS origins must use HTTPS")
+        return self
+
+    @field_validator("clerk_issuer", mode="before")
+    @classmethod
+    def validate_issuer(cls, value: object) -> object:
+        if value is None:
+            return None
+        issuer = _browser_origin(value)
+        if not issuer.startswith("https://") or issuer != value:
+            raise ValueError("Clerk issuer must be a canonical HTTPS origin")
+        return issuer
+
+    @model_validator(mode="after")
+    def validate_clerk(self) -> Self:
+        if (
+            self.clerk_issuer
+            or self.clerk_provider_namespace
+            or self.clerk_authorized_parties
+            or self.clerk_audience
+        ):
+            if not (
+                self.clerk_issuer
+                and self.clerk_provider_namespace
+                and self.clerk_authorized_parties
+            ):
+                raise ValueError(
+                    "Configure Clerk issuer, provider namespace and authorized parties together"
+                )
+        if self.environment == "production" and any(
+            not origin.startswith("https://") for origin in self.clerk_authorized_parties
+        ):
+            raise ValueError("Production Clerk authorized parties must use HTTPS")
         return self
 
     @model_validator(mode="after")

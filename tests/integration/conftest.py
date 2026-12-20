@@ -1,11 +1,21 @@
 from collections.abc import AsyncIterator
 from pathlib import Path
+from typing import Any
+from uuid import uuid4
 
 import pytest
-from sqlalchemy.engine import make_url
+from alembic import command
+from alembic.config import Config
+from httpx import ASGITransport, AsyncClient
+from sqlalchemy import event, text
+from sqlalchemy.engine import Connection, make_url
+from sqlalchemy.schema import CreateSchema, DropSchema
 
+from sluice.app import create_app
 from sluice.core.config import Settings
 from sluice.db.engine import Database
+from tests.integration.portal import Portal, verify_target
+from tests.signing import SigningKey
 
 
 @pytest.fixture
@@ -35,3 +45,56 @@ async def database(postgres_settings: Settings) -> AsyncIterator[Database]:
         yield db
     finally:
         await db.engine.dispose()
+
+
+def migrate(conn: Connection) -> None:
+    config = Config("alembic.ini")
+    config.attributes["connection"] = conn
+    command.upgrade(config, "head")
+
+
+@pytest.fixture
+async def portal(
+    request: pytest.FixtureRequest,
+    clerk_configuration: None,
+    postgres_settings: Settings,
+    database: Database,
+) -> AsyncIterator[Portal]:
+    schema = f"test_{uuid4().hex}"
+    async with database.engine.begin() as conn:
+        await verify_target(conn)
+        await conn.execute(CreateSchema(schema))
+        await conn.execute(
+            text("SELECT set_config('search_path', :schema, true)"), {"schema": schema}
+        )
+        assert await conn.scalar(text("SELECT current_schemas(false)")) == [schema]
+        await conn.run_sync(migrate)
+
+    try:
+        settings = postgres_settings.model_copy(
+            update={"database_pool_size": getattr(request, "param", 3)}
+        )
+        app = create_app(settings)
+        async with (
+            app.router.lifespan_context(app),
+            AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client,
+        ):
+            db: Database = app.state.database
+
+            @event.listens_for(db.engine.sync_engine, "do_connect")
+            def select_schema(
+                dialect: object, record: object, args: list[Any], params: dict[str, Any]
+            ) -> None:
+                params["server_settings"] = {"search_path": schema}
+
+            async with db.engine.connect() as conn:
+                await verify_target(conn)
+                assert await conn.scalar(text("SELECT current_schemas(false)")) == [schema]
+
+            signer = SigningKey()
+            app.state.verifier = signer.verifier(settings)
+            yield Portal(app, client, db, signer)
+    finally:
+        async with database.engine.begin() as conn:
+            await verify_target(conn)
+            await conn.execute(DropSchema(schema, cascade=True))

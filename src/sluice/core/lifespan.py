@@ -6,6 +6,7 @@ from fastapi import FastAPI, Request
 
 from sluice.core.config import Settings
 from sluice.db.engine import Database
+from sluice.identity.verifier import ClerkVerifier
 
 
 @asynccontextmanager
@@ -15,9 +16,11 @@ async def lifespan(app: FastAPI, *, settings: Settings) -> AsyncIterator[None]:
     database = await asyncio.to_thread(Database, settings)
     app.state.settings = settings
     app.state.database = database
+    app.state.verifier = ClerkVerifier(settings) if settings.clerk_issuer else None
     try:
         yield
     finally:
+        del app.state.verifier
         del app.state.database
         del app.state.settings
         await database.engine.dispose()

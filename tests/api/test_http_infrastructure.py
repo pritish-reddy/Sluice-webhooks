@@ -163,6 +163,7 @@ async def test_request_completion_logging_is_structured_and_non_sensitive() -> N
     assert "session-secret" not in str(completion)
 
 
+@pytest.mark.usefixtures("clerk_configuration")
 async def test_cors_allowed_disallowed_preflight_and_error_behavior() -> None:
     app = create_app(
         Settings(
@@ -206,6 +207,7 @@ def test_cors_and_production_configuration() -> None:
         )
 
 
+@pytest.mark.usefixtures("clerk_configuration")
 async def test_unexpected_and_explicit_http_500_are_visible_to_allowed_origin() -> None:
     app = create_app(
         Settings(
@@ -613,6 +615,7 @@ async def test_process_level_exception_propagates() -> None:
         ("https://ui.example", "GET", "x-other", 400),
     ],
 )
+@pytest.mark.usefixtures("clerk_configuration")
 async def test_preflight_policy(origin: str, method: str, header: str, expected: int) -> None:
     app = create_app(
         Settings(environment="production", cors_allowed_origins=("https://UI.Example:443",))
@@ -670,6 +673,7 @@ def test_problem_without_a_request_omits_unavailable_fields() -> None:
     }
 
 
+@pytest.mark.usefixtures("clerk_configuration")
 async def test_production_without_origins_rejects_local_preflight() -> None:
     async with running_client(create_app(Settings(environment="production"))) as client:
         response = await client.options(

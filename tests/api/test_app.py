@@ -23,6 +23,7 @@ async def running_client(app: FastAPI) -> AsyncIterator[AsyncClient]:
         yield client
 
 
+@pytest.mark.usefixtures("clerk_configuration")
 async def test_health_is_public_and_unversioned() -> None:
     app = create_app(Settings(environment="production", app_name="Private name", api_prefix="/v2"))
     async with running_client(app) as client:
@@ -33,7 +34,7 @@ async def test_health_is_public_and_unversioned() -> None:
         assert (await client.get("/v2/health")).status_code == 404
 
 
-async def test_development_docs_describe_only_probes() -> None:
+async def test_development_docs_describe_probes_and_protected_routes() -> None:
     app = create_app(Settings(app_name="Custom API", app_version="1.2.3"))
     async with running_client(app) as client:
         docs = await client.get("/docs")
@@ -45,7 +46,8 @@ async def test_development_docs_describe_only_probes() -> None:
 
     assert schema["info"]["title"] == "Custom API"
     assert schema["info"]["version"] == "1.2.3"
-    assert set(schema["paths"]) == {"/health", "/ready"}
+    assert set(schema["paths"]) == {"/health", "/ready", "/v1/me"}
+    assert schema["paths"]["/v1/me"]["get"]["security"] == [{"ClerkSession": []}]
     readiness = schema["paths"]["/ready"]["get"]
     assert not readiness.get("security")
     assert set(readiness["responses"]) == {"200", "503"}
@@ -65,6 +67,7 @@ async def test_development_docs_describe_only_probes() -> None:
 
 
 @pytest.mark.parametrize("mode", ["production", "disabled"])
+@pytest.mark.usefixtures("clerk_configuration")
 async def test_documentation_can_be_disabled(mode: str) -> None:
     settings = (
         Settings(environment="production", docs_enabled=True)
