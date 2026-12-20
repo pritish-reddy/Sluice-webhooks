@@ -6,11 +6,20 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { ApiError, dashboardApi, type Profile, type Workspace } from "@/lib/api";
 
 function message(error: unknown) {
+  const detail = errorDetail(error);
+  return error instanceof ApiError && error.requestId
+    ? detail + " Request ID " + error.requestId
+    : detail;
+}
+
+function errorDetail(error: unknown) {
   if (error instanceof ApiError) {
     switch (error.status) {
       case 401: return "Your session was rejected. Sign out and sign in again.";
       case 409: return "That slug is already taken. Choose another.";
-      case 422: return "Check the name and slug, then try again.";
+      case 422: return error.invalidCursor
+        ? "Refresh to restart the workspace list."
+        : "Check the name and slug, then try again.";
       case 503: return "A service is temporarily unavailable. Refresh before trying again.";
     }
   }
@@ -104,7 +113,7 @@ function WorkspacePanel() {
 
   return (
     <>
-      {error && <p role="alert" className="mb-5 rounded-lg bg-red-50 p-4 text-red-900">{error}</p>}
+      {error && <p role="alert" className="mb-5 break-all rounded-lg bg-red-50 p-4 text-red-900">{error}</p>}
       {!profile && !error && <p role="status">Loading your workspaces…</p>}
       {profile && (
         <>

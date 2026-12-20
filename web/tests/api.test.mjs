@@ -44,3 +44,19 @@ test("rejects insecure remote hosts and ambiguous API bases", () => {
     assert.throws(() => dashboardApi(async () => null));
   }
 });
+
+
+test("pagination failures preserve only a validated request ID", async (t) => {
+  process.env.NEXT_PUBLIC_API_BASE_URL = "http://localhost:8000";
+  const api = dashboardApi(async () => "synthetic");
+  const id = "req_" + "a".repeat(32);
+  let header = id;
+  t.mock.method(globalThis, "fetch", async () =>
+    new Response("private diagnostic", { status: 422, headers: { "X-Request-ID": header } })
+  );
+  await assert.rejects(api.workspaces("stale"), { invalidCursor: true, requestId: id });
+  header = "untrusted";
+  await assert.rejects(api.create({ name: "", slug: "" }), (error) =>
+    error instanceof ApiError && !error.invalidCursor && !error.requestId
+  );
+});

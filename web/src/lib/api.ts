@@ -21,9 +21,15 @@ type WorkspacePage = {
 
 export class ApiError extends Error {
   readonly status: number;
-  constructor(status: number) {
+  readonly requestId?: string;
+  readonly invalidCursor: boolean;
+
+  constructor(status: number, response?: Response, paginating = false) {
     super("Sluice request failed");
     this.status = status;
+    this.invalidCursor = paginating && status === 422;
+    const id = response?.headers.get("X-Request-ID");
+    if (id && /^req_[a-f0-9]{32}$/.test(id)) this.requestId = id;
   }
 }
 
@@ -53,7 +59,7 @@ export function dashboardApi(getToken: () => Promise<string | null>) {
       redirect: "error",
       signal,
     });
-    if (!response.ok) throw new ApiError(response.status);
+    if (!response.ok) throw new ApiError(response.status, response, path.includes("?cursor="));
     return response.json() as Promise<T>;
   }
 
