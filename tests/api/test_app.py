@@ -53,6 +53,22 @@ async def test_development_docs_describe_probes_and_protected_routes() -> None:
         "/v1/workspaces",
         "/v1/workspaces/{id}",
         "/v1/workspaces/{id}/members",
+        "/v1/workspaces/{id}/api-keys",
+        "/v1/workspaces/{id}/api-keys/{key_id}",
+        "/v1/applications",
+        "/v1/applications/{id}",
+        "/v1/applications/{id}/endpoints",
+        "/v1/endpoints/{id}",
+        "/v1/endpoints/{id}/rotate-secret",
+        "/v1/endpoints/{id}/test",
+        "/v1/events",
+        "/v1/events/{id}",
+        "/v1/events/{id}/deliveries",
+        "/v1/deliveries",
+        "/v1/deliveries/{id}",
+        "/v1/deliveries/{id}/attempts",
+        "/v1/deliveries/{id}/replay",
+        "/v1/overview",
     }
     assert schema["paths"]["/v1/me"]["get"]["security"] == [{"ClerkSession": []}]
     readiness = schema["paths"]["/ready"]["get"]
