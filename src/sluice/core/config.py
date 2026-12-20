@@ -1,5 +1,6 @@
 import json
 import re
+import secrets
 from importlib.metadata import version
 from pathlib import Path
 from typing import Annotated, Literal, Self
@@ -77,6 +78,10 @@ class Settings(BaseSettings):
     clerk_jwks_ttl: int = Field(default=300, ge=30, le=3600)
     clerk_jwks_refresh_interval: int = Field(default=10, ge=1, le=30)
 
+    cursor_signing_key: SecretStr = Field(
+        default_factory=lambda: SecretStr(secrets.token_urlsafe(32)), min_length=32, repr=False
+    )
+
     database_url: SecretStr = Field(validation_alias="DATABASE_URL", repr=False)
     database_pool_size: int = Field(5, ge=1, le=100, validation_alias="DATABASE_POOL_SIZE")
     database_max_overflow: int = Field(5, ge=0, le=100, validation_alias="DATABASE_MAX_OVERFLOW")
@@ -101,10 +106,15 @@ class Settings(BaseSettings):
 
     @model_validator(mode="before")
     @classmethod
-    def protect_database_url(cls, data: object) -> object:
+    def protect_secrets(cls, data: object) -> object:
         # Model-level errors retain the original input mapping in errors() and json().
         if isinstance(data, dict):
-            for key in ("DATABASE_URL", "database_url"):
+            for key in (
+                "DATABASE_URL",
+                "database_url",
+                "SLUICE_CURSOR_SIGNING_KEY",
+                "cursor_signing_key",
+            ):
                 value = data.get(key)
                 if isinstance(value, str):
                     data[key] = SecretStr(value)

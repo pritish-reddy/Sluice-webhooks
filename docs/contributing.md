@@ -108,6 +108,7 @@ The server reads the optional UTF-8 `.env` in its working directory at creation.
 | `SLUICE_APP_VERSION` | Installed package version | Nonblank OpenAPI version |
 | `SLUICE_API_PREFIX` | `/v1` | `/v` plus a positive integer without leading zeros, used by all dashboard routes |
 | `SLUICE_DOCS_ENABLED` | `true` | Enables schema and documentation pages in development and test. Production always hides them. |
+| `SLUICE_CURSOR_SIGNING_KEY` | Random per settings instance | Set one high-entropy secret of at least 32 characters across replicas to preserve pagination across requests and restarts |
 | `SLUICE_CORS_ALLOWED_ORIGINS` | [Environment defaults](http-infrastructure.md#cors) | JSON array or comma-separated origins. Use `[]` to disable. Production accepts explicit HTTPS only |
 
 The server ignores unrelated dotenv entries and rejects unknown `SLUICE_` names in that file. The direct application factory skips dotenv loading. Tests supply controlled settings. See [Clerk settings and browser smoke test](authentication.md) for the required production configuration. Local probes work without Clerk.

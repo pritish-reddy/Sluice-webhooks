@@ -2,7 +2,7 @@
 
 [Documentation](README.md) / **Integration** · Draft v1
 
-The local [OpenAPI schema](http://127.0.0.1:8000/openapi.json) advertises [liveness](#process-liveness) and [readiness](#database-readiness). The [HTTP layer](http-infrastructure.md) generates a fresh `X-Request-ID` on both probes and application errors, ignoring client-supplied IDs. Business routes and credentials remain planned. No hosted base URL is available. Examples use synthetic UUIDs.
+The local [OpenAPI schema](http://localhost:8000/openapi.json) describes both public probes and the five dashboard operations, including the `ClerkSession` bearer scheme, request models, typed responses and problem details. Production hides the schema. The [HTTP layer](http-infrastructure.md) generates a fresh `X-Request-ID` for each request. Delivery and publisher credentials remain planned. No hosted base URL is available.
 
 [Credentials](#credentials) · [Routes](#routes) · [Publish](#publish-an-event) · [Idempotency](#idempotency) · [Pagination](#pagination) · [Errors](#errors)
 
@@ -10,7 +10,7 @@ The local [OpenAPI schema](http://127.0.0.1:8000/openapi.json) advertises [liven
 
 | Caller | Credential | Workspace |
 | --- | --- | --- |
-| Dashboard | Clerk session as a bearer token | Membership checked against a path parameter or `X-Workspace-Id` on resource routes |
+| Dashboard | Clerk session as a bearer token | Current membership checked against the path UUID. Workspace headers cannot grant access. |
 | Publisher | Workspace API key as a bearer token | Derived from the credential. Reject an attempted override. |
 | Webhook receiver | Endpoint signing secret | Used only to verify [incoming signed deliveries](webhooks.md) |
 
@@ -50,9 +50,9 @@ Pool exhaustion, timeouts and database errors return HTTP 503 with `application/
 
 The problem's `request_id` matches `X-Request-ID`. The response omits driver messages and connection details. [Allowed browser origins](http-infrastructure.md#cors) can read the header on failures too.
 
-### Pending Day 01 routes
+### Dashboard routes
 
-All planned business routes require authentication and use the `/v1` prefix by default.
+Supply `Authorization: Bearer <session_token>` from the [signed-in browser](authentication.md). The default prefix is `/v1`. Change it with `SLUICE_API_PREFIX`.
 
 | Method | Path | Success |
 | --- | --- | --- |
@@ -62,7 +62,34 @@ All planned business routes require authentication and use the `/v1` prefix by d
 | GET | `/v1/workspaces/{id}` | 200 with workspace details |
 | GET | `/v1/workspaces/{id}/members` | 200 with authorized membership data |
 
-Creation accepts `{"name":"SignFlow","slug":"signflow"}`. The verified caller becomes the owner. Supplying an owner override is invalid. Duplicate slugs return 409.
+Creation accepts only `{"name":"SignFlow","slug":"signflow"}`. Trim both fields. Names allow 1–150 characters. [Slug rules](database.md#workspaces) apply after trimming. Unknown fields, including owner or member overrides, return 422. Duplicate slugs return 409. The owner comes from the verified session.
+
+#### Example responses
+
+`GET /v1/me` returns `Profile`. An email is optional.
+
+```json
+{"id":"73ef0890-ca3a-4bf7-b095-cd1049db3297","email":null,"full_name":null,"avatar_url":null}
+```
+
+`POST /v1/workspaces` takes `WorkspaceCreate`. Creation and detail return `WorkspaceView`. A list returns these same objects in `items`.
+
+```json
+{
+  "id":"5bc05ed2-b39d-4772-b3f1-a19347e01b29",
+  "name":"SignFlow","slug":"signflow","role":"owner",
+  "created_at":"2026-01-01T12:00:00Z","updated_at":"2026-01-01T12:00:00Z"
+}
+```
+
+`GET /v1/workspaces/{id}/members` returns a page of `MemberView` objects. Each `id` identifies the public user. Both roles can read this list.
+
+```json
+{
+  "items":[{"id":"73ef0890-ca3a-4bf7-b095-cd1049db3297","role":"owner","full_name":null,"avatar_url":null,"joined_at":"2026-01-01T12:00:00Z"}],
+  "has_more":false,"next_cursor":null
+}
+```
 
 ### Planned delivery milestones
 
@@ -138,7 +165,9 @@ Include event type, data, metadata and the recipient in the comparison. Reject a
 
 ## Pagination
 
-List endpoints use `limit` and an opaque `cursor`. Proposed default 25, maximum 100. Return `items`, `has_more` and `next_cursor`. The final page has a null cursor. Order histories by creation time and a unique tie-breaker, descending. Bind the cursor to the filters and scope, reauthorize the request and reject invalid cursors. Order attempts by attempt number.
+Use `limit` (1–100, default 25) and pass the returned `next_cursor` unchanged as `cursor`. Both dashboard lists return `items`, `has_more` and `next_cursor`. The last page has a null cursor. Workspaces sort by creation time and public workspace UUID descending. Members sort by join time and public user UUID descending. Concurrent changes can affect later pages.
+
+A signed position binds the list, user and, for members, workspace. Each page rechecks access. A malformed, changed or wrong-scope cursor returns 422. Restart pagination after key rotation. Future histories will include filter scope and order attempts by number.
 
 ## Errors
 
@@ -156,7 +185,7 @@ Handled application errors follow [RFC 9457](https://www.rfc-editor.org/rfc/rfc9
 }
 ```
 
-The following guidance also covers planned business routes. See the [implemented error boundary](http-infrastructure.md#error-responses).
+`invalid_session` returns 401 with `WWW-Authenticate: Bearer`. Both `verification_unavailable` and `database_unavailable` return 503. Missing and inaccessible workspaces share `workspace_not_found`. Only a confirmed duplicate slug yields `slug_conflict`. The table includes planned delivery routes. See the [implemented error boundary](http-infrastructure.md#error-responses).
 
 | HTTP | Meaning | Caller action |
 | --- | --- | --- |

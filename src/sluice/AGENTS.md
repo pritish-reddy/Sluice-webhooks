@@ -38,8 +38,8 @@ Follow [local PostgreSQL setup](../../docs/contributing.md#local-postgresql) fir
 - Follow the [migration workflow](../../docs/contributing.md#database-migrations). Generate candidates against the disposable cluster at the previous head. Review both directions against the [schema](../../docs/database.md), including column defaults, constraints, data loss and dependency order. Use `Settings` and `Database` for online migrations.
 - Test from empty, inspect the schema, reverse to base, reapply and compare `current` with `heads`. Run `alembic check` and real PostgreSQL failure cases. Keep destructive checks inside [isolated test schemas](../../tests/integration/test_foundation.py) or a verified empty disposable test target. Never reverse development or shared data for tests.
 
-## Pending service checks
+## Authentication checks
 
-Verify a signed-in Clerk session separately from dependency overrides. Check workspace authorization on reused connections.
+Verify a [signed-in Clerk session](../../docs/authentication.md) separately from synthetic tokens. Repeat the guarded [multi-connection tests](../../docs/testing.md#postgresql-integration) after changing identity or workspace code. Verify before checkout, end provisioning before workspace transactions and preserve membership filters on every page.
 
 For any failed check, report the failing behavior and fix its cause. Keep test assertions and tenant checks intact. Never log credentials while debugging.

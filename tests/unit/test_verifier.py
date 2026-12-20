@@ -65,6 +65,7 @@ def test_invalid_settings(monkeypatch: pytest.MonkeyPatch, key: str, value: str)
         {"act": {"sub": "user_impersonating"}},
         {"typ": "oauth_token"},
         {"v": 1},
+        {"v": 2.0},
         {"azp": None},
         {"azp": "https://dashboard.example.evil.example"},
         {"exp": None},
@@ -147,3 +148,41 @@ async def test_concurrent_refresh_rotation_and_outage(signer: SigningKey) -> Non
     with pytest.raises(VerificationUnavailable):
         await verifier.verify(new)
     assert calls == 3
+
+
+@pytest.mark.usefixtures("clerk_configuration")
+async def test_malformed_or_oversized_key_sets(signer: SigningKey) -> None:
+    for keys in (
+        None,
+        [],
+        [None],
+        [dict(signer.public, use="enc")],
+        [signer.public] * 2,
+        [dict(signer.public, n=1)],
+        [dict(signer.public, kid="x" * 65536)],
+    ):
+
+        def fetch(request: httpx.Request, entries: object = keys) -> httpx.Response:
+            return httpx.Response(200, json={"keys": entries})
+
+        verifier = ClerkVerifier(Settings(), transport=httpx.MockTransport(fetch))
+        with pytest.raises(VerificationUnavailable):
+            await verifier.verify(signer.token())
+
+
+@pytest.mark.usefixtures("clerk_configuration")
+def test_production_party_requires_https() -> None:
+    with pytest.raises(ValidationError):
+        Settings(environment="production", clerk_authorized_parties=("http://localhost:3000",))
+
+
+def test_cursor_secret_is_masked_and_bounded(monkeypatch: pytest.MonkeyPatch) -> None:
+    key = "synthetic-secret-value".ljust(40, "x")
+    monkeypatch.setenv("SLUICE_CURSOR_SIGNING_KEY", key)
+    settings = Settings()
+    assert settings.cursor_signing_key.get_secret_value() == key
+    assert key not in repr(settings) + settings.model_dump_json()
+    monkeypatch.setenv("SLUICE_CURSOR_SIGNING_KEY", "redaction-marker")
+    with pytest.raises(ValidationError) as exc:
+        Settings()
+    assert "redaction-marker" not in exc.value.json()

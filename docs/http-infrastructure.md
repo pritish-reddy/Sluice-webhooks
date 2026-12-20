@@ -66,4 +66,4 @@ Use ASCII hostnames, canonical IPv4 addresses or bracketed IPv6 addresses with o
 
 Allowed methods are `GET`, `POST`, `PUT`, `PATCH`, `DELETE`, `OPTIONS` and `HEAD`. Explicit headers are `Authorization`, `Content-Type`, `X-Workspace-Id` and `X-Request-ID` in addition to browser-safelisted headers. Allowed origins receive credential support and can read `X-Request-ID` on actual responses. CORS cannot establish identity or workspace permissions.
 
-See [regression tests](testing.md#local-tests) and the [live outage drill](operations.md#local-database-outage). Authentication and authorization remain pending.
+See [regression tests](testing.md#local-tests) and the [live outage drill](operations.md#local-database-outage). [Bearer authentication](authentication.md) and [workspace authorization](security.md#authorization) use the same error boundary.

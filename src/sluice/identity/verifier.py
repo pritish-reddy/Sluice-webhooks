@@ -42,6 +42,8 @@ def _public_keys(document: bytes) -> dict[str, jwt.PyJWK]:
         kid = entry.get("kid")
         if not isinstance(kid, str) or not kid or kid in keys or "d" in entry:
             raise ValueError("Invalid signing key")
+        if any(not isinstance(entry.get(field), str) for field in ("n", "e")):
+            raise ValueError("Invalid public key parameters")
         key = jwt.PyJWK.from_dict(entry, algorithm="RS256")
         if not isinstance(key.key, RSAPublicKey) or key.key.key_size < 2048:
             raise ValueError("Invalid RSA key")
@@ -158,6 +160,7 @@ class ClerkVerifier:
             or len(subject) > 255
             or not isinstance(session, str)
             or not re.fullmatch(r"sess_[A-Za-z0-9_-]+", session)
+            or type(claims["v"]) is not int
             or claims["v"] != 2
             or claims.get("sts", "active") != "active"
             or "act" in claims

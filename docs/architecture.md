@@ -12,19 +12,21 @@ The [local launch command](contributing.md#run-the-api) starts one FastAPI appli
 | --- | --- |
 | [main.py](../src/sluice/main.py) | `build_app()` opts into the optional working-directory `.env` and passes validated settings to the factory. |
 | [core/config.py](../src/sluice/core/config.py) | `Settings` validates the [application settings](contributing.md#application-settings) and freezes each instance. |
-| [app.py](../src/sluice/app.py) | `create_app(settings)` configures metadata, debug mode, documentation and the lifespan, then includes the health router. Without an argument it reads process settings and defaults. |
-| [core/lifespan.py](../src/sluice/core/lifespan.py) | Publishes settings and one database owner on `app.state` at startup. `Depends(get_settings)` resolves the settings and `Depends(get_database)` resolves the database owner. A `finally` block removes both bindings and awaits engine disposal on normal or exceptional exit. |
+| [app.py](../src/sluice/app.py) | `create_app(settings)` configures metadata, debug mode, documentation and the lifespan, then includes probes and versioned identity and workspace routers. Without an argument it reads process settings and defaults. |
+| [core/lifespan.py](../src/sluice/core/lifespan.py) | Publishes settings, the configured Clerk verifier and one database owner on `app.state` at startup. `Depends(get_settings)` resolves the settings and `Depends(get_database)` resolves the database owner. A `finally` block removes the bindings and awaits engine disposal on normal or exceptional exit. |
 | [health/router.py](../src/sluice/health/router.py) | Serves [process liveness](api.md#process-liveness) independently of the [database probe](api.md#database-readiness). Probes stay outside the version prefix. |
+| [identity](../src/sluice/identity/) | Verifies Clerk sessions, provisions or resolves local users and serves the nullable public profile. |
+| [workspaces](../src/sluice/workspaces/) | Owns workspace and owner creation, membership checks and scoped cursor pagination. |
 
 ### HTTP request flow
 
-The factory registers [request correlation, CORS and the error boundary](http-infrastructure.md#request-lifecycle) around routing. The server-generated ID follows each request into logs and response headers. Readiness failures include it in the problem body. Probes stay public and independent of future tenant routes.
+The factory registers [request correlation, CORS and the error boundary](http-infrastructure.md#request-lifecycle) around routing. The server-generated ID follows each request into logs and response headers. Readiness failures include it in the problem body. Probes stay public and independent of tenant routes. The dashboard sends a bearer token on every API request. [Verification](authentication.md) precedes database checkout. Browser protection and CORS cannot replace server-side authorization.
 
 ### Database request flow
 
 1. Startup validates settings and builds [one database owner](../src/sluice/db/engine.py) off the event loop so loading a CA bundle cannot block it. Each lifespan owns one async engine and session factory. The pool connects lazily. Invalid configuration fails startup. An unreachable database leaves the process able to serve `/health`.
 2. `/ready` resolves the owner and runs `SELECT 1` under a single deadline including checkout, connection and execution. The connection context releases the slot. Driver or pool failures return a safe 503. Each probe tries again, so recovery needs no application restart.
-3. For transactional work, the [session dependency](../src/sluice/db/dependencies.py) yields one session per request scope. Each parallel task needs its own session. Services own transactions and release connections before outbound I/O. No business routes use sessions yet. Run [Alembic](contributing.md#database-migrations) separately. Startup and probes never modify the schema.
+3. For transactional work, the [session dependency](../src/sluice/db/dependencies.py) yields one session per request scope. Each parallel task needs its own session. Services own transactions and release connections before outbound I/O. Local user resolution commits before a workspace service starts its transaction. Creation commits the workspace and owner together. Each read scopes the SQL to current membership. Run [Alembic](contributing.md#database-migrations) separately. Startup and probes never modify the schema.
 
 See the [pool budget and session policy](database.md#connection-management). The default maximum is ten connections per application process.
 

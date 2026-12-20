@@ -40,7 +40,7 @@ erDiagram
     workspaces ||--o{ workspace_members : contains
 ```
 
-The database permits a workspace with zero members. The future service must create the first owner in the same transaction and serialize changes that could remove the last owner.
+The database permits a workspace with zero members. The [workspace service](../src/sluice/workspaces/service.py) creates both rows in one transaction. An owner insert failure rolls back both. Only a conflict on `uq_workspaces_slug` maps to 409. Future membership writers must serialize changes that could remove the last owner.
 
 **Planned.** Credentials, recipient configuration and delivery will reference the foundation.
 
@@ -60,7 +60,7 @@ erDiagram
 
 ## Tables
 
-In `0001`, PostgreSQL generates each internal `id` as `BIGINT GENERATED ALWAYS AS IDENTITY`. Primary keys are named `pk_users`, `pk_auth_identities`, `pk_workspaces` and `pk_workspace_members`. Join on these keys internally. For users and workspaces, `gen_random_uuid()` supplies a native UUID. Future API schemas must expose only `public_id` as `id`.
+In `0001`, PostgreSQL generates each internal `id` as `BIGINT GENERATED ALWAYS AS IDENTITY`. Primary keys are named `pk_users`, `pk_auth_identities`, `pk_workspaces` and `pk_workspace_members`. Join on these keys internally. For users and workspaces, `gen_random_uuid()` supplies a native UUID. Dashboard schemas expose only `public_id` as `id`.
 
 Store timestamps as `TIMESTAMPTZ` and return UTC. `now()` uses the transaction start time. It initializes `created_at`, `updated_at` and `joined_at` on insert. Services must set `updated_at=func.now()` explicitly in each update to a user or workspace. There is no update trigger or implicit ORM write.
 
@@ -80,7 +80,7 @@ Store timestamps as `TIMESTAMPTZ` and return UTC. `now()` uses the transaction s
 
 ### auth_identities
 
-**Implemented mapping.** `fk_auth_identities_user_id_users` references the local user. The future verifier must bind each server-configured `provider` namespace permanently to one trusted Clerk issuer and take `provider_user_id` from its verified subject. Never accept a caller-selected namespace. A second issuer needs a distinct namespace. Sharing one would require adding issuer to the key first. Record login time only for an identified login.
+**Implemented mapping.** `fk_auth_identities_user_id_users` references the local user. The [verifier](authentication.md#local-resolution) binds each server-configured `provider` namespace permanently to one trusted Clerk issuer and takes `provider_user_id` from its verified subject. Never accept a caller-selected namespace. A second issuer needs a distinct namespace. Sharing one would require adding issuer to the key first. Record login time only for an identified login.
 
 | Column | PostgreSQL type | Rules | Reference |
 | --- | --- | --- | --- |
@@ -95,7 +95,7 @@ Store timestamps as `TIMESTAMPTZ` and return UTC. `now()` uses the transaction s
 
 ### workspaces
 
-**Implemented.** `uq_workspaces_public_id` and `uq_workspaces_slug` enforce uniqueness independently. Future writers must trim outer whitespace, lowercase ASCII letters and require nonempty alphanumeric segments separated by single hyphens. Apply the same normalization on lookup. PostgreSQL enforces uniqueness on the stored value only. Use immutable IDs for ownership.
+**Implemented.** `uq_workspaces_public_id` and `uq_workspaces_slug` enforce uniqueness independently. Workspace creation trims outer whitespace, lowercases ASCII letters and requires nonempty alphanumeric segments separated by single hyphens. Apply the same normalization on lookup. PostgreSQL enforces uniqueness on the stored value only. Use immutable IDs for ownership.
 
 | Column | PostgreSQL type | Rules | Reference |
 | --- | --- | --- | --- |

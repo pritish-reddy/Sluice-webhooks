@@ -12,7 +12,7 @@ The sensitive boundary is the path from a workspace credential to an outbound ne
 
 The default `verify-full` mode passes a [Python client SSL context](https://docs.python.org/3/library/ssl.html#ssl.create_default_context) to [asyncpg](https://magicstack.github.io/asyncpg/current/api/index.html). It verifies the certificate chain and hostname with system trust or `DATABASE_SSL_CA_FILE`. Only non-production loopback connections may explicitly disable TLS. A CA file with disabled TLS is invalid.
 
-For a future managed database, inject `DATABASE_URL` using the deployed environment, set `SLUICE_ENVIRONMENT=production` and `DATABASE_SSL_MODE=verify-full`, use the provider's DNS endpoint and mount the trusted CA bundle when required. Follow [Amazon RDS certificate guidance](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/PostgreSQL.Concepts.General.SSL.html) for RDS. Certificate verification was exercised locally. No RDS connection or cloud secret integration has been verified.
+For the planned Supabase PostgreSQL connection on Railway, inject `DATABASE_URL`, set `SLUICE_ENVIRONMENT=production` and `DATABASE_SSL_MODE=verify-full`, use the provider DNS endpoint and mount its trusted CA bundle if required. Verify the connection budget, schema privileges and TLS before deployment. No hosted database has been verified.
 
 ## HTTP boundaries
 
@@ -31,21 +31,21 @@ Use only reviewed public error fields. Log a route template and exception type w
 | Inspect delivery history | Yes | Yes | No by default |
 | Request replay when available | Yes | No | No |
 
-A signed-in user may create a workspace and becomes its owner. Current membership controls workspace actions. These are proposed least-privilege defaults. Expanding machine access requires an explicit permission contract.
+A signed-in user may create a workspace and becomes its owner. Current membership controls workspace actions. Creation and both read permissions are implemented. Credential, delivery and replay permissions remain planned. Expanding machine access requires an explicit permission contract.
 
 ## Authentication
 
-- Use a maintained verifier with a trusted Clerk issuer and its configured public keys. Validate the signature, permitted algorithm, issuer, subject, token lifetime and authorized frontend origin. Enforce the expected audience if configured. Handle missing claims under a documented policy.
-- Bound key refresh work on unknown key IDs. If trust cannot be established, fail closed. Keep verification keys and authorization decisions separate. Local verification alone cannot promise instant session revocation.
-- Bind `provider` to the configured issuer namespace and `provider_user_id` to the verified subject. Leave [contact email](decisions/0003-optional-contact-email.md) absent until a trusted source supplies it.
+- Follow the [Clerk verification and rotation policy](authentication.md). Require an authorized dashboard origin and a verified session. JWT validation is local, so a signed token may outlive sign-out until expiry plus skew.
+- Scope access by verified local identity. Email and Clerk organization claims never authorize access. Mask `SLUICE_CURSOR_SIGNING_KEY` and keep it on the API server.
+- The following machine controls remain planned.
 - Issue high-entropy machine credentials. Return the secret once. Store a verification digest, reject revoked or expired credentials and never authorize from the display prefix.
 - Keep endpoint signing keys encrypted under separately managed key material. Limit access to the transport component. Redact credentials, raw headers, payloads and receiver responses.
 
 ## Authorization
 
-A workspace ID from a path or header selects a candidate. Check its membership on each request. Scope resource queries before returning any data. Include list filters, counts, pagination, nested resources, exports and mutations. Return 404 for resources outside visible scope and 403 for insufficient permission in a visible workspace.
+[Membership lookup](../src/sluice/workspaces/authorization.py) joins the requested public workspace UUID to the caller's local user ID on every detail and member request. Missing and foreign workspaces return the same 404. A known member denied by a required role gets 403. Owner-only support is tested at the service boundary. There is no owner-only HTTP operation yet.
 
-Exercise two users on reused database connections. A context set for the previous transaction cannot be trusted. Test two recipients in the same workspace separately.
+The workspace list filters by caller before pagination. Nested reads repeat the caller membership join and filter by the verified workspace. No global counts, tenant headers, connection state or cursor can grant access. The next request after a revocation commits loses access even with the same token. An in-flight statement can finish on its earlier snapshot. PostgreSQL constrains relationships and role values. These read controls depend on application SQL. No row-level security policy is installed.
 
 ## Outbound requests
 

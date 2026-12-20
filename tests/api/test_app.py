@@ -46,7 +46,14 @@ async def test_development_docs_describe_probes_and_protected_routes() -> None:
 
     assert schema["info"]["title"] == "Custom API"
     assert schema["info"]["version"] == "1.2.3"
-    assert set(schema["paths"]) == {"/health", "/ready", "/v1/me"}
+    assert set(schema["paths"]) == {
+        "/health",
+        "/ready",
+        "/v1/me",
+        "/v1/workspaces",
+        "/v1/workspaces/{id}",
+        "/v1/workspaces/{id}/members",
+    }
     assert schema["paths"]["/v1/me"]["get"]["security"] == [{"ClerkSession": []}]
     readiness = schema["paths"]["/ready"]["get"]
     assert not readiness.get("security")
@@ -112,3 +119,16 @@ async def test_lifespan_cleans_up_on_exception() -> None:
             raise RuntimeError("interrupted")
     assert not hasattr(app.state, "settings")
     assert not hasattr(app.state, "database")
+
+
+def test_dashboard_openapi_prefix_and_errors() -> None:
+    schema = create_app(Settings(api_prefix="/v7")).openapi()
+    paths = schema["paths"]
+    for path in ("/v7/me", "/v7/workspaces", "/v7/workspaces/{id}", "/v7/workspaces/{id}/members"):
+        for operation in paths[path].values():
+            assert operation["security"] == [{"ClerkSession": []}]
+            for code in ("401", "503"):
+                assert "application/problem+json" in operation["responses"][code]["content"]
+    post = paths["/v7/workspaces"]["post"]
+    assert {"201", "409", "422"} <= post["responses"].keys()
+    assert schema["components"]["schemas"]["WorkspaceCreate"]["additionalProperties"] is False

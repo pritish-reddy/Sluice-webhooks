@@ -10,6 +10,7 @@ from sluice.core.logging import configure_structlog
 from sluice.core.middleware import REQUEST_ID_HEADER, RequestContextMiddleware
 from sluice.health.router import router as health_router
 from sluice.identity.router import router as identity_router
+from sluice.workspaces.router import router as workspace_router
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -44,4 +45,5 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # Probes stay outside the business route prefix.
     app.include_router(health_router)
     app.include_router(identity_router, prefix=settings.api_prefix)
+    app.include_router(workspace_router, prefix=settings.api_prefix)
     return app

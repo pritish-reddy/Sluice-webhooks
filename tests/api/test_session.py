@@ -76,3 +76,18 @@ async def test_database_connect_failure_is_sanitized() -> None:
     assert result.status_code == 503
     assert result.json()["code"] == "database_unavailable"
     assert "127.0.0.1" not in result.text
+
+
+async def test_unconfigured_verifier_never_grants_access() -> None:
+    app = create_app(Settings())
+    async with (
+        app.router.lifespan_context(app),
+        httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client,
+    ):
+        response = await client.get(
+            "/v1/workspaces", headers={"Authorization": "Bearer unavailable"}
+        )
+        assert response.status_code == 503
+        assert response.json()["code"] == "verification_unavailable"
+        assert (await client.get("/health")).status_code == 200
+        assert app.state.database.engine.pool.checkedout() == 0

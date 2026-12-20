@@ -23,8 +23,10 @@ The [integration fixture](../tests/integration/conftest.py) reads only `.env.tes
 - [Probe tests](../tests/integration/test_probes.py) check lazy acquisition, repeated readiness, deadline expiry while the single slot is occupied, recovery, correlated 503 responses with CORS, dependency cleanup after request cancellation and engine disposal on normal and exceptional shutdown.
 - [Foundation tests](../tests/integration/test_foundation.py) recheck the connected database, role and port, then create a unique schema and limit the transaction's search path to it. Alembic shares that connection. Session commits release savepoints and the outer rollback discards rows, DDL and revision history.
 - The migration test starts empty, upgrades to `0001`, inspects keys, identities, the role check and reverse membership index, downgrades to base, reapplies and runs `alembic check`. [CLI verification](contributing.md#database-migrations) also covers a fresh disposable database.
-- PostgreSQL generates IDs, UUIDs and timestamps. Tests check explicit modification times, optional and shared email, issuer-scoped subjects, and independent roles for one user in two workspaces. They verify SQLSTATE and constraint names for duplicate keys, invalid foreign keys and an invalid role. The failed membership rolls back its workspace. P01–P03 still need service and authorization tests.
-- For a separate socket-level check, follow the [controlled outage drill](operations.md#local-database-outage). The automated suite never stops a database. Run the integration subset twice and confirm no skips, open test clients or leftover test schemas. Local TLS verification used a temporary trusted CA and a negative untrusted-CA check. RDS and deployed behavior remain unverified.
+- PostgreSQL generates IDs, UUIDs and timestamps. Tests check explicit modification times, optional and shared email, issuer-scoped subjects, and independent roles for one user in two workspaces. They verify SQLSTATE and constraint names for duplicate keys, invalid foreign keys and an invalid role. The failed membership rolls back its workspace.
+- The [portal fixture](../tests/integration/conftest.py) commits a migrated random schema on the verified test target. Its dedicated app pool pins each independent connection to that schema. It disposes the app before dropping only that schema. [Identity](../tests/integration/test_identity.py) and [workspace](../tests/integration/test_workspaces.py) races wait for two distinct PostgreSQL backends blocked on the same table before releasing the observer lock. The tests assert committed row counts, rollback and caller visibility.
+- Repeat the contention, role, pagination and one-slot isolation checks with `uv run --locked pytest -q tests/integration/test_identity.py tests/integration/test_workspaces.py`. The [verifier suite](../tests/unit/test_verifier.py) exercises signed synthetic JWTs and controlled JWKS responses. Run the [real browser check](authentication.md#local-browser-smoke-test) separately.
+- For a separate socket-level check, follow the [controlled outage drill](operations.md#local-database-outage). The automated suite never stops a database. Run the integration subset twice and confirm no skips, open test clients or leftover test schemas. Local TLS verification used a temporary trusted CA and a negative untrusted-CA check. Supabase and deployed behavior remain unverified.
 
 pytest discovers tests under `tests/` using importlib mode. Unknown markers and configuration keys are errors. pytest-asyncio automatically runs async tests and fixtures with function-scoped event loops by default.
 
@@ -39,7 +41,7 @@ Create each directory with its first test. Run `uv run --locked pytest --cov=slu
 
 ## Test environment
 
-**Pending.** The matrix and receiver drill are proposals. The foundation list distinguishes local checks from future service tests. Store sanitized evidence with the revision under test. A mocked identity can verify authorization logic. It cannot establish that a deployed Clerk instance works.
+**Delivery tests pending.** The receiver drill is a proposal. The foundation list distinguishes local checks from future service tests. Store sanitized evidence with the revision under test. A mocked identity can verify authorization logic. It cannot establish that a deployed Clerk instance works.
 
 Use an isolated PostgreSQL database, two users, two workspaces and two applications in the first workspace. Subscribe both applications to `document.completed`. Give HireStack three controlled receivers and the second application one receiver that records any unexpected traffic. Reset state between cases. Never target a live customer URL.
 
@@ -75,7 +77,7 @@ In the direct baseline, stop after step 2 and record the absence of automatic re
 - The [local migration cycle](progress.md#local-evidence) passed on an empty test database. Repeat it for each revision and inspect the generated constraints.
 - [Local liveness and readiness](operations.md#local-database-outage) passed the outage drill before and after the foundation migration. Repeat in deployment.
 - Reject missing, expired, invalidly signed and wrong-issuer tokens. Verify one valid real Clerk session independently.
-- Request cancellation and exception cleanup passed locally. Repeat with the future transactional routes.
+- Request cancellation and exception cleanup passed locally. Repeat for new transaction boundaries.
 - Test sign-in races on independent connections, including a losing insert and a winner that rolls back. Verify the first owner and serialize concurrent last-owner changes. Test unauthorized access to both member and owner operations. A successful response must contain only permitted fields.
 
 [Requirements](prd.md#acceptance-criteria) · [Commands](contributing.md#verification) · [Performance](benchmarks.md)
