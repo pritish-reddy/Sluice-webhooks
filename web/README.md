@@ -28,6 +28,13 @@ npm run test:console
 npm run start -- --hostname localhost
 ```
 
-In a second terminal in `web/` run `npm run test:public`. Use a configured local build for the real sign-in page. The console fixture bundles synthetic adapters solely inside the test process. Its styles come from the latest production build. Set `SLUICE_SCREENSHOTS` to a temporary directory outside the checkout for visual review. Public smoke tests run signed out. Verify [real Clerk sign-in](../docs/authentication.md#local-browser-smoke-test) separately.
+In a second terminal in `web/` run the anonymous public and [marketing checks](../docs/frontend.md#browser-review).
+
+```bash
+npm run test:public
+npm run test:marketing
+```
+
+The marketing suite uses synthetic examples on the home page and checks that they send no requests to the local API. Use a configured local build for the real sign-in page. The console fixture bundles synthetic adapters solely inside the test process. Its styles come from the latest production build. Set `SLUICE_SCREENSHOTS` to a temporary directory outside the checkout for visual review. Public smoke tests run signed out. Verify [real Clerk sign-in](../docs/authentication.md#local-browser-smoke-test) separately.
 
 With the default local FastAPI server running on port 8000, `npm run docs:reference` refreshes the public method and field index. Review `git diff` for intended changes and update article text and typed client contracts together. The deployed site needs no live schema endpoint. Rebuild after changing the public API base, Clerk publishable key or site URL.

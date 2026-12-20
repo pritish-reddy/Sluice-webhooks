@@ -4,6 +4,7 @@
 
 ## Current state
 
+- **Batch 05B** · [Marketing page](frontend.md#marketing-page) `b0999dc` on `feat/webhook-mvp` from `eec697b`. The public home page now follows a synthetic event through acceptance, delivery inspection and manual replay. The feature explorer adds Radix Tabs. Authentication, dashboard code, public guides and backend behavior are unchanged.
 - **Batch 05** · [Frontend](frontend.md) on `feat/webhook-mvp` against backend `4501d78`. Public site and client `93d2e23`, console `469714f`, developer guides `80d3f5c` and browser review changes `edefea6`. Local read-only checks found both databases at `0002`. No development migration was required in this batch. Outbound destinations and encryption were unconfigured.
 - **Batch 04** · [Direct API](api.md#direct-webhook-api), [schema `0002`](database.md#direct-webhook-tables), signed HTTPX transport, [manual replay](reliability.md#replay-rules) and [dashboard aggregates](api.md#history-and-overview). Development remained at `0001` during verification. Apply the [forward migration](contributing.md#prepare-development) before using the new API. Outbound access defaults to disabled.
 
@@ -22,6 +23,9 @@ Reproduce the [verification commands](contributing.md#verification) at the revis
 | Check | Result |
 | --- | --- |
 | Lock, sync, Ruff lint and format, strict mypy, pre-commit and Git whitespace | Passed |
+| Batch 05B web | Locked npm install, ESLint, strict TypeScript, all 11 offline tests with zero skips, production build, repository hooks and Git whitespace checks passed. Public and synthetic console Chromium suites passed at six widths. The signed-out redirect reached a visible Clerk form. No fresh authenticated session, real outbound delivery or deployed check in this batch. |
+| Batch 05B interactions | [Marketing checks](../web/tests/marketing.browser.mjs) passed with and without captures at 375, 390, 768, 1024, 1280, 1440 and 1920 px. Verified native scrolling, all six features, menu focus, copy, three outcomes, replay with stable ID, reset, FAQ, reduced motion and zero requests to the local API. A separate touch emulation at 390 px exercised navigation, feature tabs, replay and timeout. Ten linked guide URLs returned 200. |
+| Batch 05B visual review | Compared local before and after captures outside Git. First pass refined diagram labels, timing details and mobile code size. Second pass corrected fragment focus and mobile spacing. Follow-up checks fixed FAQ overflow and a cropped dashboard frame after centering a delivery. At 125% and 150% Chromium tab zoom the page fit 1280 and 1067 CSS px respectively without horizontal scrolling. |
 | Batch 05 web | Locked npm install, ESLint, strict types, 11 offline tests with zero skips and Next production build passed. No Clerk server secret found in static assets. Regeneration matched all 29 OpenAPI operations. All 19 public sitemap URLs returned 200. |
 | Batch 05 browser | Chromium public and isolated console suites passed across 375, 390, 768, 1024, 1440 and 1920 px. Reviewed temporary captures of the live ribbon, menus, guides, Clerk forms, tables, charts, dialogs, empty and error states. Updated the mobile article picker, table layout and chart labels. Clipboard action passed. Console data and identities in automation were synthetic. |
 | Batch 05 interactive | Operator confirmed real Clerk sign-in, workspace access, Overview, Applications, theme switch and dashboard protection after sign-out. This check preceded the final responsive refinements. No live approved HTTPS transmission or replay was tested. |

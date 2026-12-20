@@ -8,7 +8,7 @@ The public site, searchable developer guides and private console share one App R
 
 | Route | Rendering and data |
 | --- | --- |
-| `/` | Server page with session-aware links. The product menu, synthetic delivery trace, language switcher and live canvas are interactive components. The trace makes no delivery request. |
+| `/` | Server page with session-aware links. Client components handle navigation, the ribbon and interactive examples. All product demonstrations use local state and synthetic data. |
 | `/docs` and article paths | Static server pages from [articles](../web/src/features/docs/articles.ts). Local search indexes guide text and operation paths. The [reference generator](../web/scripts/reference.mjs) selects methods, paths, success statuses, workspace requirements and field names from development OpenAPI. |
 | `/sign-in`, `/sign-up` | Clerk path routing. Missing settings, loading and failed SDK states are handled by the account layout. Keyless provisioning is disabled. |
 | `/dashboard` | [Proxy](../web/src/proxy.ts) protection and server session check. The browser resolves the local Sluice profile and workspace list. New users see workspace creation. |
@@ -31,11 +31,21 @@ The overview uses one to ninety UTC days supported by FastAPI. The UI offers tod
 
 The owner-supplied Sluice kit is the source for [production brand variants](../web/public/brand), app icons, sharing preview and [marketing motion](../web/src/components/marketing/). The original 12-second canvas renderer pauses on reduced motion, visibility changes and intersection loss. It cleans up observers and frame handles. Keep source studies, screenshots, archives and videos outside tracked code. Keep the public site's marketing examples explicitly illustrative.
 
+### Marketing page
+
+Keep the [home page](../web/src/app/page.tsx) in normal document flow. Use [marketing styles](../web/src/components/marketing/site.css) for the 1520 px content limit, section rules, fluid gutters and headline scale. Pair a short heading with a lead, then give the product illustration room. Stack the preview and its supporting data on smaller screens. Leave guide typography and console density independent.
+
+- Keep one [example event](../web/src/components/marketing/examples.tsx) consistent across the dashboard preview, event diagram, publisher response and manual replay. Distinguish HTTP 201 from the individual receiver results. A timeout has an unknown outcome. Replay adds an attempt with the original delivery ID. Keep these controls disconnected from live endpoints.
+- Use the existing Radix menu and [Radix Tabs](https://www.radix-ui.com/primitives/docs/components/tabs) for keyboard control. The [explorer](../web/src/components/marketing/explorer.tsx) uses the primitive directly, following the [shadcn tab pattern](https://ui.shadcn.com/docs/components/radix/tabs). Keep the selection under visitor control. In-page menu links send focus to the destination. Use `overflow: clip` for decorative backgrounds so focus cannot scroll the artwork.
+- The [event diagram](../web/src/components/marketing/trace.tsx) uses original SVG paths inspired by [Magic UI Animated Beam](https://magicui.design/docs/components/animated-beam). Keep the labeled route readable at rest. Only run packets when the diagram and document are visible. Use [Motion](https://motion.dev/docs/react-scroll-animations) for on-screen entrances, preview changes and the closing artwork. Respect reduced motion and avoid pinning sections or taking over scroll input.
+
 ## Browser review
 
 Use the [web checks](../web/README.md#verification). The public suite runs against a built local Next.js server in an anonymous browser. It checks menus, outcome switching, examples, documentation search, reduced motion and protected redirects. The console suite bundles actual components with synthetic identity, navigation and intercepted API responses in an isolated browser. It consumes production CSS. No test seam is exposed by the app. These checks are separate from [interactive verification](authentication.md#local-browser-smoke-test).
 
-Review 375, 390, 768, 1024, 1440 and 1920 pixel widths. Inspect keyboard focus, all ribbon phases, the mobile article picker, status labels, chart tooltips, form overflow, dialog closure and both themes. Run with `SLUICE_SCREENSHOTS` pointing outside the checkout for temporary review captures. Never capture a real secret, user session or private event.
+The [marketing suite](../web/tests/marketing.browser.mjs) covers 375, 390, 768, 1024, 1280, 1440 and 1920 px. It checks section focus, native scrolling, dashboard framing, delivery results, keyboard and pointer controls, clipboard output, replay and reset, FAQ expansion, reduced motion and absence of requests to the local API. Review screenshots at these widths and separately check browser zoom at 125% and 150%. Compare line breaks, diagram labels, code readability and the full dashboard frame after selecting a row.
+
+For the public and console suites review 375, 390, 768, 1024, 1440 and 1920 pixel widths. Inspect keyboard focus, all ribbon phases, the mobile article picker, status labels, chart tooltips, form overflow, dialog closure and both themes. Run with `SLUICE_SCREENSHOTS` pointing outside the checkout for temporary review captures. Never capture a real secret, user session or private event.
 
 ## Limits and release gate
 

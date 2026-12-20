@@ -18,7 +18,7 @@ Run `uv run --locked pytest -q tests/unit/test_destination.py tests/integration/
 
 Run [the npm checks](../web/README.md#verification) in `web/`. Client tests substitute the token getter and intercept fetch. Check the [Day 01 results](progress.md#local-evidence). Record the [real browser workflow](authentication.md#local-browser-smoke-test) separately with status codes only. No secrets, response dumps or network captures belong in test evidence.
 
-After a production build run `npm run test:console` in `web/` for the isolated browser fixture. It exercises scope changes during delayed requests, member denials, onboarding, paged tables, secret closure, failures and themes. The API failure case intentionally returns one 503. Run `npm run test:public` against the local production server for navigation, animation, guides and signed-out redirects. Follow the [visual review matrix](frontend.md#browser-review). Keep real sign-in and controlled receiver checks separate.
+After a production build run `npm run test:console` in `web/` for the isolated browser fixture. It exercises scope changes during delayed requests, member denials, onboarding, paged tables, secret closure, failures and themes. The API failure case intentionally returns one 503. Run `npm run test:public` against the local production server for navigation, animation, guides and signed-out redirects. Run `npm run test:marketing` on the same server for synthetic delivery, publishing and replay interactions at seven widths. Follow the [visual review matrix](frontend.md#browser-review). Keep real sign-in and controlled receiver checks separate.
 
 ## PostgreSQL integration
 
