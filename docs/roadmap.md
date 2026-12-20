@@ -7,8 +7,8 @@ The Day 01 foundation includes the Python backend and a minimal Next.js applicat
 | Day | Scope | Evidence required to close |
 | --- | --- | --- |
 | 01 | Backend foundation | Fresh migration, working probes, verified Clerk session and workspace isolation tests |
-| 02 | Direct webhook MVP | One signed event visible in the dashboard and a receiver failure visible in history |
-| 03 | First deployment | [Vercel, Railway, Supabase PostgreSQL and Clerk](architecture.md#dashboard-and-hosting), CI checks, approved demo destination and deployed smoke tests |
+| 02 | API keys, applications, webhook endpoints and destination security | Verify key lifecycle, tenant-scoped application access and destination approval before direct delivery |
+| 03 | Direct delivery and first deployment | [Vercel, Railway, Supabase PostgreSQL and Clerk](architecture.md#dashboard-and-hosting), CI checks, approved demo destination and deployed smoke tests |
 | 04 | Portfolio integration | Separate portfolio links to verified product evidence |
 | 05 | Outbox and SQS workers | Kill the relay or worker, recover the committed obligation and reconcile duplicate messages |
 | 06 | Idempotency, retry and replay | Concurrent publication test and receiver-commit-before-timeout drill |
@@ -28,13 +28,13 @@ The Day 01 foundation includes the Python backend and a minimal Next.js applicat
 - [x] Record [optional email](decisions/0003-optional-contact-email.md) and the [issuer namespace rule](database.md#auth_identities) (06D).
 - [x] Test Clerk session verification with synthetic keys, reject invalid tokens and prove concurrent first sign-ins on PostgreSQL.
 - [x] Build the [Next.js foundation](../web/README.md) for Clerk and workspaces.
-- [ ] Verify one [real interactive session](authentication.md#local-browser-smoke-test), workspace persistence and sign-out.
+- [x] Verify one [real interactive session](authentication.md#local-browser-smoke-test), workspace persistence and sign-out.
 - [x] Prove atomic workspace creation, membership revocation and cross-tenant denial with two users on reused connections.
 - [x] Review the Batch 02 diff, run [quality checks](contributing.md#verification) and record actual test results and the migration head.
-- [ ] Complete Day 01 final verification and record the signed-in browser evidence.
+- [x] Complete Day 01 final verification and record the signed-in browser evidence.
 
 ## Scope boundaries
 
-AWS and SQS are deferred beyond the MVP. The worker milestone is a later planning target. Public demo safety applies from the first deployment. Billing and the personal portfolio code stay outside this repository. Use contingency time for failed acceptance checks before adding optional features.
+The MVP ends with the first deployed direct delivery. Days 04–10 are later planning targets. AWS, SQS and distributed workers remain outside the MVP. See [ADR 004](decisions/0004-managed-mvp.md). Public demo safety applies from the first deployment. Billing and the personal portfolio code stay outside this repository. Use contingency time for failed acceptance checks before adding optional features.
 
 The [release evidence table](operations.md#release-evidence) tracks readiness separately from plans.

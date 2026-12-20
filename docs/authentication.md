@@ -47,7 +47,7 @@ Use the [Next.js app](../web/README.md) with the existing Clerk development appl
    ```
 
 6. In a second terminal run `cd web`, `npm ci` and `npm run dev`. Restart both servers after configuration changes. Use `http://localhost:3000` consistently. An IP literal produces a different browser origin.
-7. In a private browser window visit `/dashboard` while signed out. Follow the sign-in prompt, complete any pending steps and verify the dashboard shows your account and a Sluice UUID. Create a workspace with a unique slug. Confirm the owner role and refresh to check persistence. Use the avatar menu to sign out and confirm the dashboard asks for sign-in again.
+7. In a private browser window visit `/dashboard` while signed out. Follow the sign-in prompt, complete any pending steps and verify the dashboard shows your account and a Sluice UUID. Create a workspace with a unique slug. Confirm the owner role and refresh to check persistence. Use the avatar menu to sign out and confirm the dashboard asks for sign-in again. Sign back in with the same account and compare the local UUID privately. It should be unchanged.
 8. Expected API statuses are `GET /v1/me` 200, `GET /v1/workspaces` 200, `POST /v1/workspaces` 201 and `GET /v1/workspaces` 200 after refresh. Report only status codes and outcomes. Keep tokens, headers, screenshots and network exports private. Signing in creates a persistent development profile and workspace creation writes to that database. Stop both servers with Ctrl+C.
 
 A successful build, signed-out redirect or synthetic JWT test alone cannot establish real Clerk sign-in.

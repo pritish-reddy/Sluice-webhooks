@@ -12,7 +12,7 @@ The sensitive boundary is the path from a workspace credential to an outbound ne
 
 The default `verify-full` mode passes a [Python client SSL context](https://docs.python.org/3/library/ssl.html#ssl.create_default_context) to [asyncpg](https://magicstack.github.io/asyncpg/current/api/index.html). It verifies the certificate chain and hostname with system trust or `DATABASE_SSL_CA_FILE`. Only non-production loopback connections may explicitly disable TLS. A CA file with disabled TLS is invalid.
 
-For the planned Supabase PostgreSQL connection on Railway, inject `DATABASE_URL`, set `SLUICE_ENVIRONMENT=production` and `DATABASE_SSL_MODE=verify-full`, use the provider DNS endpoint and mount its trusted CA bundle if required. Verify the connection budget, schema privileges and TLS before deployment. No hosted database has been verified.
+Review [Data API exposure and grants](deployment.md#database-and-schema) before creating hosted tables. For the planned Supabase PostgreSQL connection on Railway, inject `DATABASE_URL`, set `SLUICE_ENVIRONMENT=production` and `DATABASE_SSL_MODE=verify-full`, use the provider DNS endpoint and mount its trusted CA bundle if required. Verify the connection budget, schema privileges and TLS before deployment. No hosted database has been verified.
 
 ## HTTP boundaries
 

@@ -167,7 +167,7 @@ Include event type, data, metadata and the recipient in the comparison. Reject a
 
 Use `limit` (1–100, default 25) and pass the returned `next_cursor` unchanged as `cursor`. Both dashboard lists return `items`, `has_more` and `next_cursor`. The last page has a null cursor. Workspaces sort by creation time and public workspace UUID descending. Members sort by join time and public user UUID descending. Concurrent changes can affect later pages.
 
-A signed position binds the list, user and, for members, workspace. Each page rechecks access. A malformed, changed or wrong-scope cursor returns 422. Restart pagination after key rotation. Future histories will include filter scope and order attempts by number.
+A signed position binds the list, user and, for members, workspace. Each page rechecks access. A malformed, changed or wrong-scope cursor returns 422. Restart pagination after key rotation. The dashboard prompts a refresh for invalid continuation requests and displays a validated request ID on API failures. Future histories will include filter scope and order attempts by number.
 
 ## Errors
 

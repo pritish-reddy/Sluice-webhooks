@@ -15,6 +15,8 @@
 
 ## Connection management
 
+For managed connection limits and Data API controls see [deployment](deployment.md#database-and-schema).
+
 The [implemented application](architecture.md#database-request-flow) uses SQLAlchemy 2.x with the asyncpg dialect. `create_async_engine` selects SQLAlchemy's [async-compatible queue pool](https://docs.sqlalchemy.org/en/21/core/pooling.html). No second driver pool exists. The [settings reference](contributing.md#database-settings) lists limits in seconds.
 
 Each engine can check out up to `pool_size + max_overflow` connections. The initial five persistent slots plus five overflow slots allow ten per process. Four single-app Uvicorn processes can therefore use 40 connections. Multiply again by replica count and reserve database capacity for administrators, migrations and future workers. Pools start empty and discard excess connections on return.

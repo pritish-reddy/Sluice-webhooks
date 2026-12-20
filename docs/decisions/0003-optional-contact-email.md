@@ -14,6 +14,6 @@ Resolve identity using a server-controlled namespace for exactly one trusted iss
 
 ## Consequence and test
 
-Any feature that needs a verified contact address must check for it separately. [PostgreSQL tests](../../tests/integration/test_foundation.py) allow an absent address and two profiles sharing one address. They reject duplicate subjects within a namespace and allow the same subject in different namespaces. Real token verification remains pending.
+Any feature that needs a verified contact address must check for it separately. [PostgreSQL tests](../../tests/integration/test_foundation.py) allow an absent address and two profiles sharing one address. They reject duplicate subjects within a namespace and allow the same subject in different namespaces. Real token verification was pending at adoption. See the [subsequent local evidence](../progress.md#local-evidence).
 
 Revisit the requirement if every supported sign-in path guarantees a verified contact address and existing nulls can be backfilled from a trusted source.

@@ -23,4 +23,4 @@ npm run build
 
 Client tests use Node's test runner, a simulated token provider and intercepted requests. They do not load Clerk credentials. The production build uses public environment values at build time. Rebuild after changing them. A build does not verify an interactive session.
 
-The full product design and delivery workflows remain planned. Vercel hosting is planned and has no deployed verification yet.
+API failures show a validated request ID when available. Refresh after an invalid pagination cursor. The planned interface takes inspiration from Clerk and Stripe for typography and information hierarchy while keeping an original design. Full product design and delivery workflows remain planned. Vercel hosting is planned and has no deployed verification yet.

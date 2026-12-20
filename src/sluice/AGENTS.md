@@ -9,7 +9,7 @@ Read the [root guidance](../../AGENTS.md), [implementation checkpoint](../../doc
 - Start with `core`, `db`, `health`, `identity` and `workspaces` as needed. Avoid placeholder modules for future infrastructure.
 - Use `sluice.core.config.Settings` as the single application configuration source, including Alembic and future worker entry points. Never parse dotenv or read environment variables in services. Inject settings in tests. Only `sluice.main.build_app` opts into `.env`. Use `Depends(get_settings)` from `sluice.core.lifespan` for request access. Keep the [settings reference](../../docs/contributing.md#application-settings) and `.env.example` aligned.
 - Lifespan owns one `Database` per app and awaits engine disposal. Use `Depends(get_session)` from `sluice.db.dependencies` or `async with database.sessions()` outside HTTP. Each concurrent task needs its own session. Services own explicit transaction scopes. Closing a session rolls back unfinished work. Follow the [database conventions](../../docs/database.md#session-and-transaction-ownership).
-- Resolve a human through a verified Clerk issuer and subject. Load current membership from PostgreSQL. Scope every tenant query, including list, count, update and delete operations. Machine credentials arrive later.
+- Resolve a human through a verified Clerk issuer and subject. Load current membership from PostgreSQL. Scope every tenant query, including list, count, update and delete operations. Keep FastAPI authoritative even when the Next.js proxy has authenticated the caller. Machine credentials arrive later.
 - Keep connection ownership short. Never await remote webhook delivery with a transaction open. A timeout can leave the external effect unknown.
 
 ## HTTP contracts

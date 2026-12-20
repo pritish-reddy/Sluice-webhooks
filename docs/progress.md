@@ -1,10 +1,10 @@
 # Implementation checkpoint
 
-[Documentation](README.md) / [Day 01](roadmap.md#day-01-checklist) · **Batch 02 implemented locally** · Real sign-in pending
+[Documentation](README.md) / [Day 01](roadmap.md#day-01-checklist) · **Day 01 accepted locally** · Deployment unverified
 
 ## Current state
 
-- **Batch 02** · [Clerk verification and provisioning](authentication.md), [five dashboard operations](api.md#dashboard-routes), per-request membership checks and [Next.js](../web/README.md). Real Clerk browser verification remains open. Revision `0001` is unchanged. The [hosting direction](architecture.md#dashboard-and-hosting) is planned.
+- **Batch 02** · [Clerk verification and provisioning](authentication.md), [five dashboard operations](api.md#dashboard-routes), per-request membership checks and [Next.js](../web/README.md). Real Clerk browser verification passed locally. Revision `0001` is unchanged. The [hosting direction](architecture.md#dashboard-and-hosting) is planned.
 - **06F** · Integrated the 06D database foundation (`e4bb395`) and 06E HTTP middleware (`37b5afa`). [Request IDs, CORS, logging and errors](http-infrastructure.md) cover both probes. Readiness checks database connectivity only.
 - **06D** · [Alembic revision `0001`](../migrations/versions/0001_identity_and_workspace_foundation.py) creates users, external identities, workspaces and memberships. [Explicit migrations](contributing.md#database-migrations) reuse the application settings and database connection policy. [ADR 003](decisions/0003-optional-contact-email.md) allows an absent contact email. Provider namespaces must bind to distinct trusted issuers.
 - **06C** · `cef6733` · [Start the local clusters](contributing.md#local-postgresql) and [run Uvicorn](contributing.md#run-the-api). PostgreSQL 18.7 runs natively under WSL. Development and test have separate data directories, credentials and loopback ports 55432 and 55433. Docker Desktop's Linux daemon was unavailable.
@@ -19,10 +19,13 @@ Reproduce the [verification commands](contributing.md#verification) at the revis
 | Check | Result |
 | --- | --- |
 | Lock, sync, Ruff lint and format, strict mypy, pre-commit and Git whitespace | Passed |
+| Day 01 final checks | Reviewed `fdd585f` and corrected dashboard errors in `f752b54`. Python checks passed with 202 tests, including 29 PostgreSQL tests and zero skips. Repeated 12 provisioning and workspace cases. Combined coverage 99%. Both local databases at `0001`, disposable schema comparison clean, zero residual test schemas and clients |
+| Day 01 frontend | Clean npm install, lint, strict typecheck, four offline tests and production build passed. Configured build also passed. Server secret absent from generated static assets |
+| Real development session | Browser operator confirmed dashboard redirect, Clerk sign-in, profile resolution, owner workspace after refresh, access denied after sign-out and the same local UUID on repeat sign-in. API logged profile and list 200, create 201, then profile and list 200. Read-only development inspection found one user, one linked identity, one workspace and one owner, zero duplicate identity pairs or orphans |
 | Batch 02 backend | 202 passed, zero skipped. 173 outside integration and 29 PostgreSQL tests. 99% statement and branch coverage combined. All 12 identity and workspace integration tests passed again |
 | Batch 02 persistence | Migration cycle from empty isolated schema, `0001` at head, no drift. Zero test schemas or other clients after the run. Separately confirmed an empty local development schema, applied only the forward migration and verified committed revision `0001` |
 | Batch 02 web | Node 26.15.1 and npm 12.2.3. Clean install, lint, TypeScript, three offline client tests and Next.js production build passed. ESLint 9 satisfies the Next plugin peer ranges but npm marks that major unsupported. Server secret absent from generated static assets |
-| Batch 02 local checks | Configured public JWKS fetched successfully. Dashboard redirected to sign-in. Health, readiness and creation preflight returned 200. Unauthenticated profile and workspace reads returned 401 with CORS and correlation. No signed-in browser evidence yet |
+| Batch 02 local checks | Configured public JWKS fetched successfully. Dashboard redirected to sign-in. Health, readiness and creation preflight returned 200. Unauthenticated profile and workspace reads returned 401 with CORS and correlation. Signed-in evidence collected during final verification |
 | [06F combined suite](testing.md#local-tests) | 138 passed, zero skipped. 121 outside integration and 17 PostgreSQL tests. Integration passed repeatedly. 99% coverage, all 401 statements covered, one partial branch in `Settings.protect_database_url` |
 | 06F migrations | Isolated schema from empty through `0001`, base and `0001` again. Current revision matched head. No drift detected |
 | [06F live drill](operations.md#local-database-outage) | One Uvicorn process, 14 unique IDs. Docs, OpenAPI, 404, 405 and both preflight paths verified. Health stayed 200. Readiness returned 200, correlated 503 with CORS, then 200 twice. Zero clients after shutdown |
@@ -33,8 +36,17 @@ Reproduce the [verification commands](contributing.md#verification) at the revis
 | [06C live outage drill](operations.md#local-database-outage) | Same API process. Health stayed 200. Readiness returned 200, 503 in 1.612 ms, then 200. A separate query succeeded after restoration |
 | 06C local TLS | PostgreSQL negotiated TLS 1.3 with a temporary trusted CA. Untrusted CA rejected. No RDS test |
 
+## Day 01 acceptance
+
+| Area | Evidence | Result |
+| --- | --- | --- |
+| Requirements, architecture and API | [P01–P03](testing.md#verification-matrix), [ADR 004](decisions/0004-managed-mvp.md), OpenAPI regression tests | Accepted locally |
+| Repository and tooling | Independent locks, reviewed local commits, lint, types, hooks and whitespace checks | Passed |
+| FastAPI and HTTP | Factory isolation, probes, correlation, CORS, errors and cancellation tests | Passed |
+| Schema and sessions | Disposable migration cycle, drift check, pooling and rollback tests | Passed |
+| Authentication and web | [Browser workflow](authentication.md#local-browser-smoke-test), synthetic verifier cases and client tests | Passed locally |
+| Provisioning and tenancy | Independent contending connections, atomic ownership, scoped pages, role denial and revocation on reused connections | Passed |
+
 ## Next task
 
-**Day 01 final verification.** Complete [interactive Clerk sign-in](authentication.md#local-browser-smoke-test) with the existing development instance. Verify local profile resolution, workspace creation and persistence, owner access and sign-out. Record sanitized evidence and review [P01–P03](testing.md#foundation-checks).
-
-Day 01 remains open. Full frontend design, delivery, worker infrastructure and deployment remain pending.
+**Day 02** begins with API keys, applications, webhook endpoint management and destination security. These features, the full interface, hosted CI and [deployment](deployment.md) remain planned.

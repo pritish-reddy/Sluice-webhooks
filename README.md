@@ -2,9 +2,20 @@
 
 **Outbound webhooks for SaaS teams.** Publish a business event once, route it to the right customer and see what happened at each destination.
 
-[Documentation](docs/README.md) · [API preview](docs/api.md) · [Architecture](docs/architecture.md) · [Contributing](docs/contributing.md)
+[Documentation](docs/README.md) · [API reference](docs/api.md) · [Architecture](docs/architecture.md) · [Contributing](docs/contributing.md)
 
-> **Local foundation** · [Next.js](web/README.md) connects Clerk sign-in to the FastAPI [profile and workspace API](docs/api.md#dashboard-routes). PostgreSQL enforces unique identities and memberships. The API checks access on every request. See the [checkpoint](docs/progress.md) for verified results. The delivery scenario below is planned.
+> **Local foundation** · [Next.js](web/README.md) connects Clerk sign-in to the FastAPI [profile and workspace API](docs/api.md#dashboard-routes). PostgreSQL enforces unique identities and memberships. The API checks access on every request. See the [checkpoint](docs/progress.md) for verified results. The [real Clerk development session and isolation checks](docs/progress.md#day-01-acceptance) passed. Delivery is planned.
+
+## Architecture
+
+| Package | Runs locally | Planned hosting |
+| --- | --- | --- |
+| `web/` | Next.js, React, strict TypeScript and Tailwind CSS | Vercel |
+| Root Python project | FastAPI, Uvicorn, async SQLAlchemy and asyncpg | Railway |
+| Schema | Alembic and native WSL PostgreSQL | Supabase PostgreSQL |
+| Identity | Clerk development instance and FastAPI authorization | Separate production Clerk instance |
+
+The browser passes Clerk sessions to FastAPI. Only the backend resolves local identities and checks workspace access. See the [deployment diagram](docs/deployment.md) and [roadmap](docs/roadmap.md). GitHub Actions is planned. API keys, outbound delivery and recovery are unavailable today.
 
 ## A signed offer, three destinations
 
@@ -49,7 +60,9 @@ curl http://localhost:8000/ready
 
 Use the [existing Clerk development application](docs/authentication.md#local-browser-smoke-test) and apply the forward migration to the confirmed local development database. Start FastAPI as above or restart it after changing settings. In `web/` run `npm ci` and `npm run dev`. Visit [localhost:3000](http://localhost:3000), sign in, create a workspace and verify its owner role after refresh. Both environment files stay private.
 
-The planned MVP uses Next.js on Vercel, FastAPI on Railway, Supabase PostgreSQL through SQLAlchemy and Clerk. Deployment remains unverified. AWS is deferred beyond the MVP.
+### Verification
+
+Run `uv run --locked pytest -q` at the root with the disposable PostgreSQL cluster running. In `web/` run `npm run lint`, `npm run typecheck`, `npm test` and `npm run build` after installation. See [test isolation](docs/testing.md) and [frontend prerequisites](web/README.md). Authentication requires the development issuer and allowed origin in root `.env` and the matching Clerk keys in `web/.env.local`. Keep all real configuration untracked.
 
 ## Delivery boundary
 

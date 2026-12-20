@@ -100,6 +100,8 @@ Use `curl http://localhost:8000/health` in another terminal. Expect HTTP 200 and
 
 Use [the web setup](../web/README.md) with npm in `web/` and the existing [Clerk application](authentication.md#local-browser-smoke-test). Keep the backend and frontend environment files separate. Run `npm ci`, `npm run lint`, `npm run typecheck`, `npm test` and `npm run build` in `web/`. Commit `web/package-lock.json` alongside Node dependency changes.
 
+The planned [GitHub Actions checks](deployment.md#release-boundaries) follow the same package boundaries. No hosted CI result has been recorded.
+
 ## Application settings
 
 The server reads the optional UTF-8 `.env` in its working directory at creation. Use the [example](../.env.example) for local overrides. Process variables take precedence over file values. Explicit `Settings(...)` arguments take precedence over both. Restart to apply changes. Use only public metadata for the application name and version.

@@ -34,7 +34,7 @@ See the [pool budget and session policy](database.md#connection-management). The
 
 [Next.js](../web/README.md) serves the public entry point and Clerk account pages. The proxy and server page require a session for `/dashboard`. The browser [client](../web/src/lib/api.ts) obtains a token per request without persisting it. The local API remains the authority for user resolution and tenant access.
 
-**Planned MVP** · Next.js on Vercel, FastAPI on Railway, Supabase PostgreSQL through async SQLAlchemy and Clerk. Local development stays on native WSL PostgreSQL. Before release, verify HTTPS origins, connection limits, database TLS, network latency and session handling across these services. AWS and SQS are deferred beyond the MVP. No hosting has been provisioned or verified.
+**[Planned MVP](deployment.md)** · Next.js on Vercel, FastAPI on Railway, Supabase PostgreSQL through async SQLAlchemy and Clerk. Local development stays on native WSL PostgreSQL. Before release, verify HTTPS origins, connection limits, database TLS, network latency and session handling across these services. AWS and SQS are deferred beyond the MVP. No hosting has been provisioned or verified.
 
 ## Components
 
@@ -105,7 +105,7 @@ Use one engine and session factory per application process. Each task owns its s
 
 ## Worker transition
 
-The worker milestone adds outbox rows to the same transaction that accepts an event. A publisher relays committed work to SQS. A worker claims a delivery and calls the same executor. Queue messages carry references. PostgreSQL holds the authoritative lifecycle.
+After the MVP, the proposed worker milestone adds outbox rows to the same transaction that accepts an event. A publisher relays committed work to SQS. A worker claims a delivery and calls the same executor. Queue messages carry references. PostgreSQL holds the authoritative lifecycle.
 
 Duplicate queue messages, a crashed worker and a delayed completion require guarded claims and stale-attempt handling. Define those fields in a later migration before enabling recovery. The initial 12 tables alone cannot guarantee automatic dispatch after a crash.
 

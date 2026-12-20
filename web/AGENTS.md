@@ -2,7 +2,7 @@
 
 Read the [root instructions](../AGENTS.md) and [checkpoint](../docs/progress.md). Work in `web/` with npm, App Router, strict TypeScript, Tailwind and `@/*` imports. Keep the root Git repository and independent lockfiles. Run `npm ci`, `npm run lint`, `npm run typecheck`, `npm test` and `npm run build` here.
 
-Use the existing Clerk instance. Preserve ignored environment files and disable keyless setup. Keep secret keys server-side. Protect dashboard pages with Clerk and use [the client](src/lib/api.ts) for bearer requests. Never persist or log session tokens. FastAPI validates identity and membership on every protected request. Keep synthetic tests independent of the [real sign-in check](../docs/authentication.md#local-browser-smoke-test).
+Use the existing Clerk instance. Preserve ignored environment files and disable keyless setup. Keep secret keys server-side. Protect dashboard pages with Clerk and use [the client](src/lib/api.ts) for bearer requests. Never persist or log session tokens. FastAPI validates identity and membership on every protected request. Keep PostgreSQL access behind FastAPI. Keep synthetic tests independent of the [real sign-in check](../docs/authentication.md#local-browser-smoke-test).
 
 <!-- BEGIN:nextjs-agent-rules -->
 

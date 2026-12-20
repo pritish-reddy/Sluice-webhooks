@@ -1,6 +1,6 @@
 # Working on Sluice
 
-This is the repository-level guide for coding agents. Start from the checkout and the requested milestone. Read the [implementation checkpoint](docs/progress.md) and use [the docs index](docs/README.md) to find the relevant engineering specifications.
+Use a single Codex workflow across both packages. Start from the checkout and the requested milestone. Read the [implementation checkpoint](docs/progress.md) and use [the docs index](docs/README.md) to find the relevant engineering specifications.
 
 ## Before editing
 
@@ -15,7 +15,7 @@ This is the repository-level guide for coding agents. Start from the checkout an
 - Resolve workspace permissions from verified identity or a verified workspace credential. Select the recipient application inside that workspace. Check ownership on reads, writes, joins and lists.
 - The [schema](docs/database.md) uses internal BIGINT keys and public UUIDs. Never expose internal row IDs. Event idempotency is scoped to workspace and application.
 - Persist event and delivery intent together. Commit before outbound I/O. Keep logical delivery identity across retries. A timeout leaves the remote effect unknown.
-- The first release sends directly to approved destinations. Defer SQS, workers and Redis until their milestones. A roadmap entry is not evidence of an implemented feature.
+- FastAPI owns business authorization. Keep database access server-side and Supabase limited to PostgreSQL. The first release sends directly to approved destinations. Defer SQS, workers and Redis until their milestones. A roadmap entry is not evidence of an implemented feature.
 - Use synthetic data. Exclude tokens, real webhook secrets, private payloads and local configuration from logs, examples, commits and review summaries.
 
 ## Finishing a change

@@ -6,6 +6,8 @@ A small SaaS team needs to send webhooks without making support engineers recons
 
 [Customer journey](#customer-journey) · [Acceptance criteria](#acceptance-criteria) · [Release limits](#release-limits)
 
+[Day 01 acceptance](progress.md#day-01-acceptance) covers P01–P03. The rest of this journey describes planned work.
+
 ## Customer journey
 
 SignFlow manages agreements for HireStack and LegalFlow. Both subscribe to `document.completed`. When a HireStack agreement closes, only HireStack’s matching endpoints may receive it.

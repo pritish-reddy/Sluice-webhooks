@@ -12,7 +12,7 @@
 
 ## Frontend checks
 
-Run [the npm checks](../web/README.md#verification) in `web/`. Client tests substitute the token getter and intercept fetch. Record the [real browser workflow](authentication.md#local-browser-smoke-test) separately with status codes only. No secrets, response dumps or network captures belong in test evidence.
+Run [the npm checks](../web/README.md#verification) in `web/`. Client tests substitute the token getter and intercept fetch. Check the [Day 01 results](progress.md#local-evidence). Record the [real browser workflow](authentication.md#local-browser-smoke-test) separately with status codes only. No secrets, response dumps or network captures belong in test evidence.
 
 ## PostgreSQL integration
 
