@@ -7,11 +7,11 @@ The Day 01 foundation includes the Python backend and a minimal Next.js applicat
 | Day | Scope | Evidence required to close |
 | --- | --- | --- |
 | 01 | Backend foundation | Fresh migration, working probes, verified Clerk session and workspace isolation tests |
-| 02 | API keys, applications, webhook endpoints and destination security | Verify key lifecycle, tenant-scoped application access and destination approval before direct delivery |
-| 03 | Direct delivery and first deployment | [Vercel, Railway, Supabase PostgreSQL and Clerk](architecture.md#dashboard-and-hosting), CI checks, approved demo destination and deployed smoke tests |
+| 02 | Resource management and direct delivery | Batch 04 backend verified locally, including keys, recipients, destination safeguards, signed publication, history, owner replay and metrics. Dashboard integration follows. |
+| 03 | First deployment | [Managed hosting](deployment.md), CI checks, approved demo destination and deployed smoke tests |
 | 04 | Portfolio integration | Separate portfolio links to verified product evidence |
 | 05 | Outbox and SQS workers | Kill the relay or worker, recover the committed obligation and reconcile duplicate messages |
-| 06 | Idempotency, retry and replay | Concurrent publication test and receiver-commit-before-timeout drill |
+| 06 | Idempotency, automatic retries and durable recovery | Concurrent publication test and receiver-commit-before-timeout drill |
 | 07 | Quotas and security | Tenant fairness, destination controls and credential revocation verified |
 | 08 | Scaling and observability | Correlate a delivery across replicas and account for database connection limits |
 | 09 | Performance and restoration | Reproducible workload comparison and isolated restore |

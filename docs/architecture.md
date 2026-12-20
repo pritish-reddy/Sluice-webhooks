@@ -12,8 +12,8 @@ The [local launch command](contributing.md#run-the-api) starts one FastAPI appli
 | --- | --- |
 | [main.py](../src/sluice/main.py) | `build_app()` opts into the optional working-directory `.env` and passes validated settings to the factory. |
 | [core/config.py](../src/sluice/core/config.py) | `Settings` validates the [application settings](contributing.md#application-settings) and freezes each instance. |
-| [app.py](../src/sluice/app.py) | `create_app(settings)` configures metadata, debug mode, documentation and the lifespan, then includes probes and versioned identity and workspace routers. Without an argument it reads process settings and defaults. |
-| [core/lifespan.py](../src/sluice/core/lifespan.py) | Publishes settings, the configured Clerk verifier and one database owner on `app.state` at startup. `Depends(get_settings)` resolves the settings and `Depends(get_database)` resolves the database owner. A `finally` block removes the bindings and awaits engine disposal on normal or exceptional exit. |
+| [app.py](../src/sluice/app.py) | `create_app(settings)` configures metadata, debug mode, documentation and the lifespan, then includes probes and versioned identity, workspace and webhook routers. Without an argument it reads process settings and defaults. |
+| [core/lifespan.py](../src/sluice/core/lifespan.py) | Publishes settings, an outbound policy with shared concurrency slots, the configured Clerk verifier and one database owner on `app.state` at startup. `Depends(get_settings)` resolves the settings and `Depends(get_database)` resolves the database owner. A `finally` block removes the bindings and awaits engine disposal on normal or exceptional exit. |
 | [health/router.py](../src/sluice/health/router.py) | Serves [process liveness](api.md#process-liveness) independently of the [database probe](api.md#database-readiness). Probes stay outside the version prefix. |
 | [identity](../src/sluice/identity/) | Verifies Clerk sessions, provisions or resolves local users and serves the nullable public profile. |
 | [workspaces](../src/sluice/workspaces/) | Owns workspace and owner creation, membership checks and scoped cursor pagination. |
@@ -38,7 +38,7 @@ See the [pool budget and session policy](database.md#connection-management). The
 
 ## Components
 
-**Planned delivery design.** An API request will create a durable obligation to contact each selected destination. The first version will execute those obligations inside the request. Moving execution to a worker later changes when a caller gets a response, while the event and delivery IDs retain their meaning.
+**Implemented direct design.** [Publication](../src/sluice/webhooks/delivery.py) creates one durable obligation per selected destination and attempts delivery within the request. Independent worker coroutines share a bounded iterator and use separate sessions. The request releases each connection before network I/O. Moving execution to a worker later changes when a caller gets a response, while the event and delivery IDs retain their meaning.
 
 ```mermaid
 flowchart TD

@@ -4,7 +4,7 @@
 
 [Documentation](docs/README.md) · [API reference](docs/api.md) · [Architecture](docs/architecture.md) · [Contributing](docs/contributing.md)
 
-> **Local foundation** · [Next.js](web/README.md) connects Clerk sign-in to the FastAPI [profile and workspace API](docs/api.md#dashboard-routes). PostgreSQL enforces unique identities and memberships. The API checks access on every request. See the [checkpoint](docs/progress.md) for verified results. The [real Clerk development session and isolation checks](docs/progress.md#day-01-acceptance) passed. Delivery is planned.
+> **Local foundation** · [Next.js](web/README.md) connects Clerk sign-in to the FastAPI [profile and workspace API](docs/api.md#dashboard-routes). PostgreSQL enforces unique identities and memberships. The API checks access on every request. See the [checkpoint](docs/progress.md) for verified results. The [real Clerk development session and isolation checks](docs/progress.md#day-01-acceptance) passed. The [direct webhook backend](docs/api.md#direct-webhook-api) is implemented and tested locally. The frontend currently manages workspaces.
 
 ## Architecture
 
@@ -15,7 +15,7 @@
 | Schema | Alembic and native WSL PostgreSQL | Supabase PostgreSQL |
 | Identity | Clerk development instance and FastAPI authorization | Separate production Clerk instance |
 
-The browser passes Clerk sessions to FastAPI. Only the backend resolves local identities and checks workspace access. See the [deployment diagram](docs/deployment.md) and [roadmap](docs/roadmap.md). GitHub Actions is planned. API keys, outbound delivery and recovery are unavailable today.
+The browser passes Clerk sessions to FastAPI. Only the backend resolves local identities and checks workspace access. See the [deployment diagram](docs/deployment.md) and [roadmap](docs/roadmap.md). GitHub Actions is planned. The API supports publisher credentials, recipients, approved destinations, signed direct sends, history, manual replay and overview metrics. Automatic recovery remains future work.
 
 ## A signed offer, three destinations
 
@@ -66,6 +66,6 @@ Run `uv run --locked pytest -q` at the root with the disposable PostgreSQL clust
 
 ## Delivery boundary
 
-The first implementation will persist the event and its selected destinations in PostgreSQL, then send signed requests directly. A later stage adds durable scheduling and bounded retries. An HTTP acknowledgement tells us what the receiver returned. Only the receiver can confirm that its business operation completed.
+Apply [revision `0002`](docs/contributing.md#prepare-development) and configure [webhook protection](docs/contributing.md#webhook-configuration) before using the [publication walkthrough](docs/workflow.md#publish-from-a-terminal). The backend commits events and logical deliveries before sending. The [local receiver test](docs/webhooks.md#local-receiver) exercises the full transport without external credentials. Owner replay is synchronous. Crashes can strand work. Durable scheduling and bounded retries remain future work. An HTTP acknowledgement tells us what the receiver returned. Only the receiver can confirm that its business operation completed.
 
 The design excludes billing, strict ordering and exactly-once effects across external systems. See the [product requirements](docs/prd.md) for the scope of each milestone.

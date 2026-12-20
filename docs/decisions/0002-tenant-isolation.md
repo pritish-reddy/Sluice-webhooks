@@ -1,6 +1,6 @@
 # ADR 002 · Scope delivery to a recipient
 
-[Decisions](README.md) · Proposed
+[Decisions](README.md) · Accepted in the direct backend
 
 ## Context
 

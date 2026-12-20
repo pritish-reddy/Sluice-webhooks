@@ -1,6 +1,6 @@
 # ADR 001 · Start with direct delivery
 
-[Decisions](README.md) · Proposed
+[Decisions](README.md) · Accepted in the direct backend
 
 ## Context
 

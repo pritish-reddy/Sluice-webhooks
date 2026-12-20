@@ -29,21 +29,20 @@ Use only reviewed public error fields. Log a route template and exception type w
 | Manage applications and approved endpoints | Yes | Yes | No |
 | Publish business events | Through backend credential | Through backend credential | Own workspace |
 | Inspect delivery history | Yes | Yes | No by default |
-| Request replay when available | Yes | No | No |
+| Rotate endpoint keys, change URL or replay | Yes | No | No |
 
-A signed-in user may create a workspace and becomes its owner. Current membership controls workspace actions. Creation and both read permissions are implemented. Credential, delivery and replay permissions remain planned. Expanding machine access requires an explicit permission contract.
+A signed-in user may create a workspace and becomes its owner. Current membership controls workspace actions. Members may register approved destinations and receive the initial secret. Subsequent secret rotation and URL changes require an owner. Expanding machine access requires an explicit permission contract.
 
 ## Authentication
 
 - Follow the [Clerk verification and rotation policy](authentication.md). Require an authorized dashboard origin and a verified session. JWT validation is local, so a signed token may outlive sign-out until expiry plus skew.
 - Scope access by verified local identity. Email and Clerk organization claims never authorize access. Mask `SLUICE_CURSOR_SIGNING_KEY` and keep it on the API server.
-- The following machine controls remain planned.
 - Issue high-entropy machine credentials. Return the secret once. Store a verification digest, reject revoked or expired credentials and never authorize from the display prefix.
 - Keep endpoint signing keys encrypted under separately managed key material. Limit access to the transport component. Redact credentials, raw headers, payloads and receiver responses.
 
 ## Authorization
 
-[Membership lookup](../src/sluice/workspaces/authorization.py) joins the requested public workspace UUID to the caller's local user ID on every detail and member request. Missing and foreign workspaces return the same 404. A known member denied by a required role gets 403. Owner-only support is tested at the service boundary. There is no owner-only HTTP operation yet.
+[Membership lookup](../src/sluice/workspaces/authorization.py) joins the requested public workspace UUID to the caller's local user ID on every detail and member request. Missing and foreign workspaces return the same 404. A known member denied by a required role gets 403. Key management and replay enforce owner checks in the service transaction.
 
 The workspace list filters by caller before pagination. Nested reads repeat the caller membership join and filter by the verified workspace. No global counts, tenant headers, connection state or cursor can grant access. The next request after a revocation commits loses access even with the same token. An in-flight statement can finish on its earlier snapshot. PostgreSQL constrains relationships and role values. These read controls depend on application SQL. No row-level security policy is installed.
 
@@ -55,6 +54,14 @@ The initial public demo permits only operator-controlled HTTPS destinations and 
 - Reject embedded credentials, private or reserved destinations, unapproved ports and changes that bypass the allowlist. Keep test-only network access isolated.
 - Bound input size, endpoint count, concurrent sends, response reads, connection waits and elapsed time. Separate receiver credentials and cookies.
 - Disable an unsafe target immediately. Preserve destination history for review without exposing secret URL components.
+
+### Connection enforcement
+
+The [transport](../src/sluice/webhooks/transport.py) accepts exact operator-configured URLs only. Use a canonical HTTPS hostname with optional simple path and implicit port 443. Exclude query strings, fragments, user information, path secrets and encoded components. Operators must control the entire approved destination. Only synthetic traffic is authorized for demonstrations. Content validation cannot establish that an object is synthetic.
+
+Registration and URL edits validate DNS outside SQL transactions. Each transmission resolves again and rejects the whole answer set if any address fails the public-address policy. HTTPX connects to one validated numeric address, retaining the original Host and TLS server name for certificate verification. Each transmission owns a fresh transport without ambient proxies, redirects or shared cookies. A per-process semaphore limits parallel sends and DNS preflight. The response reader counts raw bytes and never stores receiver content. Network egress restrictions and public TLS need separate deployment verification.
+
+The only HTTP exception requires `environment=test`, an exact allowlisted `127.0.0.1` destination and a port of at least 1024. Never expose a test-mode API publicly. Keep the allowlist empty until [configuration](contributing.md#webhook-configuration) and deployment controls are verified.
 
 ## Before public access
 

@@ -41,7 +41,7 @@ Set `SLUICE_ENVIRONMENT=production` and disable debug. Require HTTPS for both se
 
 Supabase supplies PostgreSQL only. The browser has no database credentials or Supabase SDK. FastAPI verifies each session and authorizes every workspace query.
 
-- Before applying revision `0001`, disable the unused Data API and inspect exposed schemas and grants. Ensure anonymous and authenticated API roles cannot read or mutate Sluice tables. Verify denial independently. The schema uses application authorization and has no RLS policies. Review [Supabase Data API security](https://supabase.com/docs/guides/api/securing-your-api) before any change to exposure.
+- Before applying migrations, disable the unused Data API and inspect exposed schemas and grants. Ensure anonymous and authenticated API roles cannot read or mutate Sluice tables. Verify denial independently. The schema uses application authorization and has no RLS policies. Review [Supabase Data API security](https://supabase.com/docs/guides/api/securing-your-api) before any change to exposure.
 - Prefer a [direct connection](https://supabase.com/docs/guides/database/connecting-to-postgres) for migrations and the persistent API. Check network reachability first. If IPv4 requires session pooling, verify TLS, prepared statements and migration behavior on that path. Transaction pooling has not been qualified.
 - Use the provider DNS name, a `postgresql+asyncpg` URL without query options, `DATABASE_SSL_MODE=verify-full` and a trusted CA via `DATABASE_SSL_CA_FILE` when necessary. Verify hostname and trust failures before promotion.
 - Budget peak simultaneous processes, including rolling deployments, times `DATABASE_POOL_SIZE + DATABASE_MAX_OVERFLOW`. Reserve migration and operations capacity. Check both client and server limits against the selected [connection plan](https://supabase.com/docs/guides/database/connecting-to-postgres/pooling-and-limits).
@@ -53,6 +53,6 @@ Supabase supplies PostgreSQL only. The browser has no database credentials or Su
 - [ ] Record commit, lockfiles, CI results and migration head. Verify production secrets are absent from browser assets and logs.
 - [ ] Confirm TLS, database isolation, pool limits, Data API denial and reversible application rollout in staging.
 - [ ] Verify `/health`, `/ready`, hidden docs, allowed and denied origins, request IDs, real sign-in, workspace creation, persistence, cross-tenant denial and sign-out. Repeat on the release domains.
-- [ ] Before enabling delivery, verify destination controls and one controlled synthetic receiver. This capability is still planned.
+- [ ] Before enabling delivery, verify destination controls and one controlled synthetic receiver. Keep `SLUICE_WEBHOOK_DESTINATIONS` empty until destinations and network egress controls are approved. Supply the same private `SLUICE_WEBHOOK_ENCRYPTION_KEY` on every API instance. Test decryption after restoring a backup. See [limits and key management](contributing.md#webhook-configuration).
 
 If a gate fails, halt promotion. Restore the prior compatible web and API revisions together. Prefer a forward schema repair when writes have occurred. Never run the disposable downgrade drill against shared data. Follow the [isolated recovery procedure](operations.md#deploy-and-roll-back) and repeat smoke checks before restoring traffic.

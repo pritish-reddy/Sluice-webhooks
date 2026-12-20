@@ -2,7 +2,7 @@
 
 [Repository](../README.md) / **Documentation**
 
-This is a design reference for the first release. The [implementation checkpoint](progress.md) records what runs locally and the next task. The [liveness](api.md#process-liveness) and [database readiness](api.md#database-readiness) probes run locally. [Dashboard routes](api.md#dashboard-routes) use [Clerk authentication](authentication.md). Delivery API examples describe proposed behavior. The verification pages describe how to collect evidence once the corresponding features exist.
+This is a design reference for the first release. The [implementation checkpoint](progress.md) records what runs locally and the next task. The [liveness](api.md#process-liveness) and [database readiness](api.md#database-readiness) probes run locally. [Dashboard routes](api.md#dashboard-routes) use [Clerk authentication](authentication.md). [Direct delivery](api.md#direct-webhook-api) and [receiver verification](webhooks.md) run locally. The verification pages describe how to collect evidence once the corresponding features exist.
 
 ## Choose a starting point
 

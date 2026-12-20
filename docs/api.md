@@ -2,7 +2,7 @@
 
 [Documentation](README.md) / **Integration** · Draft v1
 
-The local [OpenAPI schema](http://localhost:8000/openapi.json) describes both public probes and the five dashboard operations, including the `ClerkSession` bearer scheme, request models, typed responses and problem details. Production hides the schema. The [HTTP layer](http-infrastructure.md) generates a fresh `X-Request-ID` for each request. Delivery and publisher credentials remain planned. No hosted base URL is available.
+The local [OpenAPI schema](http://localhost:8000/openapi.json) describes the request and response models, separate bearer schemes and public probes. The [HTTP layer](http-infrastructure.md) generates a fresh `X-Request-ID`. Production hides the schema. Examples use synthetic data. No hosted URL is verified.
 
 [Credentials](#credentials) · [Routes](#routes) · [Publish](#publish-an-event) · [Idempotency](#idempotency) · [Pagination](#pagination) · [Errors](#errors)
 
@@ -10,7 +10,7 @@ The local [OpenAPI schema](http://localhost:8000/openapi.json) describes both pu
 
 | Caller | Credential | Workspace |
 | --- | --- | --- |
-| Dashboard | Clerk session as a bearer token | Current membership checked against the path UUID. Workspace headers cannot grant access. |
+| Dashboard | Clerk session as a bearer token | Workspace paths select their own scope. Other management operations require `X-Workspace-Id` and current membership. |
 | Publisher | Workspace API key as a bearer token | Derived from the credential. Reject an attempted override. |
 | Webhook receiver | Endpoint signing secret | Used only to verify [incoming signed deliveries](webhooks.md) |
 
@@ -91,7 +91,9 @@ Creation accepts only `{"name":"SignFlow","slug":"signflow"}`. Trim both fields.
 }
 ```
 
-### Planned delivery milestones
+### Direct webhook API
+
+Use a Clerk session for all operations below except `POST /events`. Send `X-Workspace-Id: <workspace UUID>` on application, endpoint, event history, delivery and overview requests. A foreign resource returns 404. A member attempting an owner operation receives 403. All IDs are UUIDs. Lists use [pagination](#pagination). Creation returns 201, reads and updates 200 and revocation 204.
 
 | Method | Path | Purpose |
 | --- | --- | --- |
@@ -108,7 +110,36 @@ Creation accepts only `{"name":"SignFlow","slug":"signflow"}`. Trim both fields.
 | GET | `/v1/deliveries` | Filter delivery history by status |
 | GET | `/v1/deliveries/{id}` | Inspect one logical delivery |
 | GET | `/v1/deliveries/{id}/attempts` | Inspect ordered attempts |
-| POST | `/v1/deliveries/{id}/replay` | Owner requests recovery of eligible work, 202 when scheduled |
+| POST | `/v1/deliveries/{id}/replay` | Owner starts one eligible direct attempt, 200 with result |
+| POST | `/v1/endpoints/{id}/rotate-secret` | Owner replaces signing key immediately |
+| GET | `/v1/overview` | Workspace totals, durations, recent records and chart data |
+
+#### Management
+
+- Keys accept `{"name":"Publisher","expires_at":"2030-01-01T00:00:00Z"}`. Expiration is optional and must be in the future with an offset. Save `key` once. Reads expose the identification prefix, creation, last use, expiration and revocation times. DELETE revokes immediately for subsequent publications. Only owners manage keys.
+- Applications accept `{"name":"HireStack","external_id":"cus_1001","metadata":{}}`. Only the name is required. PATCH those fields or `is_active`. Duplicate workspace external IDs return 409. Clear an external ID with null.
+- Endpoints accept `{"url":"https://receiver.example/hook","subscriptions":["document.completed"],"description":"HR","is_enabled":true}`. URL and subscriptions are required. Up to 50 distinct, case-sensitive names of at most 255 characters use letters, digits, underscores and hyphens in dot-separated segments. PATCH replaces only supplied fields, including the entire supplied subscription list. Empty subscriptions match nothing. Null clears a description. Set `is_enabled` false to archive without deleting history. Disabled endpoints still count toward the cap.
+- Only issuance, URL replacement and rotation return `signing_secret`. URL edits and rotation require an owner. Use the current key for all future transmissions. Endpoint tests accept no payload and create a synthetic `sluice.test` event for that single enabled destination, independent of subscriptions. Inspect results through the returned event Location.
+- Replay accepts an optional `{"reason":"Receiver restored"}`. Keep reasons free of sensitive data. The response has `id`, `status` and `attempt_number`. Only `failed` and `unknown` are eligible. Ineligible or competing claims return 409. Unapproved targets can return 422. See [replay rules](reliability.md#replay-rules).
+
+#### History and overview
+
+Events and delivery lists accept `application_id`, `endpoint_id`, `type`, `status`, `since` (inclusive) and `until` (exclusive). Use offset timestamps. Event filtering by endpoint or status requires a matching delivery. Status means the logical delivery's current state. Sort by descending creation time and UUID. Attempts sort by increasing attempt number. Use cursors with the same caller, workspace, parent and filters.
+
+Event summaries include the application, type, creation timestamp and synthetic flag. Detail adds `data` and `metadata`. Delivery records include application, event and endpoint IDs, type, status, attempt count and timestamps. Attempts expose number, start, signing and finish timestamps, duration in milliseconds, optional HTTP status, classified error and manual reason. No receiver response body is returned. See [response contracts](../src/sluice/webhooks/responses.py).
+
+`GET /v1/overview?days=7` covers the current UTC day and preceding days back to `since` at midnight (1–90 days). Synthetic tests count. PostgreSQL computes totals using event and delivery creation time.
+
+| Field | Definition |
+| --- | --- |
+| `total_events`, `total_deliveries` | Accepted events including zero matches, and logical deliveries |
+| `successful`, `failed`, `incomplete` | Current delivered, failed and remaining pending, delivering or unknown counts |
+| `success_rate` | Successful divided by all deliveries, fraction or null for no deliveries |
+| `average_duration_ms`, `max_duration_ms` | Completed attempt durations for those deliveries, including replay. Null if absent |
+| `recent_events`, `recent_failures` | Up to five newest events and five currently failed deliveries by creation |
+| `series` | Ascending nonempty UTC delivery dates with `date`, `deliveries`, `successful` and `failed` |
+
+Replays can change historical buckets. Totals and recent lists can observe different commits during concurrent publication.
 
 ## Publish an event
 
@@ -128,7 +159,7 @@ Content-Type: application/json
 }
 ```
 
-`application_id` selects one active recipient. `type` is an exact subscription name. `data` is the business object saved as `payload`. Optional `metadata` defaults to an empty object and stays on the publisher side.
+`POST /v1/events` accepts a publisher bearer only. Omit workspace headers and query parameters. Overrides, unknown fields and `Idempotency-Key` return 422. Inactive applications return 409. `application_id` selects one active recipient. `type` is an exact subscription name. `data` is the business object saved as `payload`. Optional `metadata` defaults to an empty object and stays on the publisher side.
 
 ```http
 HTTP/1.1 201 Created

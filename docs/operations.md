@@ -31,6 +31,10 @@ These timings are individual observations. The [503 body](api.md#database-readin
 
 Always restore the original test cluster state, including on failure. Stop Uvicorn with Ctrl+C. Confirm shutdown, check for leftover sessions and run the [migration checks](contributing.md#database-migrations). The drill left zero test clients and revision `0001` intact. Deployment and backup restoration remain pending.
 
+## Direct delivery incidents
+
+Inspect the scoped [delivery and attempt records](api.md#history-and-overview). Check the receiver using the logical delivery UUID before any replay, especially after timeouts. An unknown outcome may already have produced a remote effect. Only owners may replay failed or unknown deliveries. Processing or pending work after a crash needs operator investigation. There is no automatic reclaim. Disable an unsafe endpoint, remove approval and restart all processes. Reconcile requests already in flight. Never log signing material, bodies or authorization headers.
+
 ## Diagnose an incident
 
 | Signal | First check | Safe action | Verify recovery |
@@ -56,6 +60,7 @@ Always restore the original test cluster state, including on failure. Stop Uvico
 | --- | --- | --- |
 | Local foundation | Revision, migration head and test output | [Day 01 verified locally](progress.md#local-evidence) |
 | Authentication and isolation | Real Clerk smoke test and negative authorization cases | [Passed locally](progress.md#day-01-acceptance) |
+| Direct backend | P04–P08 and P11, isolated receiver | [Verified locally](testing.md#direct-delivery-checks) |
 | Hosted demo | Approved destinations, limits and deployment smoke results | Pending |
 | Reliability | Timeout drill and recovery reconciliation | Pending |
 | Performance | [Comparable runs](benchmarks.md) and resource usage | Pending |

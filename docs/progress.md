@@ -1,8 +1,10 @@
 # Implementation checkpoint
 
-[Documentation](README.md) / [Day 01](roadmap.md#day-01-checklist) · **Day 01 accepted locally** · Deployment unverified
+[Documentation](README.md) / [Day 01](roadmap.md#day-01-checklist) · **Day 02 direct backend verified locally** · Deployment unverified
 
 ## Current state
+
+- **Batch 04** · [Direct API](api.md#direct-webhook-api), [schema `0002`](database.md#direct-webhook-tables), signed HTTPX transport, [manual replay](reliability.md#replay-rules) and [dashboard aggregates](api.md#history-and-overview). Development remained at `0001` during verification. Apply the [forward migration](contributing.md#prepare-development) before using the new API. Outbound access defaults to disabled.
 
 - **Batch 02** · [Clerk verification and provisioning](authentication.md), [five dashboard operations](api.md#dashboard-routes), per-request membership checks and [Next.js](../web/README.md). Real Clerk browser verification passed locally. Revision `0001` is unchanged. The [hosting direction](architecture.md#dashboard-and-hosting) is planned.
 - **06F** · Integrated the 06D database foundation (`e4bb395`) and 06E HTTP middleware (`37b5afa`). [Request IDs, CORS, logging and errors](http-infrastructure.md) cover both probes. Readiness checks database connectivity only.
@@ -19,6 +21,10 @@ Reproduce the [verification commands](contributing.md#verification) at the revis
 | Check | Result |
 | --- | --- |
 | Lock, sync, Ruff lint and format, strict mypy, pre-commit and Git whitespace | Passed |
+| Batch 04 backend | 227 passed, zero skipped. 191 outside integration and 36 PostgreSQL tests. Combined coverage 97%. Repeated 19 identity, workspace, direct and receiver tests successfully |
+| Batch 04 persistence | Isolated upgrade, reversal and reapplication passed. Disposable database at `0002` head with no drift, residual test schemas or clients |
+| Batch 04 acceptance | P04–P08 and P11 verified. Real loopback HTTP, signed SQLite inbox, one-slot commit visibility, forced rollback, bounded concurrency, cancellation and replay exclusion. HTTPS pinning tested with controlled DNS and transport. Live public TLS unverified |
+| Batch 04 frontend regression | Clean installation from tracked sources, lint, strict typing, four client tests and production build passed without private settings |
 | Day 01 final checks | Reviewed `fdd585f` and corrected dashboard errors in `f752b54`. Python checks passed with 202 tests, including 29 PostgreSQL tests and zero skips. Repeated 12 provisioning and workspace cases. Combined coverage 99%. Both local databases at `0001`, disposable schema comparison clean, zero residual test schemas and clients |
 | Day 01 frontend | Clean npm install, lint, strict typecheck, four offline tests and production build passed. Configured build also passed. Server secret absent from generated static assets |
 | Real development session | Browser operator confirmed dashboard redirect, Clerk sign-in, profile resolution, owner workspace after refresh, access denied after sign-out and the same local UUID on repeat sign-in. API logged profile and list 200, create 201, then profile and list 200. Read-only development inspection found one user, one linked identity, one workspace and one owner, zero duplicate identity pairs or orphans |
@@ -49,4 +55,4 @@ Reproduce the [verification commands](contributing.md#verification) at the revis
 
 ## Next task
 
-**Day 02** begins with API keys, applications, webhook endpoint management and destination security. These features, the full interface, hosted CI and [deployment](deployment.md) remain planned.
+**Day 02 dashboard integration.** Connect the existing Next.js application to resource management, history, overview and replay. Public deployment, automatic retries and durable recovery remain unverified or deferred.

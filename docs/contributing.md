@@ -58,7 +58,7 @@ uv run --locked --env-file .env.test alembic check
 uv run --locked pytest -q tests/integration/test_foundation.py
 ```
 
-Expect no initial revision on a fresh database, then `0001 (head)` and no new upgrade operations. `check` compares registered metadata with the database at head. Review checks, defaults, identity columns and constraint names separately. The [integration tests](testing.md#postgresql-integration) repeat the migration cycle in a fresh schema inside a rolled-back transaction.
+Expect no initial revision on a fresh database, then `0002 (head)` and no new upgrade operations. `check` compares registered metadata with the database at head. Review checks, defaults, identity columns and constraint names separately. The [integration tests](testing.md#postgresql-integration) repeat the migration cycle in a fresh schema inside a rolled-back transaction.
 
 **Manual reversal deletes all four application tables.** Use only on the confirmed disposable test cluster immediately after a fresh upgrade, with all four tables empty and no other clients. Otherwise use the isolated tests above. Never reverse development or shared data for this check.
 
@@ -118,6 +118,31 @@ The server reads the optional UTF-8 `.env` in its working directory at creation.
 | `SLUICE_CORS_ALLOWED_ORIGINS` | [Environment defaults](http-infrastructure.md#cors) | JSON array or comma-separated origins. Use `[]` to disable. Production accepts explicit HTTPS only |
 
 The server ignores unrelated dotenv entries and rejects unknown `SLUICE_` names in that file. The direct application factory skips dotenv loading. Tests supply controlled settings. See [Clerk settings and browser smoke test](authentication.md) for the required production configuration. Local probes work without Clerk.
+
+## Webhook configuration
+
+The [example](../.env.example) keeps outbound access disabled. Preserve existing private files. After confirming the development target, follow [Prepare development](#prepare-development) to apply revision `0002`. No startup migration occurs.
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `SLUICE_WEBHOOK_ENCRYPTION_KEY` | Absent | Fernet key kept outside PostgreSQL. Required for endpoint issuance, decryption and rotation |
+| `SLUICE_WEBHOOK_DESTINATIONS` | `[]` | JSON array of up to 100 approved exact URLs |
+| `SLUICE_WEBHOOK_MAX_ENDPOINTS` | 10 | Per application including disabled endpoints and per-event fan-out, range 1–50 |
+| `SLUICE_WEBHOOK_CONCURRENCY` | 4 | Per process, range 1–32 |
+| `SLUICE_WEBHOOK_TIMEOUT` | 5 | Seconds per destination including DNS and response, positive through 15 |
+| `SLUICE_WEBHOOK_BODY_LIMIT` | 65536 | Request and serialized transmission bytes, range 1024–524288 |
+| `SLUICE_WEBHOOK_RESPONSE_LIMIT` | 8192 | Raw response read cap in bytes, range 1–65536 |
+
+For local development generate a key once in a private file outside the repository. This command refuses to overwrite an existing file and avoids terminal disclosure. Disable shell tracing. Keep a secure backup of the encryption key for as long as the database is in use. Replacing this key requires re-encrypting existing secrets. Endpoint rotation changes only one endpoint's signing material.
+
+```bash
+mkdir -p "$HOME/.config/sluice"
+uv run --locked python -c 'import os, pathlib, cryptography.fernet as f; p=pathlib.Path.home()/".config/sluice/webhook.key"; fd=os.open(p,os.O_CREAT|os.O_EXCL|os.O_WRONLY,0o600); os.write(fd,f.Fernet.generate_key()); os.close(fd)'
+export SLUICE_WEBHOOK_ENCRYPTION_KEY="$(cat "$HOME/.config/sluice/webhook.key")"
+export SLUICE_WEBHOOK_DESTINATIONS='["https://receiver.example/hook"]'
+```
+
+Replace the reserved sample URL with a reviewed operator-controlled HTTPS destination, then start the API in the same shell. Never store secrets in destination URLs. For an isolated demonstration without an external host use the [receiver test](webhooks.md#local-receiver).
 
 ## Database settings
 
