@@ -1,32 +1,32 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import localFont from "next/font/local";
 import { ClerkProvider } from "@clerk/nextjs";
 import { clerkConfigured } from "@/lib/clerk-config";
 import "./globals.css";
-
+const inter = localFont({
+  src: "./fonts/inter.woff2",
+  weight: "100 900",
+  display: "swap",
+  variable: "--font-inter",
+});
 export const metadata: Metadata = {
-  title: "Sluice · Workspaces",
-  description: "Manage your team's outbound webhook workspaces.",
+  metadataBase: new URL(process.env.SITE_URL || "http://localhost:3000"),
+  title: {
+    default: "Sluice · Signed webhooks. Every attempt in view.",
+    template: "%s · Sluice",
+  },
+  description:
+    "Send signed webhooks to approved destinations, inspect every delivery attempt and replay eligible failures.",
+  openGraph: { type: "website", siteName: "Sluice" },
+  twitter: { card: "summary_large_image" },
 };
-
-export default function RootLayout({ children }: { children: React.ReactNode }) {
-  const content = (
-    <div className="mx-auto max-w-4xl px-6 pb-16">
-      <header className="flex h-20 items-center border-b border-slate-200">
-        <Link href="/" className="flex items-center gap-2 text-xl font-bold tracking-tight">
-          <svg aria-hidden="true" width="30" height="30" viewBox="0 0 30 30">
-            <rect width="30" height="30" fill="#115e59" rx="8" />
-            <path d="M7 10h16M7 15h10M7 20h16" stroke="white" strokeWidth="3" />
-          </svg>
-          Sluice
-        </Link>
-      </header>
-      <main>{children}</main>
-    </div>
-  );
-
+export default function RootLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   return (
-    <html lang="en">
+    <html lang="en" className={inter.variable}>
       <body>
         {clerkConfigured() ? (
           <ClerkProvider
@@ -35,10 +35,23 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             afterSignOutUrl="/"
             signInFallbackRedirectUrl="/dashboard"
             signUpFallbackRedirectUrl="/dashboard"
+            appearance={{
+              variables: {
+                colorPrimary: "#5048FA",
+                fontFamily: "var(--font-inter),sans-serif",
+                borderRadius: "0.65rem",
+              },
+              elements: {
+                cardBox: "shadow-lg border border-slate-200",
+                formButtonPrimary: "font-semibold",
+              },
+            }}
           >
-            {content}
+            {children}
           </ClerkProvider>
-        ) : content}
+        ) : (
+          children
+        )}
       </body>
     </html>
   );
