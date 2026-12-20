@@ -6,7 +6,7 @@ A small SaaS team needs to send webhooks without making support engineers recons
 
 [Customer journey](#customer-journey) · [Acceptance criteria](#acceptance-criteria) · [Release limits](#release-limits)
 
-[Day 01 acceptance](progress.md#day-01-acceptance) covers P01–P03. [Direct backend verification](testing.md#direct-delivery-checks) covers P04–P08 and P11. Dashboard delivery views and durable recovery are planned.
+[Day 01 acceptance](progress.md#day-01-acceptance) covers P01–P03. [Direct backend verification](testing.md#direct-delivery-checks) covers P04–P08 and P11. [Dashboard delivery views](frontend.md) run locally. Durable recovery remains planned.
 
 ## Customer journey
 

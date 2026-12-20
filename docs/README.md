@@ -15,6 +15,7 @@ This is a design reference for the first release. The [implementation checkpoint
 | Trace a request | [HTTP infrastructure](http-infrastructure.md) | [Probe and error contracts](api.md) · [Local outage drill](operations.md#local-database-outage) |
 | Review tenant safety | [Security](security.md) | [Ownership constraints](database.md#ownership-constraints) |
 | Sign in locally | [Dashboard setup](../web/README.md) | [Clerk configuration and browser checklist](authentication.md) |
+| Explore the web app | [Frontend architecture](frontend.md) | [Web checks](../web/README.md#verification) · [Local guides](http://localhost:3000/docs) |
 | Work on the code | [Contributor guide](contributing.md) | [Build sequence](roadmap.md) · [Verification](testing.md) |
 | Plan deployment | [Managed MVP](deployment.md) | [Hosting decision](decisions/0004-managed-mvp.md) |
 | Evaluate a release | [Operations](operations.md) | [Benchmark protocol](benchmarks.md) |

@@ -4,7 +4,7 @@
 
 [Documentation](docs/README.md) · [API reference](docs/api.md) · [Architecture](docs/architecture.md) · [Contributing](docs/contributing.md)
 
-> **Local foundation** · [Next.js](web/README.md) connects Clerk sign-in to the FastAPI [profile and workspace API](docs/api.md#dashboard-routes). PostgreSQL enforces unique identities and memberships. The API checks access on every request. See the [checkpoint](docs/progress.md) for verified results. The [real Clerk development session and isolation checks](docs/progress.md#day-01-acceptance) passed. The [direct webhook backend](docs/api.md#direct-webhook-api) is implemented and tested locally. The frontend currently manages workspaces.
+> **Local direct MVP** · [Sluice web](web/README.md) includes a public site, [developer guides](http://localhost:3000/docs) and a Clerk-protected console. Manage workspaces, keys, applications and endpoints, inspect deliveries and replay eligible outcomes. The publishing playground generates server-side requests. [FastAPI](docs/api.md#direct-webhook-api) owns authorization and delivery. See the [checkpoint](docs/progress.md) for verification and release limits.
 
 ## Architecture
 
@@ -33,6 +33,7 @@ One event creates three logical deliveries. If audit succeeds on a second attemp
 
 - **Integrating a backend?** Follow [one publication](docs/workflow.md) from API key to receiver, then review the [receiver contract](docs/webhooks.md).
 - **Reviewing reliability?** See [where transactions end](docs/architecture.md#transaction-boundaries), [how failures are classified](docs/reliability.md) and [which tests would prove recovery](docs/testing.md).
+- **Exploring the console?** See [frontend architecture](docs/frontend.md) and [browser verification](web/README.md#verification).
 - **Contributing?** Start with [the current checkout](docs/contributing.md), the [12-table schema](docs/database.md) and the [build sequence](docs/roadmap.md).
 
 ## Local development

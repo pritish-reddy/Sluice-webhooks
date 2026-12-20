@@ -1,9 +1,10 @@
 # Implementation checkpoint
 
-[Documentation](README.md) / [Day 01](roadmap.md#day-01-checklist) · **Day 02 direct backend verified locally** · Deployment unverified
+[Documentation](README.md) / [Day 01](roadmap.md#day-01-checklist) · **Day 02 direct backend and web product verified locally** · Deployment unverified
 
 ## Current state
 
+- **Batch 05** · [Frontend](frontend.md) on `feat/webhook-mvp` against backend `4501d78`. Public site and client `93d2e23`, console `469714f`, developer guides `80d3f5c` and browser review changes `edefea6`. Local read-only checks found both databases at `0002`. No development migration was required in this batch. Outbound destinations and encryption were unconfigured.
 - **Batch 04** · [Direct API](api.md#direct-webhook-api), [schema `0002`](database.md#direct-webhook-tables), signed HTTPX transport, [manual replay](reliability.md#replay-rules) and [dashboard aggregates](api.md#history-and-overview). Development remained at `0001` during verification. Apply the [forward migration](contributing.md#prepare-development) before using the new API. Outbound access defaults to disabled.
 
 - **Batch 02** · [Clerk verification and provisioning](authentication.md), [five dashboard operations](api.md#dashboard-routes), per-request membership checks and [Next.js](../web/README.md). Real Clerk browser verification passed locally. Revision `0001` is unchanged. The [hosting direction](architecture.md#dashboard-and-hosting) is planned.
@@ -21,6 +22,10 @@ Reproduce the [verification commands](contributing.md#verification) at the revis
 | Check | Result |
 | --- | --- |
 | Lock, sync, Ruff lint and format, strict mypy, pre-commit and Git whitespace | Passed |
+| Batch 05 web | Locked npm install, ESLint, strict types, 11 offline tests with zero skips and Next production build passed. No Clerk server secret found in static assets. Regeneration matched all 29 OpenAPI operations. All 19 public sitemap URLs returned 200. |
+| Batch 05 browser | Chromium public and isolated console suites passed across 375, 390, 768, 1024, 1440 and 1920 px. Reviewed temporary captures of the live ribbon, menus, guides, Clerk forms, tables, charts, dialogs, empty and error states. Updated the mobile article picker, table layout and chart labels. Clipboard action passed. Console data and identities in automation were synthetic. |
+| Batch 05 interactive | Operator confirmed real Clerk sign-in, workspace access, Overview, Applications, theme switch and dashboard protection after sign-out. This check preceded the final responsive refinements. No live approved HTTPS transmission or replay was tested. |
+| Batch 05 backend | Lock, sync, Ruff, strict mypy and all 227 tests passed, zero skips. Disposable Alembic check clean. Local preflights passed for GET, POST and PATCH. Four anonymous reads returned correlated 401 responses. |
 | Batch 04 backend | 227 passed, zero skipped. 191 outside integration and 36 PostgreSQL tests. Combined coverage 97%. Repeated 19 identity, workspace, direct and receiver tests successfully |
 | Batch 04 persistence | Isolated upgrade, reversal and reapplication passed. Disposable database at `0002` head with no drift, residual test schemas or clients |
 | Batch 04 acceptance | P04–P08 and P11 verified. Real loopback HTTP, signed SQLite inbox, one-slot commit visibility, forced rollback, bounded concurrency, cancellation and replay exclusion. HTTPS pinning tested with controlled DNS and transport. Live public TLS unverified |
@@ -55,4 +60,4 @@ Reproduce the [verification commands](contributing.md#verification) at the revis
 
 ## Next task
 
-**Day 02 dashboard integration.** Connect the existing Next.js application to resource management, history, overview and replay. Public deployment, automatic retries and durable recovery remain unverified or deferred.
+**Day 03 release preparation.** Configure a controlled public HTTPS receiver and private API encryption material, verify signed delivery and reconciled replay, then follow the [managed hosting and CI plan](deployment.md). Deployment, automatic retries and durable recovery remain unverified or deferred.

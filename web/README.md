@@ -1,6 +1,6 @@
 # Sluice web
 
-The Next.js App Router serves a public home page, Clerk sign-in and sign-up, and a protected workspace dashboard. The avatar menu signs out. FastAPI verifies every bearer token and determines workspace access from PostgreSQL.
+The Next.js App Router serves the public Sluice site, [18 developer guides](http://localhost:3000/docs), Clerk account pages and the [developer console](http://localhost:3000/dashboard). FastAPI validates every protected request. See [frontend architecture](../docs/frontend.md) and the [contract](../docs/api.md).
 
 ## Run locally
 
@@ -10,17 +10,24 @@ Use Node.js 22.18+ with native TypeScript support for the test runner. This chec
 2. Follow the [Clerk and database setup](../docs/authentication.md#local-browser-smoke-test). Preserve existing files. Use [the example](.env.example) only as a reference. The existing development application's **API keys** page supplies the publishable key for `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` and the server secret for `CLERK_SECRET_KEY` in ignored `.env.local`. Keep the secret out of client code. Use `NEXT_PUBLIC_API_BASE_URL=http://localhost:8000` and configure the same instance's Frontend API origin as the FastAPI issuer in the root `.env`.
 3. Start FastAPI as documented and run `npm run dev` here. Visit [localhost:3000](http://localhost:3000). Use the exact origin on both allowlists. Never create a new Clerk application for this step.
 
-The dashboard displays the Clerk account and the public Sluice UUID. Create a workspace, reload the page and confirm the owner role. Follow the [browser checklist](../docs/authentication.md#local-browser-smoke-test) to verify sign-out. Keyless setup is disabled. Missing configuration keeps the dashboard inaccessible.
+Apply [revision 0002](../docs/contributing.md#prepare-development) on the confirmed development database before using the direct API. The separate disposable test cluster is reserved for automated tests. `SITE_URL` defaults to `http://localhost:3000` for canonicals, sitemap and social metadata. Set it to the actual web origin before a hosted build.
+
+Open the workspace menu to create or switch workspaces. **Workspace** shows your account, Sluice ID, current role and member list. Use the avatar for profile management and sign-out. Command or Control plus K opens navigation. The first webhook checklist links keys, applications, approved endpoints and test results. The operator must separately [enable outbound access](../docs/contributing.md#webhook-configuration). The publishing playground generates requests for a server environment. Never paste publisher keys into payload fields.
 
 ## Verification
+
+Run in `web/` after `npm ci`. Install the Playwright Chromium headless shell once with compatible OS runtime libraries.
 
 ```bash
 npm run lint
 npm run typecheck
 npm test
 npm run build
+npx playwright install chromium --only-shell
+npm run test:console
+npm run start -- --hostname localhost
 ```
 
-Client tests use Node's test runner, a simulated token provider and intercepted requests. They do not load Clerk credentials. The production build uses public environment values at build time. Rebuild after changing them. A build does not verify an interactive session.
+In a second terminal in `web/` run `npm run test:public`. Use a configured local build for the real sign-in page. The console fixture bundles synthetic adapters solely inside the test process. Its styles come from the latest production build. Set `SLUICE_SCREENSHOTS` to a temporary directory outside the checkout for visual review. Public smoke tests run signed out. Verify [real Clerk sign-in](../docs/authentication.md#local-browser-smoke-test) separately.
 
-API failures show a validated request ID when available. Refresh after an invalid pagination cursor. The planned interface takes inspiration from Clerk and Stripe for typography and information hierarchy while keeping an original design. Full product design and delivery workflows remain planned. Vercel hosting is planned and has no deployed verification yet.
+With the default local FastAPI server running on port 8000, `npm run docs:reference` refreshes the public method and field index. Review `git diff` for intended changes and update article text and typed client contracts together. The deployed site needs no live schema endpoint. Rebuild after changing the public API base, Clerk publishable key or site URL.

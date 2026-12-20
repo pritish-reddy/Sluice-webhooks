@@ -7,7 +7,7 @@ The Day 01 foundation includes the Python backend and a minimal Next.js applicat
 | Day | Scope | Evidence required to close |
 | --- | --- | --- |
 | 01 | Backend foundation | Fresh migration, working probes, verified Clerk session and workspace isolation tests |
-| 02 | Resource management and direct delivery | Batch 04 backend verified locally, including keys, recipients, destination safeguards, signed publication, history, owner replay and metrics. Dashboard integration follows. |
+| 02 | Resource management and direct delivery | Batch 04 backend verified locally, including keys, recipients, destination safeguards, signed publication, history, owner replay and metrics. Batch 05 [console, public site and guides](frontend.md) verified locally. Public HTTPS delivery still needs an approved receiver. |
 | 03 | First deployment | [Managed hosting](deployment.md), CI checks, approved demo destination and deployed smoke tests |
 | 04 | Portfolio integration | Separate portfolio links to verified product evidence |
 | 05 | Outbox and SQS workers | Kill the relay or worker, recover the committed obligation and reconcile duplicate messages |

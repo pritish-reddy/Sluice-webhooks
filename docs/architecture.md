@@ -32,7 +32,9 @@ See the [pool budget and session policy](database.md#connection-management). The
 
 ### Dashboard and hosting
 
-[Next.js](../web/README.md) serves the public entry point and Clerk account pages. The proxy and server page require a session for `/dashboard`. The browser [client](../web/src/lib/api.ts) obtains a token per request without persisting it. The local API remains the authority for user resolution and tenant access.
+[Next.js](../web/README.md) serves the public entry point and Clerk account pages. The proxy and protected server layout require a session for `/dashboard` and its descendants. The browser [client](../web/src/lib/api.ts) obtains a token per request without persisting it. The local API remains the authority for user resolution and tenant access.
+
+The [web product](frontend.md) statically generates public guides, including a reviewed local OpenAPI snapshot. Authenticated pages resolve workspace membership before mounting scoped query clients. Secret reveals stay in transient dialog state. [ADR 005](decisions/0005-dashboard-publication.md) keeps publisher requests in the server environment.
 
 **[Planned MVP](deployment.md)** · Next.js on Vercel, FastAPI on Railway, Supabase PostgreSQL through async SQLAlchemy and Clerk. Local development stays on native WSL PostgreSQL. Before release, verify HTTPS origins, connection limits, database TLS, network latency and session handling across these services. AWS and SQS are deferred beyond the MVP. No hosting has been provisioned or verified.
 

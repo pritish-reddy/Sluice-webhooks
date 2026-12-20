@@ -37,6 +37,10 @@ Use the existing Clerk development instance locally. Configure a separate [produ
 
 Set `SLUICE_ENVIRONMENT=production` and disable debug. Require HTTPS for both services. Set the public API base to the API origin. Include the exact **frontend** origin in both `SLUICE_CORS_ALLOWED_ORIGINS` and `SLUICE_CLERK_AUTHORIZED_PARTIES`. Test preflight and authenticated requests separately. Avoid wildcard preview domains. Choose final domains before configuring DNS, certificates and redirects. Cloudflare DNS is optional.
 
+### Public web origin
+
+Set `SITE_URL` to the confirmed HTTPS frontend origin at build time for the sitemap, canonical guide URLs and Open Graph metadata. Keep `NEXT_PUBLIC_API_BASE_URL` pointed at the approved FastAPI origin. Verify that only public pages appear in the sitemap and private routes require Clerk. Check the pre-rendered [guides](frontend.md#route-ownership) against the release API before production disables schema discovery. Use synthetic examples and inspect the built client for unintended server credentials.
+
 ## Database and schema
 
 Supabase supplies PostgreSQL only. The browser has no database credentials or Supabase SDK. FastAPI verifies each session and authorizes every workspace query.

@@ -6,6 +6,8 @@ The local [OpenAPI schema](http://localhost:8000/openapi.json) describes the req
 
 [Credentials](#credentials) · [Routes](#routes) · [Publish](#publish-an-event) · [Idempotency](#idempotency) · [Pagination](#pagination) · [Errors](#errors)
 
+The [public developer reference](http://localhost:3000/docs/reference) reports the default version paths and success fields from [local OpenAPI](../web/scripts/reference.mjs). The [dashboard client](../web/src/lib/api.ts) handles human requests. [Server-side publisher examples](../web/src/lib/snippets.ts) deliberately omit the workspace override.
+
 ## Credentials
 
 | Caller | Credential | Workspace |
@@ -196,9 +198,9 @@ Include event type, data, metadata and the recipient in the comparison. Reject a
 
 ## Pagination
 
-Use `limit` (1–100, default 25) and pass the returned `next_cursor` unchanged as `cursor`. Both dashboard lists return `items`, `has_more` and `next_cursor`. The last page has a null cursor. Workspaces sort by creation time and public workspace UUID descending. Members sort by join time and public user UUID descending. Concurrent changes can affect later pages.
+Use `limit` (1–100, default 25) and pass the returned `next_cursor` unchanged as `cursor`. All paginated lists return `items`, `has_more` and `next_cursor`. The last page has a null cursor. Workspaces sort by creation time and public workspace UUID descending. Members sort by join time and public user UUID descending. Concurrent changes can affect later pages.
 
-A signed position binds the list, user and, for members, workspace. Each page rechecks access. A malformed, changed or wrong-scope cursor returns 422. Restart pagination after key rotation. The dashboard prompts a refresh for invalid continuation requests and displays a validated request ID on API failures. Future histories will include filter scope and order attempts by number.
+A signed position binds the list, user and, for members, workspace. Each page rechecks access. A malformed, changed or wrong-scope cursor returns 422. Restart pagination after key rotation. The dashboard prompts a refresh for invalid continuation requests and displays a validated request ID on API failures. History cursors bind filters and attempts are ordered by number.
 
 ## Errors
 
@@ -216,7 +218,7 @@ Handled application errors follow [RFC 9457](https://www.rfc-editor.org/rfc/rfc9
 }
 ```
 
-`invalid_session` returns 401 with `WWW-Authenticate: Bearer`. Both `verification_unavailable` and `database_unavailable` return 503. Missing and inaccessible workspaces share `workspace_not_found`. Only a confirmed duplicate slug yields `slug_conflict`. The table includes planned delivery routes. See the [implemented error boundary](http-infrastructure.md#error-responses).
+`invalid_session` returns 401 with `WWW-Authenticate: Bearer`. Both `verification_unavailable` and `database_unavailable` return 503. Missing and inaccessible workspaces share `workspace_not_found`. Only a confirmed duplicate slug yields `slug_conflict`. See the [implemented error boundary](http-infrastructure.md#error-responses).
 
 | HTTP | Meaning | Caller action |
 | --- | --- | --- |
