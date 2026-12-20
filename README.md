@@ -4,7 +4,7 @@
 
 [Documentation](docs/README.md) · [API preview](docs/api.md) · [Architecture](docs/architecture.md) · [Contributing](docs/contributing.md)
 
-> **Local backend** — FastAPI serves [correlated probes and safe error responses](docs/http-infrastructure.md). [Alembic revision `0001`](docs/database.md) creates four identity and workspace tables. Authentication, workspace authorization, webhook delivery and deployment remain pending. The scenario below illustrates the planned product.
+> **Local foundation** · [Next.js](web/README.md) connects Clerk sign-in to the FastAPI [profile and workspace API](docs/api.md#dashboard-routes). PostgreSQL enforces unique identities and memberships. The API checks access on every request. See the [checkpoint](docs/progress.md) for verified results. The delivery scenario below is planned.
 
 ## A signed offer, three destinations
 
@@ -33,17 +33,23 @@ uv sync --locked
 bash scripts/postgres.sh dev start
 bash scripts/postgres.sh test start
 uv run --locked pytest -q
-uv run --locked uvicorn sluice.main:build_app --factory --host 127.0.0.1 --port 8000 --no-access-log
+uv run --locked uvicorn sluice.main:build_app --factory --host localhost --port 8000 --no-access-log
 ```
 
 The [local setup](docs/contributing.md#local-postgresql) generates private settings for two loopback clusters. Development uses port 55432. Integration tests use only the separate test cluster on 55433. In another terminal, check both probes.
 
 ```bash
-curl http://127.0.0.1:8000/health
-curl http://127.0.0.1:8000/ready
+curl http://localhost:8000/health
+curl http://localhost:8000/ready
 ```
 
-[Liveness](http://127.0.0.1:8000/health) returns `{"status":"ok"}` while the process responds. [Readiness](http://127.0.0.1:8000/ready) returns `{"status":"ready"}` after a successful database query or 503 with a matching `request_id` when unavailable. Both probes return `X-Request-ID`. See [Swagger UI](http://127.0.0.1:8000/docs), [OpenAPI](http://127.0.0.1:8000/openapi.json), [settings](docs/contributing.md#application-settings) and [contributor checks](docs/contributing.md#verification). Stop Uvicorn with Ctrl+C and stop each cluster with `bash scripts/postgres.sh test stop` and `bash scripts/postgres.sh dev stop`.
+[Liveness](http://localhost:8000/health) returns `{"status":"ok"}` while the process responds. [Readiness](http://localhost:8000/ready) returns `{"status":"ready"}` after a successful database query or 503 with a matching `request_id` when unavailable. Both probes return `X-Request-ID`. See [Swagger UI](http://localhost:8000/docs), [OpenAPI](http://localhost:8000/openapi.json), [settings](docs/contributing.md#application-settings) and [contributor checks](docs/contributing.md#verification). Stop Uvicorn with Ctrl+C and stop each cluster with `bash scripts/postgres.sh test stop` and `bash scripts/postgres.sh dev stop`.
+
+### Sign in locally
+
+Use the [existing Clerk development application](docs/authentication.md#local-browser-smoke-test) and apply the forward migration to the confirmed local development database. Start FastAPI as above or restart it after changing settings. In `web/` run `npm ci` and `npm run dev`. Visit [localhost:3000](http://localhost:3000), sign in, create a workspace and verify its owner role after refresh. Both environment files stay private.
+
+The planned MVP uses Next.js on Vercel, FastAPI on Railway, Supabase PostgreSQL through SQLAlchemy and Clerk. Deployment remains unverified. AWS is deferred beyond the MVP.
 
 ## Delivery boundary
 

@@ -33,24 +33,21 @@ The stored provider is the stable label, a colon and the first 32 hex characters
 
 ## Local browser smoke test
 
-Use a development instance with a test account and the standard development domain. The [JavaScript quickstart](https://clerk.com/docs/js-frontend/getting-started/quickstart) supplies the browser integration. This check writes a local profile on first access and a new workspace each time you run it.
+Use the [Next.js app](../web/README.md) with the existing Clerk development application. No disposable harness or automatic Clerk provisioning is needed. The [Clerk Next.js quickstart](https://clerk.com/docs/nextjs/getting-started/quickstart) covers the provider. The [Next.js proxy](https://clerk.com/docs/reference/nextjs/clerk-middleware) and dashboard server page require a session. The [browser client](../web/src/lib/api.ts) follows Clerk's [cross-origin request flow](https://clerk.com/docs/guides/development/making-requests). It calls `getToken()` for every request, sends the bearer only in the authorization header and rejects redirects.
 
-1. Run `uv sync --locked` and `bash scripts/postgres.sh dev start`. Confirm the private `.env` targets local `sluice_dev` on port 55432. Clear inherited database, Sluice and uv environment-file overrides. Keep the generated database settings.
-2. Add the following to `.env`, substituting the development Frontend API origin. Keep the default CORS origins or include the exact loopback origin below. Leave audience unset unless configured in Clerk.
-
-   ```dotenv
-   SLUICE_CLERK_ISSUER=https://your-instance.clerk.accounts.dev
-   SLUICE_CLERK_PROVIDER_NAMESPACE=clerk_dev
-   SLUICE_CLERK_AUTHORIZED_PARTIES=http://127.0.0.1:3000
-   ```
-
-3. From the root, apply pending forward migrations to local development and start the API.
+1. From the Git root run `uv sync --locked`. Check `bash scripts/postgres.sh dev status` and start the development cluster if needed. Keep the generated database settings. Use [local PostgreSQL](contributing.md#local-postgresql) on port 55432. Leave `.env.test` exclusively for disposable PostgreSQL tests.
+2. In the Clerk dashboard select the existing **development** instance. Under **API keys** find the Frontend API URL, publishable key and secret key. Use the dev pair from the same instance. Keep both files below private and edit only missing entries. Never paste keys into chat, shell commands or automated test fixtures.
+3. In root `.env` set `SLUICE_CLERK_ISSUER` to the HTTPS Frontend API origin without a trailing slash. Choose a stable `SLUICE_CLERK_PROVIDER_NAMESPACE` such as `clerk_dev`. Include `http://localhost:3000` in both `SLUICE_CLERK_AUTHORIZED_PARTIES` and `SLUICE_CORS_ALLOWED_ORIGINS`. Leave the audience unset unless your session includes one.
+4. In `web/.env.local` place the publishable key in `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` and the secret key in `CLERK_SECRET_KEY`. The secret is for the Next.js server only. Set `NEXT_PUBLIC_API_BASE_URL=http://localhost:8000`. The client defaults to `/v1` and accepts an explicit version path if the backend prefix changes.
+5. Clear conflicting exported settings. Confirm local development is the intended target before the forward migration. Run from the root.
 
    ```bash
    uv run --locked --env-file .env alembic upgrade head
-   uv run --locked uvicorn sluice.main:build_app --factory --host 127.0.0.1 --port 8000 --no-access-log
+   uv run --locked uvicorn sluice.main:build_app --factory --host localhost --port 8000 --no-access-log
    ```
 
-4. In a second terminal run `uv run --locked python scripts/clerk_smoke.py`. Enter the matching **publishable** development key at the hidden prompt. Keep credentials out of shell history, chat and source control.
-5. Open `http://127.0.0.1:3000/` in a private browser window. Sign in and finish any pending session tasks. Click the smoke button. Expect `GET /v1/me` 200, `POST /v1/workspaces` 201 and `GET /v1/workspaces` 200 with the new owner workspace. Record statuses only. The page obtains a session token in memory for each request and sends it only in the authorization header.
-6. Close the private window and stop both processes with Ctrl+C. The harness serves only its own page on loopback. Automated signing fixtures and a syntax check cannot establish real Clerk success.
+6. In a second terminal run `cd web`, `npm ci` and `npm run dev`. Restart both servers after configuration changes. Use `http://localhost:3000` consistently. An IP literal produces a different browser origin.
+7. In a private browser window visit `/dashboard` while signed out. Follow the sign-in prompt, complete any pending steps and verify the dashboard shows your account and a Sluice UUID. Create a workspace with a unique slug. Confirm the owner role and refresh to check persistence. Use the avatar menu to sign out and confirm the dashboard asks for sign-in again.
+8. Expected API statuses are `GET /v1/me` 200, `GET /v1/workspaces` 200, `POST /v1/workspaces` 201 and `GET /v1/workspaces` 200 after refresh. Report only status codes and outcomes. Keep tokens, headers, screenshots and network exports private. Signing in creates a persistent development profile and workspace creation writes to that database. Stop both servers with Ctrl+C.
+
+A successful build, signed-out redirect or synthetic JWT test alone cannot establish real Clerk sign-in.

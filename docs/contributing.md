@@ -91,10 +91,14 @@ Start with the disposable database at the previous head, change the feature mode
 From the repository root, start Uvicorn on loopback.
 
 ```bash
-uv run --locked uvicorn sluice.main:build_app --factory --host 127.0.0.1 --port 8000 --no-access-log
+uv run --locked uvicorn sluice.main:build_app --factory --host localhost --port 8000 --no-access-log
 ```
 
-Use `curl http://127.0.0.1:8000/health` in another terminal. Expect HTTP 200 and `{"status":"ok"}`. In development, open [Swagger UI](http://127.0.0.1:8000/docs), [ReDoc](http://127.0.0.1:8000/redoc) or the [OpenAPI schema](http://127.0.0.1:8000/openapi.json). Stop with Ctrl+C and check for completed shutdown.
+Use `curl http://localhost:8000/health` in another terminal. Expect HTTP 200 and `{"status":"ok"}`. In development, open [Swagger UI](http://localhost:8000/docs), [ReDoc](http://localhost:8000/redoc) or the [OpenAPI schema](http://localhost:8000/openapi.json). Stop with Ctrl+C and check for completed shutdown.
+
+### Next.js dashboard
+
+Use [the web setup](../web/README.md) with npm in `web/` and the existing [Clerk application](authentication.md#local-browser-smoke-test). Keep the backend and frontend environment files separate. Run `npm ci`, `npm run lint`, `npm run typecheck`, `npm test` and `npm run build` in `web/`. Commit `web/package-lock.json` alongside Node dependency changes.
 
 ## Application settings
 

@@ -30,6 +30,12 @@ The factory registers [request correlation, CORS and the error boundary](http-in
 
 See the [pool budget and session policy](database.md#connection-management). The default maximum is ten connections per application process.
 
+### Dashboard and hosting
+
+[Next.js](../web/README.md) serves the public entry point and Clerk account pages. The proxy and server page require a session for `/dashboard`. The browser [client](../web/src/lib/api.ts) obtains a token per request without persisting it. The local API remains the authority for user resolution and tenant access.
+
+**Planned MVP** · Next.js on Vercel, FastAPI on Railway, Supabase PostgreSQL through async SQLAlchemy and Clerk. Local development stays on native WSL PostgreSQL. Before release, verify HTTPS origins, connection limits, database TLS, network latency and session handling across these services. AWS and SQS are deferred beyond the MVP. No hosting has been provisioned or verified.
+
 ## Components
 
 **Planned delivery design.** An API request will create a durable obligation to contact each selected destination. The first version will execute those obligations inside the request. Moving execution to a worker later changes when a caller gets a response, while the event and delivery IDs retain their meaning.

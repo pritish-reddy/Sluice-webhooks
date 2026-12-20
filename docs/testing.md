@@ -10,6 +10,10 @@
 - [Application tests](../tests/api/test_app.py) enter the registered lifespan around HTTPX ASGI requests. They check independent instances, cleanup, documentation and both public probe contracts. [Failure tests](../tests/api/test_readiness.py) use a refused loopback connection and a stalled TCP handshake. Neither simulates successful PostgreSQL queries.
 - [HTTP regression tests](../tests/api/test_http_infrastructure.py) cover concurrent request IDs, application log correlation, safe error diagnostics, failed log sinks, propagation, successful and interrupted streams, positive and negative preflight and ASGI lifespan. The cancellation test observes the request task after middleware unwinds, then verifies that its parent's context was unaffected. [Origin tests](../tests/unit/test_http_settings.py) cover defaults, explicit empty lists and validation.
 
+## Frontend checks
+
+Run [the npm checks](../web/README.md#verification) in `web/`. Client tests substitute the token getter and intercept fetch. Record the [real browser workflow](authentication.md#local-browser-smoke-test) separately with status codes only. No secrets, response dumps or network captures belong in test evidence.
+
 ## PostgreSQL integration
 
 ```bash

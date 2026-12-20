@@ -14,6 +14,7 @@ This is a design reference for the first release. The [implementation checkpoint
 | Review the system | [Architecture](architecture.md) | [Database](database.md) · [Decision log](decisions/README.md) |
 | Trace a request | [HTTP infrastructure](http-infrastructure.md) | [Probe and error contracts](api.md) · [Local outage drill](operations.md#local-database-outage) |
 | Review tenant safety | [Security](security.md) | [Ownership constraints](database.md#ownership-constraints) |
+| Sign in locally | [Dashboard setup](../web/README.md) | [Clerk configuration and browser checklist](authentication.md) |
 | Work on the code | [Contributor guide](contributing.md) | [Build sequence](roadmap.md) · [Verification](testing.md) |
 | Evaluate a release | [Operations](operations.md) | [Benchmark protocol](benchmarks.md) |
 

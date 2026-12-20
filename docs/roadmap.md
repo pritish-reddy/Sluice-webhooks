@@ -2,13 +2,13 @@
 
 [Documentation](README.md) / **Development** · Planned milestones
 
-The starting point is the existing Python package. The first executable milestone is a tested backend foundation. Each milestone below has an observable exit condition. Timing is a planning target.
+The Day 01 foundation includes the Python backend and a minimal Next.js application for real Clerk verification. Each milestone below has an observable exit condition. Timing is a planning target.
 
 | Day | Scope | Evidence required to close |
 | --- | --- | --- |
 | 01 | Backend foundation | Fresh migration, working probes, verified Clerk session and workspace isolation tests |
 | 02 | Direct webhook MVP | One signed event visible in the dashboard and a receiver failure visible in history |
-| 03 | First deployment | Container and CI checks, approved demo destination, deployed smoke tests and baseline run |
+| 03 | First deployment | [Vercel, Railway, Supabase PostgreSQL and Clerk](architecture.md#dashboard-and-hosting), CI checks, approved demo destination and deployed smoke tests |
 | 04 | Portfolio integration | Separate portfolio links to verified product evidence |
 | 05 | Outbox and SQS workers | Kill the relay or worker, recover the committed obligation and reconcile duplicate messages |
 | 06 | Idempotency, retry and replay | Concurrent publication test and receiver-commit-before-timeout drill |
@@ -26,12 +26,15 @@ The starting point is the existing Python package. The first executable mileston
 - [x] Verify [revision `0001`](progress.md#local-evidence) on empty PostgreSQL, inspect all four foundation tables, reverse, reapply and check for drift (06D).
 - [x] Integrate [HTTP infrastructure](http-infrastructure.md) with the database foundation and verify correlated probes during a [live outage](operations.md#local-database-outage) (06E–06F).
 - [x] Record [optional email](decisions/0003-optional-contact-email.md) and the [issuer namespace rule](database.md#auth_identities) (06D).
-- [ ] Lesson 07 · Verify one real Clerk session, negative token cases and concurrent first sign-ins.
-- [ ] Prove atomic workspace creation, membership revocation and cross-tenant denial with two users on reused connections.
-- [ ] Review the diff, run [quality checks](contributing.md#verification) and record actual test results and the migration head.
+- [x] Test Clerk session verification with synthetic keys, reject invalid tokens and prove concurrent first sign-ins on PostgreSQL.
+- [x] Build the [Next.js foundation](../web/README.md) for Clerk and workspaces.
+- [ ] Verify one [real interactive session](authentication.md#local-browser-smoke-test), workspace persistence and sign-out.
+- [x] Prove atomic workspace creation, membership revocation and cross-tenant denial with two users on reused connections.
+- [x] Review the Batch 02 diff, run [quality checks](contributing.md#verification) and record actual test results and the migration head.
+- [ ] Complete Day 01 final verification and record the signed-in browser evidence.
 
 ## Scope boundaries
 
-The first four days exclude worker infrastructure. Public demo safety applies from the first deployment. Billing and the personal portfolio code stay outside this repository. Use contingency time for failed acceptance checks before adding optional features.
+AWS and SQS are deferred beyond the MVP. The worker milestone is a later planning target. Public demo safety applies from the first deployment. Billing and the personal portfolio code stay outside this repository. Use contingency time for failed acceptance checks before adding optional features.
 
 The [release evidence table](operations.md#release-evidence) tracks readiness separately from plans.

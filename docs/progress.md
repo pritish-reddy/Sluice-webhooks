@@ -1,15 +1,16 @@
 # Implementation checkpoint
 
-[Documentation](README.md) / [Day 01](roadmap.md#day-01-checklist) · **06F integrated locally** · Backend foundation still in progress
+[Documentation](README.md) / [Day 01](roadmap.md#day-01-checklist) · **Batch 02 implemented locally** · Real sign-in pending
 
 ## Current state
 
+- **Batch 02** · [Clerk verification and provisioning](authentication.md), [five dashboard operations](api.md#dashboard-routes), per-request membership checks and [Next.js](../web/README.md). Real Clerk browser verification remains open. Revision `0001` is unchanged. The [hosting direction](architecture.md#dashboard-and-hosting) is planned.
 - **06F** · Integrated the 06D database foundation (`e4bb395`) and 06E HTTP middleware (`37b5afa`). [Request IDs, CORS, logging and errors](http-infrastructure.md) cover both probes. Readiness checks database connectivity only.
 - **06D** · [Alembic revision `0001`](../migrations/versions/0001_identity_and_workspace_foundation.py) creates users, external identities, workspaces and memberships. [Explicit migrations](contributing.md#database-migrations) reuse the application settings and database connection policy. [ADR 003](decisions/0003-optional-contact-email.md) allows an absent contact email. Provider namespaces must bind to distinct trusted issuers.
 - **06C** · `cef6733` · [Start the local clusters](contributing.md#local-postgresql) and [run Uvicorn](contributing.md#run-the-api). PostgreSQL 18.7 runs natively under WSL. Development and test have separate data directories, credentials and loopback ports 55432 and 55433. Docker Desktop's Linux daemon was unavailable.
 - [Central settings](contributing.md#database-settings) require a redacted `DATABASE_URL`. Production and remote hosts require verified TLS. Each [lifespan](architecture.md#database-request-flow) owns a lazy async SQLAlchemy engine and session factory. The [default pool](database.md#connection-management) allows ten connections per process. Services own transactions. Public `/ready` runs `SELECT 1` with a three-second deadline.
 - **06B** · `18ca1e2` introduced the factory, immutable settings, lifespan and independent public `/health`. Production rejects debug and hides API docs. Both probes are [documented](api.md#routes).
-- **06A** · `8a52c68` established the installable `src/sluice` package and locked tools. [Project metadata](../pyproject.toml) and [uv.lock](../uv.lock) retain Python 3.15, `uv_build` 0.14, nine runtime and seven development dependencies.
+- **06A** · `8a52c68` established the installable `src/sluice` package and locked tools. [Project metadata](../pyproject.toml) and [uv.lock](../uv.lock) retain Python 3.15 and `uv_build` 0.14. Batch 02 adds PyJWT with cryptography.
 
 ## Local evidence
 
@@ -18,6 +19,10 @@ Reproduce the [verification commands](contributing.md#verification) at the revis
 | Check | Result |
 | --- | --- |
 | Lock, sync, Ruff lint and format, strict mypy, pre-commit and Git whitespace | Passed |
+| Batch 02 backend | 202 passed, zero skipped. 173 outside integration and 29 PostgreSQL tests. 99% statement and branch coverage combined. All 12 identity and workspace integration tests passed again |
+| Batch 02 persistence | Migration cycle from empty isolated schema, `0001` at head, no drift. Zero test schemas or other clients after the run. Separately confirmed an empty local development schema, applied only the forward migration and verified committed revision `0001` |
+| Batch 02 web | Node 26.15.1 and npm 12.2.3. Clean install, lint, TypeScript, three offline client tests and Next.js production build passed. ESLint 9 satisfies the Next plugin peer ranges but npm marks that major unsupported. Server secret absent from generated static assets |
+| Batch 02 local checks | Configured public JWKS fetched successfully. Dashboard redirected to sign-in. Health, readiness and creation preflight returned 200. Unauthenticated profile and workspace reads returned 401 with CORS and correlation. No signed-in browser evidence yet |
 | [06F combined suite](testing.md#local-tests) | 138 passed, zero skipped. 121 outside integration and 17 PostgreSQL tests. Integration passed repeatedly. 99% coverage, all 401 statements covered, one partial branch in `Settings.protect_database_url` |
 | 06F migrations | Isolated schema from empty through `0001`, base and `0001` again. Current revision matched head. No drift detected |
 | [06F live drill](operations.md#local-database-outage) | One Uvicorn process, 14 unique IDs. Docs, OpenAPI, 404, 405 and both preflight paths verified. Health stayed 200. Readiness returned 200, correlated 503 with CORS, then 200 twice. Zero clients after shutdown |
@@ -30,6 +35,6 @@ Reproduce the [verification commands](contributing.md#verification) at the revis
 
 ## Next task
 
-**Lesson 07 · Clerk authentication and workspace authorization.** Verify a real session and negative cases, handle concurrent first sign-ins atomically, then prove initial ownership, revocation and cross-workspace denial on reused connections. See [P01–P03](testing.md#foundation-checks).
+**Day 01 final verification.** Complete [interactive Clerk sign-in](authentication.md#local-browser-smoke-test) with the existing development instance. Verify local profile resolution, workspace creation and persistence, owner access and sign-out. Record sanitized evidence and review [P01–P03](testing.md#foundation-checks).
 
-Day 01 remains open. Webhook delivery, frontend, workers and deployment are pending.
+Day 01 remains open. Full frontend design, delivery, worker infrastructure and deployment remain pending.
