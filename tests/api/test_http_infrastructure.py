@@ -333,6 +333,7 @@ async def test_application_log_inherits_request_id_and_context_is_restored() -> 
     business = [item for item in logs if item["event"] == "route-business-log"]
     completion = [item for item in logs if item["event"] == "http.request.completed"]
     assert len(business) == 1
+    assert "existing" not in business[0]
     assert business[0]["request_id"] == successful.headers["x-request-id"]
     assert len(completion) == 2
     assert {item["request_id"] for item in completion} == {
