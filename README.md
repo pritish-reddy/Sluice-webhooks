@@ -13,7 +13,7 @@
 <p align="center">
   <a href="https://github.com/pritish-reddy/Sluice-webhooks/actions/workflows/verify.yml"><img src="https://github.com/pritish-reddy/Sluice-webhooks/actions/workflows/verify.yml/badge.svg?branch=main" alt="GitHub Actions verification status"></a>
   <a href="https://github.com/pritish-reddy/Sluice-webhooks/releases"><img src="https://img.shields.io/github/v/release/pritish-reddy/Sluice-webhooks?display_name=tag" alt="Latest GitHub release"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/pritish-reddy/Sluice-webhooks" alt="MIT License"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/pritish-reddy/Sluice-webhooks?cacheSeconds=300" alt="MIT License"></a>
   <a href="docs/testing.md#production-cleanup"><img src="https://img.shields.io/badge/Backend%20tests%20(recorded)-235%20passed-4051b5" alt="235 backend tests passed in recorded verification"></a>
   <a href="docs/testing.md#production-cleanup"><img src="https://img.shields.io/badge/Coverage%20(recorded)-97.22%25%20to%2097.27%25-6c5ce7?logo=pytest&logoColor=white" alt="Recorded backend coverage: 97.22% to 97.27%"></a>
 </p>
