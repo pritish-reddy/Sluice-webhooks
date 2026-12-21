@@ -26,11 +26,15 @@
   <a href="Dockerfile"><img src="https://img.shields.io/badge/-Docker-2496ED?logo=docker&logoColor=white" alt="Docker"></a>
 </p>
 
+<hr>
+
 <h3 align="center">This is an MVP, not the final product. Bugs are expected, so please report any you find.</h3>
+
+<hr>
 
 <p align="center">
   <a href="mailto:support@sluice.site"><img src="https://img.shields.io/badge/Email-support%40sluice.site-5B4BDB?style=flat-square" alt="Email support@sluice.site"></a>
-  <a href="https://github.com/pritish-reddy/Sluice-webhooks/issues/new?template=bug_report.yml">Report a bug on GitHub</a>
+  <a href="https://github.com/pritish-reddy/Sluice-webhooks/issues/new?template=bug_report.yml"><img src="https://img.shields.io/badge/Report%20a%20bug-GitHub-181717?logo=github&logoColor=white&style=flat-square" alt="Report a bug on GitHub"></a>
 </p>
 
 <p align="center">
