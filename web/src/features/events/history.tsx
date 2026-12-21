@@ -101,14 +101,14 @@ function FilterForm({
         Before (local)
         <input type="datetime-local" name="until" />
       </label>
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2 whitespace-nowrap">
         <button className="btn primary">Apply filters</button>
         <button className="btn" type="reset">
           Reset
         </button>
       </div>
       {error && (
-        <p role="alert" className="failure">
+        <p role="alert" className="failure col-span-full">
           {error}
         </p>
       )}
@@ -142,7 +142,7 @@ export function History({ events = false }: { events?: boolean }) {
         )}
       </Heading>
       <form
-        className="flex items-center gap-2 max-w-lg"
+        className="grid max-w-lg grid-cols-[minmax(0,1fr)_max-content] items-center gap-2"
         onSubmit={(e) => {
           e.preventDefault();
           const id = field(new FormData(e.currentTarget), "id");

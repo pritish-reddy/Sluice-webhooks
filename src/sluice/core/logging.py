@@ -3,6 +3,7 @@ import threading
 import structlog
 
 from sluice.core.config import Settings
+from sluice.core.middleware import get_request_id
 
 _configured = False
 _configure_lock = threading.Lock()
@@ -11,10 +12,10 @@ _configure_lock = threading.Lock()
 def _merge_context(
     logger: object, method: str, event: structlog.types.EventDict
 ) -> structlog.types.EventDict:
-    # HTTP events supply their own fields. Never attach arbitrary ambient request data.
-    if str(event.get("event", "")).startswith("http.request."):
-        return event
-    return structlog.contextvars.merge_contextvars(logger, method, event)
+    # Only the server-generated correlation ID may cross into application logs.
+    if request_id := get_request_id():
+        event["request_id"] = request_id
+    return event
 
 
 def configure_structlog(settings: Settings) -> None:

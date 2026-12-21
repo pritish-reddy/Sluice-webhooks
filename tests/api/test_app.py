@@ -126,6 +126,22 @@ async def test_concurrent_apps_keep_independent_settings(monkeypatch: pytest.Mon
     assert not hasattr(first.state, "settings")
 
 
+@pytest.mark.usefixtures("clerk_configuration")
+async def test_verifier_startup_failure_leaves_no_partial_state(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def fail_verifier(settings: Settings) -> None:
+        raise RuntimeError("verifier failed")
+
+    monkeypatch.setattr("sluice.core.lifespan.ClerkVerifier", fail_verifier)
+    app = create_app(Settings(environment="test"))
+    with pytest.raises(RuntimeError, match="verifier failed"):
+        async with app.router.lifespan_context(app):
+            pytest.fail("Startup should have failed")
+    for dependency in ("settings", "outbound", "database", "verifier"):
+        assert not hasattr(app.state, dependency)
+
+
 async def test_lifespan_cleans_up_on_exception() -> None:
     settings = Settings(environment="test")
     app = create_app(settings)

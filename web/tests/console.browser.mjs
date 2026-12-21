@@ -290,8 +290,31 @@ try {
   await page.setViewportSize({ width: 390, height: 844 });
   await shot(page, "endpoint");
   await page.keyboard.press("Escape");
-  await go(root + "/deliveries");
-  await see("Apply filters");
+  for (const view of ["events", "deliveries"]) {
+    await go(root + "/" + view);
+    await see("Apply filters");
+    for (const [width, height] of [[320, 720], ...sizes, [1280, 800]]) {
+      await page.setViewportSize({ width, height });
+      await shot(page, view);
+      for (const name of ["Open", "Apply filters", "Reset"]) {
+        const button = page.getByRole("button", { name, exact: true });
+        const fits = await button.evaluate((el) => {
+          const text = document.createRange();
+          text.selectNodeContents(el);
+          const bounds = el.getBoundingClientRect();
+          const row = el.parentElement.getBoundingClientRect();
+          return (
+            text.getClientRects().length === 1 &&
+            el.scrollWidth <= el.clientWidth &&
+            bounds.left >= row.left &&
+            bounds.right <= row.right
+          );
+        });
+        assert.ok(fits, `${view} ${name} wrapped or overflowed at ${width}px`);
+      }
+    }
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.getByLabel("Public ID").fill(delivery);
   await click("Open");
   await see("Attempt 1");
@@ -367,7 +390,7 @@ try {
   );
   assert.ok(issues.length <= 1);
   console.log(
-    "Console fixture passed. Six widths, both themes, onboarding, membership, isolation, errors, paging, dialogs and one-time secrets.",
+    "Console fixture passed. Eight widths, history controls, both themes, onboarding, membership, isolation, errors, paging, dialogs and one-time secrets.",
   );
 } finally {
   await browser.close();

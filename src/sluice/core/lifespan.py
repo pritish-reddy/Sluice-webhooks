@@ -13,13 +13,14 @@ from sluice.webhooks.transport import Outbound
 @asynccontextmanager
 async def lifespan(app: FastAPI, *, settings: Settings) -> AsyncIterator[None]:
     """Publish app-local dependencies only while the application is running."""
+    verifier = ClerkVerifier(settings) if settings.clerk_issuer else None
     # Loading a TLS trust store can involve filesystem I/O. Connections stay lazy.
     outbound = await asyncio.to_thread(Outbound, settings)
     database = await asyncio.to_thread(Database, settings)
     app.state.outbound = outbound
     app.state.settings = settings
     app.state.database = database
-    app.state.verifier = ClerkVerifier(settings) if settings.clerk_issuer else None
+    app.state.verifier = verifier
     try:
         yield
     finally:
