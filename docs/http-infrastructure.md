@@ -1,6 +1,6 @@
 # HTTP infrastructure
 
-[Documentation](README.md) / [Architecture](architecture.md) · Implemented locally in 06F
+[Documentation](README.md) / [Architecture](architecture.md) · Request handling and error contracts
 
 ## Request lifecycle
 
@@ -21,7 +21,7 @@ The middleware is pure ASGI. It does not buffer response bodies or streaming res
 
 ## Structured logging
 
-The first application factory in a process configures structlog once. Production uses JSON. Development and test use readable output. Use separate processes for different log formats. Route logs inherit the request ID. The HTTP events below use explicit fields and exclude unrelated bound context.
+The first application factory in a process configures structlog once. Production uses JSON. Development and test use readable output. Use separate processes for different log formats. Application logs inherit the server-generated request ID. The [log processor](../src/sluice/core/logging.py) excludes unrelated ambient context. Keep explicit fields safe at every logging call.
 
 | Event | Meaning |
 | --- | --- |

@@ -1,6 +1,7 @@
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import { observe, shot, sizes } from "./browser-helpers.mjs";
+import figures from "../src/features/docs/figures.json" with { type: "json" };
 const base = "http://localhost:3000";
 const browser = await chromium.launch();
 try {
@@ -83,6 +84,21 @@ try {
   const frame = await still();
   await page.waitForTimeout(300);
   assert.ok(frame === (await still()) && frame.length > 10000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const [slug, entries] of Object.entries(figures)) {
+    await page.goto(base + (slug ? "/docs/" + slug : "/docs"));
+    for (const { path, width, height, alt } of entries) {
+      const figure = page.getByRole("img", { name: alt, exact: true });
+      await figure.scrollIntoViewIfNeeded();
+      assert.equal(await figure.getAttribute("src"), "/docs-media/" + path);
+      await figure.evaluate((image) => image.decode());
+      assert.deepEqual(
+        await figure.evaluate((image) => [image.naturalWidth, image.naturalHeight]),
+        [width, height],
+      );
+    }
+    await shot(page, "guide-" + (slug || "intro"));
+  }
   await page.goto(base + "/docs/reference");
   assert.equal(await page.locator(".operation").count(), 29);
   await page.goto(base + "/dashboard", { waitUntil: "domcontentloaded" });

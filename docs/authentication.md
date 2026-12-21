@@ -19,6 +19,8 @@ Use the Clerk dashboard for the **same instance** throughout. Copy the HTTPS Fro
 
 ## Trust and rotation
 
+![The browser obtains a Clerk token. FastAPI verifies it against the configured issuer before local user resolution and fresh membership checks.](assets/diagrams/authentication-flow.svg)
+
 The [Python integration](https://clerk.com/articles/how-to-add-authentication-to-a-python-backend) and [manual verification guide](https://clerk.com/docs/guides/sessions/manual-jwt-verification) describe bearer verification. Sluice uses PyJWT with cryptography for RS256. The [verifier](../src/sluice/identity/verifier.py) reads the untrusted header only to restrict the algorithm and select a key by ID. It fetches [public keys](https://clerk.com/docs/guides/sessions/signing-keys) only from the configured issuer's `/.well-known/jwks.json` over HTTPS without redirects. Fetching and signature checks precede database access.
 
 Each app caches at most 32 entries from a response of at most 64 KiB. A lock serializes refreshes. An unknown key can trigger rotation after the refresh interval. During cooldown a newly issued key may briefly get 401. On fetch failure a matching unexpired cached key still works. Without a usable key during an outage the response is 503. Expired key sets are never trusted. Removed keys can remain trusted until refresh or expiry.

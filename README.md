@@ -1,76 +1,244 @@
+<img src="docs/assets/sluice-banner.svg" width="670" alt="Sluice. Signed webhooks. Every attempt in view.">
+
 # Sluice
 
-**Outbound webhooks for SaaS teams.** Publish a business event once, route it to the right customer and see what happened at each destination.
+[![Verify](https://github.com/pritish-reddy/Sluice-webhooks/actions/workflows/verify.yml/badge.svg?branch=main)](https://github.com/pritish-reddy/Sluice-webhooks/actions/workflows/verify.yml)
 
-[Documentation](docs/README.md) · [API reference](docs/api.md) · [Architecture](docs/architecture.md) · [Contributing](docs/contributing.md)
+[Live site](https://sluice.site) · [Developer guides](https://sluice.site/docs) · [Try it yourself](#try-it-yourself) · [Architecture](#how-i-built-it) · [My engineering journey](docs/engineering-journey.md)
 
-> **Local direct MVP** · [Sluice web](web/README.md) includes a public site, [developer guides](http://localhost:3000/docs) and a Clerk-protected console. Manage workspaces, keys, applications and endpoints, inspect deliveries and replay eligible outcomes. The publishing playground generates server-side requests. [FastAPI](docs/api.md#direct-webhook-api) owns authorization and delivery. See the [checkpoint](docs/progress.md) for verification and release limits.
+Sluice helps applications send updates to one another. When someone signs a document, a signing app can send an HTTP request to tell a hiring tool that the document is ready. That request is a **webhook**. Sluice sends it to the right address and saves a record of what happened.
 
-## Architecture
+![Sluice landing page with the product introduction and links to the dashboard and docs](docs/assets/screenshots/landing-page.webp)
 
-| Package | Runs locally | Planned hosting |
-| --- | --- | --- |
-| `web/` | Next.js, React, strict TypeScript and Tailwind CSS | Vercel |
-| Root Python project | FastAPI, Uvicorn, async SQLAlchemy and asyncpg | Railway |
-| Schema | Alembic and native WSL PostgreSQL | Supabase PostgreSQL |
-| Identity | Clerk development instance and FastAPI authorization | Separate production Clerk instance |
+*Demo coming soon.*
 
-The browser passes Clerk sessions to FastAPI. Only the backend resolves local identities and checks workspace access. See the [deployment diagram](docs/deployment.md) and [roadmap](docs/roadmap.md). The [verification workflow](.github/workflows/verify.yml) covers both packages and a production container. Hosted checks are pending. The API supports publisher credentials, recipients, approved destinations, signed direct sends, history, manual replay and overview metrics. Automatic recovery remains future work.
+## Why I built this
 
-## A signed offer, three destinations
+I'm Pritish Reddy, a second-year B.Tech Computer Science student specializing in AI and Machine Learning. I wanted to build something beyond an API that creates and edits records. A webhook service gave me a way to learn how applications talk to each other, what happens when that conversation breaks, and how to isolate one customer’s data from another’s.
 
-A signing platform publishes `document.completed` for HireStack. The same event goes to three of HireStack’s services. Support gets a different answer for each one.
+I started with direct delivery. The API saves an event and then tries to deliver it during the same request. That let me follow the whole path in one place before adding a queue or a separate worker.
 
-| Destination | Observed result | Next action |
-| --- | --- | --- |
-| HR | HTTP 204 | Record the acknowledgement. |
-| Audit | HTTP 503 | Keep the failed attempt. Retry under the recovery policy when available. |
-| Analytics | Timeout | Check the receiver by delivery ID before replaying. It may already have saved the event. |
+## A look inside Sluice
 
-One event creates three logical deliveries. If audit succeeds on a second attempt, the history shows **one event, three deliveries and four attempts**. Other customers subscribed to the same event type receive nothing.
+After signing in with Clerk, you can create a workspace, manage publisher keys, register applications and subscribe endpoints to event types. The Overview shows workspace activity, delivery outcomes and timing. Events and Deliveries let you open individual records and inspect what happened on each attempt.
 
-## Explore the design
+![Sanitized dashboard showing event counts, delivery outcomes and a delivery trend chart](docs/assets/screenshots/dashboard.webp)
 
-- **Integrating a backend?** Follow [one publication](docs/workflow.md) from API key to receiver, then review the [receiver contract](docs/webhooks.md).
-- **Reviewing reliability?** See [where transactions end](docs/architecture.md#transaction-boundaries), [how failures are classified](docs/reliability.md) and [which tests would prove recovery](docs/testing.md).
-- **Exploring the console?** See [frontend architecture](docs/frontend.md) and [browser verification](web/README.md#verification).
-- **Contributing?** Start with [the current checkout](docs/contributing.md), the [12-table schema](docs/database.md) and the [build sequence](docs/roadmap.md).
+## How does it work?
 
-## Local development
+Imagine my signing app needs to notify **HireStack** when an offer letter is signed.
 
-The [current checkpoint](docs/progress.md) was verified in Linux on WSL with CPython 3.15.2, uv 0.14.0 and PostgreSQL 18.7. Install Git, [uv](https://docs.astral.sh/uv/getting-started/installation/), PostgreSQL server and client tools, Bash and OpenSSL. From a Linux checkout, run these commands before creating a local `.env`.
+1. **Create a workspace.** The workspace represents the company running the signing app. It keeps its keys, applications and delivery records together.
+2. **Register HireStack as an application.** Each customer application has its own ID. The publisher uses that ID to choose which customer to notify.
+3. **Add an endpoint.** This is the HTTPS address where HireStack receives updates. Subscribe it to `document.completed` so it receives that event type. An operator must approve the exact destination before sending.
+4. **Publish an event.** Send the application ID, an event type and a JSON object with the business data. The dashboard’s publishing playground generates a request for your backend to run.
+
+   ```json
+   {
+     "application_id": "99147655-a4ef-4c1f-8c22-5c47ef9be789",
+     "type": "document.completed",
+     "data": {"document_id": "offer-demo-42"}
+   }
+   ```
+
+5. **Find the event.** Copy its ID from the response and open it in Events. An event can have zero deliveries if no enabled subscription matches.
+6. **Inspect the delivery.** Follow the event to a destination, then open its attempts to see the HTTP status or error. The Overview trend chart summarizes results across deliveries.
+
+<details>
+<summary>See the setup screens and history views</summary>
+
+**Applications** lists customers and their application IDs.
+
+![Applications table with HireStack marked active](docs/assets/screenshots/applications.webp)
+
+**Endpoints** lists the selected application’s addresses and subscriptions. The receiver address is masked.
+
+![Enabled HireStack endpoint with one subscription and a redacted URL](docs/assets/screenshots/endpoints.webp)
+
+**Publishing playground** builds a request you can run from your server. It leaves the publisher key in an environment variable.
+
+![Publishing playground form and Python example with private values masked](docs/assets/screenshots/api-playground.webp)
+
+**Events** lists past publications. The capture predates the responsive history update.
+
+![Event history with event type, application, source and date](docs/assets/screenshots/events.webp)
+
+**Delivery trends** shows the overview chart. Open an individual delivery to see the attempts beneath it.
+
+![Overview chart breaking deliveries down by outcome](docs/assets/screenshots/delivery-history.webp)
+
+</details>
+
+## What if something goes wrong?
+
+I configured Webhook.site to return **503**, like a temporarily unavailable customer server. Sluice recorded the failure. I restored the receiver to **200**, then used manual replay. The original failure and the successful attempt stayed together in history.
+
+![Attempt timeline for one delivery showing HTTP 503 followed by HTTP 200](docs/assets/screenshots/delivery-replay.webp)
+
+The signed offer is the **event**. Notifying HireStack’s address is one **delivery**. Each try is an **attempt**. Keeping all three records lets me see which addresses were selected and which attempts worked. Replay keeps the same delivery ID and adds a fresh signature. A timeout is different from a 503 because the receiver may have saved the request before the response was lost. Check its inbox before replaying. [Replay rules](docs/reliability.md#replay-rules)
+
+## Did the webhook arrive?
+
+I used Webhook.site to see a request from the deployed backend. This capture shows a synthetic `sluice.test` event. I also sent a `document.completed` event through the publisher API. The receiving app gets the event ID, event type and JSON data.
+
+<img src="docs/assets/engineering/webhook-received.png" width="520" alt="Captured synthetic webhook JSON with the event identifier and data masked">
+
+- `webhook-id` identifies the delivery. A receiver can store it and use it to recognize repeat sends.
+- `webhook-timestamp` tells the receiver when this attempt was signed.
+- `webhook-signature` lets the receiver check the timestamp, delivery ID and original request body using its own endpoint secret.
+
+## How does the receiver check who sent it?
+
+Sluice uses **HMAC**, which produces a short signature from the message and a secret shared with that endpoint. The receiver checks the signature against the exact bytes it received. My test accepted the original webhook and rejected it after I added one byte. This detects changes to a message. HTTPS protects the connection in transit. [Receiver verification guide](docs/webhooks.md#verification-sequence) · [Signing diagram](docs/assets/diagrams/hmac-signing.svg)
+
+<img src="docs/assets/engineering/signature-verification.png" width="430" alt="Authentic webhook passed verification and the modified webhook was rejected">
+
+## Other things I tested
+
+<details>
+<summary>Subscription filtering and workspace isolation</summary>
+
+I published `document.deleted` to an application whose endpoint subscribed to `document.completed`. The event was saved and the console showed **No destinations matched**.
+
+<img src="docs/assets/engineering/subscription-filtering.webp" width="660" alt="Document deleted event with no matching destinations">
+
+I tried publishing to another workspace’s application using the wrong workspace key. The API returned **404**, the same status it uses for a missing application.
+
+<img src="docs/assets/engineering/tenant-isolation.png" width="650" alt="Cross-workspace publication returned HTTP 404">
+
+</details>
+
+<details>
+<summary>Key revocation, deployment health and automated checks</summary>
+
+After revoking a publisher key, I tried it again and received **401**.
+
+<img src="docs/assets/engineering/key-revocation.png" width="650" alt="Revoked publisher key returned HTTP 401">
+
+Railway uses `/ready` to check whether FastAPI can query PostgreSQL. This capture shows a deployment that reached a healthy state.
+
+<img src="docs/assets/engineering/deployment-health.png" width="600" alt="Railway shows deployment successful, one running replica and passing health">
+
+The GitHub Actions workflow tests the backend against two PostgreSQL versions, runs the web browser checks and exercises the Docker image. Use the linked runs for results from a specific revision.
+
+<img src="docs/assets/engineering/github-actions.png" width="250" alt="GitHub Actions screenshot showing four successful jobs">
+
+[Evidence and capture notes](docs/evidence.md) · [Revision-specific results](docs/testing.md#production-cleanup)
+
+</details>
+
+## How I built it
+
+The frontend is where people configure destinations and inspect results. FastAPI receives publisher events, checks workspace access, and saves the event and selected deliveries to PostgreSQL before sending anything. Clerk handles sign-in for the console. The receiving application verifies the signed HTTP request.
+
+![System architecture showing Next.js, Clerk sessions, publishers, FastAPI, PostgreSQL and external receivers](docs/assets/diagrams/system-architecture.svg)
+
+| Technology | What I used it for |
+| --- | --- |
+| FastAPI and Pydantic | Define request and response shapes and reject invalid publication input at the API. |
+| SQLAlchemy, asyncpg and PostgreSQL | Store events and their destinations together and enforce relationships between tenant-owned records. |
+| Alembic | Apply schema changes through explicit, reviewable migrations. |
+| Clerk, Next.js, React and TypeScript | Sign in, manage a workspace and inspect history from a typed web client. |
+| HTTPX and Standard Webhooks | Send bounded HTTPS requests and sign them using a format receivers can verify. |
+| Docker and GitHub Actions | Package the API as a non-root image and test the code and image before release. |
+| Vercel, Railway, Supabase and Cloudflare | Serve the web app, run the API, host PostgreSQL and resolve the public domain. |
+
+<details>
+<summary>Explore all nine architecture diagrams</summary>
+
+| Diagram | What you’ll learn |
+| --- | --- |
+| [System architecture](docs/architecture.md#components) | Who calls FastAPI and where delivery state lives |
+| [Database ERD](docs/database.md#relationships) | How the twelve tables connect |
+| [Webhook lifecycle](docs/architecture.md#transaction-boundaries) | What commits before each HTTP request |
+| [Authentication flow](docs/authentication.md#trust-and-rotation) | How Clerk sessions become local users |
+| [Multi-tenancy](docs/security.md#human-and-machine-access) | How workspace checks reject foreign resources |
+| [HMAC signing](docs/webhooks.md#verification-sequence) | What bytes the sender signs and the receiver verifies |
+| [Failure and replay](docs/reliability.md#delivery-state) | How the 503 and 200 attempts belong to one delivery |
+| [Deployment architecture](docs/deployment.md) | Which provider runs each part |
+| [CI and release](docs/testing.md#continuous-integration) | Which checks run before a release decision |
+
+</details>
+
+## Try it yourself
+
+**Explore online.** Visit [sluice.site](https://sluice.site) or read the [developer guides](https://sluice.site/docs).
+
+**Run locally.** Use Linux or WSL with Git, Bash, OpenSSL, PostgreSQL tools, uv and Node.js. This project uses Python 3.15 and was verified on Node.js 26.15.1. Install the locked Python environment and start the two loopback databases.
 
 ```bash
 uv sync --locked
 bash scripts/postgres.sh dev start
 bash scripts/postgres.sh test start
 uv run --locked pytest -q
-uv run --locked uvicorn sluice.main:build_app --factory --host localhost --port 8000 --no-access-log
 ```
 
-The [local setup](docs/contributing.md#local-postgresql) generates private settings for two loopback clusters. Development uses port 55432. Integration tests use only the separate test cluster on 55433. In another terminal, check both probes.
+Follow the [setup guide](docs/contributing.md#local-postgresql) to confirm the development database, apply the forward migration to `0002` and configure [your Clerk development instance](docs/authentication.md#local-browser-smoke-test). Start the API with `uv run --locked uvicorn sluice.main:build_app --factory --host localhost --port 8000 --no-access-log`. In a second terminal run `cd web`, `npm ci` and `npm run dev`. Open [localhost:3000](http://localhost:3000).
+
+Sign in, register HireStack and copy its application UUID. As the workspace owner, create a publisher key and save it when it is shown. Use an operator-approved destination you control or first try publishing with zero matching endpoints. In Bash, enter the local application ID and publisher key at the prompts. The key prompt hides input.
 
 ```bash
-curl http://localhost:8000/health
-curl http://localhost:8000/ready
+read -rp 'Local application UUID: ' SLUICE_APPLICATION_ID
+read -rsp 'Publisher API key: ' SLUICE_API_KEY
+printf '\n'
+printf 'Authorization: Bearer %s\n' "$SLUICE_API_KEY" |
+  curl --fail-with-body -sS http://localhost:8000/v1/events \
+    -H @- -H 'Content-Type: application/json' \
+    --data "{\"application_id\":\"$SLUICE_APPLICATION_ID\",\"type\":\"document.completed\",\"data\":{\"document_id\":\"offer-demo-42\"}}"
+unset SLUICE_API_KEY
 ```
 
-[Liveness](http://localhost:8000/health) returns `{"status":"ok"}` while the process responds. [Readiness](http://localhost:8000/ready) returns `{"status":"ready"}` after a successful database query or 503 with a matching `request_id` when unavailable. Both probes return `X-Request-ID`. See [Swagger UI](http://localhost:8000/docs), [OpenAPI](http://localhost:8000/openapi.json), [settings](docs/contributing.md#application-settings) and [contributor checks](docs/contributing.md#verification). Stop Uvicorn with Ctrl+C and stop each cluster with `bash scripts/postgres.sh test stop` and `bash scripts/postgres.sh dev stop`.
+A **201** means Sluice saved the event. The response includes its ID and the number of matching destinations. Open Events to see the publication and its delivery results. [First webhook walkthrough](docs/workflow.md)
 
-### Sign in locally
+<details>
+<summary>Preview the developer guides</summary>
 
-Use the [existing Clerk development application](docs/authentication.md#local-browser-smoke-test) and apply the forward migration to the confirmed local development database. Start FastAPI as above or restart it after changing settings. In `web/` run `npm ci` and `npm run dev`. Visit [localhost:3000](http://localhost:3000), sign in, create a workspace and verify its owner role after refresh. Both environment files stay private.
+![Searchable developer guides open to the introduction and webhook routing example](docs/assets/screenshots/api-documentation.webp)
 
-### Verification
+</details>
 
-Run `uv run --locked pytest -q` at the root with the disposable PostgreSQL cluster running. In `web/` run `npm run lint`, `npm run typecheck`, `npm test` and `npm run build` after installation. See [test isolation](docs/testing.md) and [frontend prerequisites](web/README.md). Authentication requires the development issuer and allowed origin in root `.env` and the matching Clerk keys in `web/.env.local`. Keep all real configuration untracked.
+<details>
+<summary>See the mobile landing page</summary>
 
-## Production preparation
+<img src="docs/assets/screenshots/mobile-view.webp" width="245" alt="Sluice landing page at phone width with sign-in and menu controls">
 
-The intended canonical origin is `https://sluice.site`. No hosted deployment has been verified. See the [release runbook](docs/deployment.md), [environment matrix](docs/production-environment.md) and [local Docker smoke test](docs/contributing.md#production-image). The backend image has no settings files and never migrates on startup. Keep hosted access gated on reviewed CI results, database permissions and a controlled receiver.
+The public guides and console have responsive layouts. This capture shows the public landing page. [Frontend architecture and browser checks](docs/frontend.md#browser-review)
 
-## Delivery boundary
+</details>
 
-Apply [revision `0002`](docs/contributing.md#prepare-development) and configure [webhook protection](docs/contributing.md#webhook-configuration) before using the [publication walkthrough](docs/workflow.md#publish-from-a-terminal). The backend commits events and logical deliveries before sending. The [local receiver test](docs/webhooks.md#local-receiver) exercises the full transport without external credentials. Owner replay is synchronous. Crashes can strand work. Durable scheduling and bounded retries remain future work. An HTTP acknowledgement tells us what the receiver returned. Only the receiver can confirm that its business operation completed.
+## Testing and verification
 
-The design excludes billing, strict ordering and exactly-once effects across external systems. See the [product requirements](docs/prd.md) for the scope of each milestone.
+At cleanup revision `d49f5bd`, the verification ran the same **235 backend tests**, including 38 integration cases, against each disposable database. The suite checks behavior such as whether a failed insert rolls back an event, whether two workspaces stay separate, and whether replay keeps its delivery ID.
+
+| PostgreSQL | Passed | Skipped | Coverage |
+| --- | ---: | ---: | ---: |
+| 17.12 | 235 | 0 | 97.22% |
+| 18.7 | 235 | 0 | 97.27% |
+
+The web build passed 13 tests and the console, public and marketing Chromium suites. The history controls were checked at eight widths. The Docker checks covered non-root execution, verified database TLS, migration reversal and reapplication, schema drift and shutdown. [Full verification record](docs/testing.md#production-cleanup) · [Four passing GitHub Actions jobs](https://github.com/pritish-reddy/Sluice-webhooks/actions/runs/50813701976)
+
+## What I learned
+
+A successful Docker build tells me that I have an image. I still need to see whether the application can load its settings and connect to the database. The same distinction shows up in delivery history. I can record a 200 from a receiver, while the receiving application is responsible for confirming that it saved the business change.
+
+I wrote down the deployment problems, the tests I ran and what I would change when I add workers. [Read my engineering journey](docs/engineering-journey.md)
+
+## What I want to improve next
+
+A slow endpoint can make the publisher wait. A process exit can also leave work unfinished. I want to save a durable work record with the event, then use a queue and workers to deliver it independently. After that, I plan to add bounded retries, protection against duplicate publications, a place to inspect exhausted deliveries, better tenant limits and more detailed monitoring. I’ve left load benchmarks and the larger timeout and recovery experiments for that phase. [Roadmap](docs/roadmap.md) · [Benchmark plan](docs/benchmarks.md)
+
+## Find what you need
+
+| I want to… | Start here |
+| --- | --- |
+| Run Sluice locally | [Setup and contributor checks](docs/contributing.md) |
+| Send my first webhook | [Customer walkthrough](docs/workflow.md) |
+| Understand the system and database | [Architecture](docs/architecture.md) · [Schema](docs/database.md) |
+| Learn about signing and workspace security | [Receiver guide](docs/webhooks.md) · [Security](docs/security.md) |
+| Read about failures and recovery | [Reliability](docs/reliability.md) · [Engineering journey](docs/engineering-journey.md) |
+| Understand how Sluice is deployed | [Deployment](docs/deployment.md) · [Operations](docs/operations.md) |
+| Review the evidence | [Screenshots](docs/evidence.md) · [Automated verification](docs/testing.md) |
+
+## Contributing and license
+
+Start with the [contributor guide](docs/contributing.md) and the [documentation index](docs/README.md). The repository currently has no top-level license. The bundled font has its own [license](web/src/app/fonts/OFL.txt).

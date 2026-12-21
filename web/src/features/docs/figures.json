@@ -1,0 +1,74 @@
+{
+  "quickstart": [
+    {
+      "path": "screenshots/api-playground.webp",
+      "width": 1601,
+      "height": 886,
+      "alt": "Publishing playground with the HireStack form and a Python example",
+      "caption": "The playground builds a request for your server. Use your own application ID and keep the key in the server’s environment."
+    }
+  ],
+  "applications": [
+    {
+      "path": "screenshots/applications.webp",
+      "width": 1917,
+      "height": 401,
+      "alt": "Applications table with HireStack marked active",
+      "caption": "An application groups one customer’s destinations and events. Its ID selects the customer at publication."
+    }
+  ],
+  "endpoints": [
+    {
+      "path": "screenshots/endpoints.webp",
+      "width": 1621,
+      "height": 887,
+      "alt": "An enabled endpoint with one subscription and its destination masked",
+      "caption": "One address can subscribe to several event types. Keep it disabled until the receiver knows its signing secret."
+    }
+  ],
+  "subscriptions": [
+    {
+      "path": "engineering/subscription-filtering.webp",
+      "width": 1276,
+      "height": 506,
+      "alt": "A document.deleted event shows No destinations matched",
+      "caption": "The owner published document.deleted while the endpoint subscribed to document.completed. The event exists with zero deliveries."
+    }
+  ],
+  "receiving": [
+    {
+      "path": "engineering/webhook-received.png",
+      "width": 612,
+      "height": 246,
+      "alt": "Receiver inspector shows a synthetic sluice.test body with fields masked",
+      "caption": "This request reached a controlled receiver from the deployed backend. The payload view alone does not prove signature verification."
+    }
+  ],
+  "signatures": [
+    {
+      "path": "diagrams/hmac-signing.svg",
+      "width": 1200,
+      "height": 779,
+      "alt": "Diagram of the delivery ID, timestamp, original bytes and endpoint key used in signing",
+      "caption": "The signature covers the original bytes. The receiver also checks freshness and stores the delivery ID for deduplication."
+    }
+  ],
+  "replay": [
+    {
+      "path": "screenshots/delivery-replay.webp",
+      "width": 1602,
+      "height": 962,
+      "alt": "Two attempts on one delivery, first HTTP 503 and then HTTP 200",
+      "caption": "The owner replayed the failed delivery after restoring the receiver. Both attempts stayed in history."
+    }
+  ],
+  "": [
+    {
+      "path": "diagrams/system-architecture.svg",
+      "width": 1200,
+      "height": 490,
+      "alt": "Architecture overview of Next.js, FastAPI, Clerk, PostgreSQL and webhook receivers",
+      "caption": "Your server publishes the event. Sluice selects matching addresses and records what each receiver returned."
+    }
+  ]
+}

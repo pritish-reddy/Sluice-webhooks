@@ -2,7 +2,7 @@
 
 [Documentation](README.md) / [Local setup](../web/README.md) / [REST contract](api.md)
 
-The public site, searchable developer guides and private console share one App Router project. Run it at [localhost:3000](http://localhost:3000) with the local API at [localhost:8000](http://localhost:8000). Deployment remains a separate milestone.
+The public site, searchable developer guides and private console share one App Router project. Run it at [localhost:3000](http://localhost:3000) with the local API at [localhost:8000](http://localhost:8000). Vercel serves the public site and dashboard at [sluice.site](https://sluice.site).
 
 ## Route ownership
 
@@ -29,7 +29,7 @@ The overview uses one to ninety UTC days supported by FastAPI. The UI offers tod
 
 [Global CSS](../web/src/app/globals.css) maps ink `#14152E`, violet `#5048FA`, blue `#29ABFF`, cloud `#F7F8FF` and white into text, accent, surface, border and status variables. The console has dark overrides, including portalled dialogs. Tailwind utilities handle local layout. Radix supplies dialog and menu keyboard behavior. Lucide supplies interface icons. Local Inter uses the [SIL license](../web/src/app/fonts/OFL.txt). The system monospace stack covers IDs and code.
 
-The owner-supplied Sluice kit is the source for [production brand variants](../web/public/brand), app icons, sharing preview and [marketing motion](../web/src/components/marketing/). The original 12-second canvas renderer pauses on reduced motion, visibility changes and intersection loss. It cleans up observers and frame handles. Keep source studies, screenshots, archives and videos outside tracked code. Keep the public site's marketing examples explicitly illustrative.
+The owner-supplied Sluice kit is the source for [production brand variants](../web/public/brand), app icons, sharing preview and [marketing motion](../web/src/components/marketing/). The original 12-second canvas renderer pauses on reduced motion, visibility changes and intersection loss. It cleans up observers and frame handles. Keep private captures and design studies outside the repository. Use the [reviewed documentation assets](evidence.md) for the public guides. Keep the public site's marketing examples explicitly illustrative.
 
 ### Marketing page
 
@@ -40,6 +40,10 @@ Keep the [home page](../web/src/app/page.tsx) in normal document flow. Use [mark
 - The [event diagram](../web/src/components/marketing/trace.tsx) uses original SVG paths inspired by [Magic UI Animated Beam](https://magicui.design/docs/components/animated-beam). Keep the labeled route readable at rest. Only run packets when the diagram and document are visible. Use [Motion](https://motion.dev/docs/react-scroll-animations) for on-screen entrances, preview changes and the closing artwork. Respect reduced motion and avoid pinning sections or taking over scroll input.
 
 ## Browser review
+
+The mobile capture shows the public landing page. The public suite also checks guide navigation and search at several widths. The authenticated console uses a separate browser fixture. [Mobile capture](assets/screenshots/mobile-view.webp)
+
+Website guides stage the allowlisted figures from `docs/assets/` into the web build. The same source files appear in the repository walkthrough. [Asset setup](../web/README.md#shared-documentation-figures)
 
 Use the [web checks](../web/README.md#verification). The public suite runs against a built local Next.js server in an anonymous browser. It checks menus, outcome switching, examples, documentation search, reduced motion and protected redirects. The console suite bundles actual components with synthetic identity, navigation and intercepted API responses in an isolated browser. It consumes production CSS. No test seam is exposed by the app. These checks are separate from [interactive verification](authentication.md#local-browser-smoke-test).
 

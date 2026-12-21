@@ -1,7 +1,9 @@
+import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowRight, ArrowUpRight } from "lucide-react";
 import { articles, docUrl } from "@/features/docs/articles";
+import figures from "@/features/docs/figures.json";
 import operations from "@/features/docs/reference.json";
 import { DocsNavigation } from "@/features/docs/navigation";
 import { Brand, repo } from "@/components/ui/brand";
@@ -74,6 +76,7 @@ def verify(raw_body: bytes, headers: dict):
 export default async function Docs(props: Props) {
   const a = await article(props);
   const i = articles.indexOf(a);
+  const images = figures[a.slug as keyof typeof figures] ?? [];
   const rows = articles.map((item) => ({
     title: item.title,
     group: item.group,
@@ -126,6 +129,18 @@ export default async function Docs(props: Props) {
                 <Code value={JSON.stringify(JSON.parse(special), null, 2)} />
               ) : null}
             </section>
+          ))}
+          {images.map(({ path, width, height, alt, caption }) => (
+            <figure className="docFigure" key={path}>
+              <Image
+                src={`/docs-media/${path}`}
+                width={width}
+                height={height}
+                alt={alt}
+                unoptimized
+              />
+              <figcaption>{caption}</figcaption>
+            </figure>
           ))}
           <div className="docsPager">
             {i > 0 && (

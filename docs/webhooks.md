@@ -24,7 +24,7 @@ webhook-signature: v1,<base64-signature>
 }
 ```
 
-| Value | Across a retry | Purpose |
+| Value | Across manual replay | Purpose |
 | --- | --- | --- |
 | Body `id` | Same for all destinations of the event | Correlate a business event |
 | `webhook-id` | Same for the selected endpoint | Deduplicate transmissions |
@@ -32,6 +32,8 @@ webhook-signature: v1,<base64-signature>
 | Timestamp and signature | Calculated at send time | Bind identity, freshness and body to the request |
 
 ## Verification sequence
+
+![Sign delivery ID, periods, timestamp and original body bytes with the endpoint key. The receiver checks freshness, signature and delivery identity.](assets/diagrams/hmac-signing.svg)
 
 Sluice uses the [Standard Webhooks specification](https://github.com/standard-webhooks/standard-webhooks/blob/main/spec/standard-webhooks.md) using HMAC-SHA256 and an established verifier. The sender and loopback receiver use the locked `standardwebhooks` library. The signing secret contains a `whsec_` prefix and a base64-encoded random 32-byte key. Rotation immediately retires the old key. Coordinate receiver updates before resuming sends.
 

@@ -1,34 +1,28 @@
 # Sluice documentation
 
-[Repository](../README.md) / **Documentation**
+[Repository](../README.md) · [Live guides](https://sluice.site/docs) · [Implementation checkpoint](progress.md)
 
-This is a design reference for the first release. The [implementation checkpoint](progress.md) records what runs locally and the next task. The [liveness](api.md#process-liveness) and [database readiness](api.md#database-readiness) probes run locally. [Dashboard routes](api.md#dashboard-routes) use [Clerk authentication](authentication.md). [Direct delivery](api.md#direct-webhook-api) and [receiver verification](webhooks.md) run locally. The verification pages describe how to collect evidence once the corresponding features exist.
+## Start here
 
-## Choose a starting point
+| I am here to… | Read this first |
+| --- | --- |
+| Get a quick feel for the project | [Product walkthrough](../README.md#how-does-it-work), [screenshots and evidence](evidence.md) and [the engineering journey](engineering-journey.md) |
+| Run the app or send an event | [Local setup](contributing.md), then [send your first webhook](workflow.md) |
+| Understand how I built it | [Nine architecture diagrams](architecture.md#architecture-diagrams), [the database](database.md) and [the decision records](decisions/README.md) |
 
-| I want to… | Start here | Then read |
-| --- | --- | --- |
-| Evaluate the product | [Product requirements](prd.md) | [Delivery guarantees](reliability.md) |
-| Send my first event | [Customer workflow](workflow.md) | [API contract](api.md) |
-| Build a receiver | [Signed webhooks](webhooks.md) | [Failure drills](testing.md#receiver-commits-before-timeout) |
-| Review the system | [Architecture](architecture.md) | [Database](database.md) · [Decision log](decisions/README.md) |
-| Trace a request | [HTTP infrastructure](http-infrastructure.md) | [Probe and error contracts](api.md) · [Local outage drill](operations.md#local-database-outage) |
-| Review tenant safety | [Security](security.md) | [Ownership constraints](database.md#ownership-constraints) |
-| Sign in locally | [Dashboard setup](../web/README.md) | [Clerk configuration and browser checklist](authentication.md) |
-| Explore the web app | [Frontend architecture](frontend.md) | [Web checks](../web/README.md#verification) · [Local guides](http://localhost:3000/docs) |
-| Work on the code | [Contributor guide](contributing.md) | [Build sequence](roadmap.md) · [Verification](testing.md) |
-| Prepare deployment | [Managed MVP runbook](deployment.md) | [Environment matrix](production-environment.md) · [Hosting decision](decisions/0004-managed-mvp.md) |
-| Evaluate a release | [Operations](operations.md) | [Benchmark protocol](benchmarks.md) |
+## Use the platform
 
-## Vocabulary
+- Set up [Clerk and a local account](authentication.md), then register an application and [publish a synthetic event](workflow.md).
+- Use the [REST API](api.md) and [error and request ID contracts](http-infrastructure.md) when integrating a publisher.
+- [Verify the incoming request](webhooks.md), check [delivery outcomes and manual replay](reliability.md), and review [authorization and destination policy](security.md).
+- Review the [web app and its data boundaries](frontend.md) if you work on the console or public guides.
 
-| Term | Meaning in Sluice | Example |
-| --- | --- | --- |
-| Workspace | Organization publishing events | SignFlow |
-| Application | One recipient within that organization | HireStack |
-| Endpoint | One configured HTTPS destination | HR service |
-| Event | A fact reported by the publisher | A document was completed |
-| Delivery | Obligation to notify one endpoint about one event | Notify HR about that document |
-| Attempt | A single recorded execution of the delivery | First request timed out |
+## Review or operate the system
 
-**Reading the status labels.** A draft describes a contract under review. Planned work has no implementation claim. A verified claim must identify the revision, environment and a reproducible check. Current release evidence belongs in [operations](operations.md).
+- [Deployment order](deployment.md), [production settings](production-environment.md) and [incident and rollback checks](operations.md)
+- [Automated tests and CI](testing.md), [owner-reported production evidence](evidence.md) and [benchmark methodology](benchmarks.md)
+- [Product requirements](prd.md), [roadmap](roadmap.md), [contributor instructions](contributing.md) and [progress](progress.md)
+
+## A few terms used throughout
+
+A **workspace** groups a publisher’s keys, customers and history. An **application** represents one customer within it. An **endpoint** is an HTTPS address registered for an application. An **event** is what happened. A **delivery** is the obligation to notify one endpoint about that event, and an **attempt** records one try. [Follow a sample publication](workflow.md)

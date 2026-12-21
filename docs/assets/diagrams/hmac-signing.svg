@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 779" width="1200" height="779" role="img" aria-labelledby="title desc" font-family="Inter, Arial, sans-serif">
+<title id="title">Signing the original bytes</title>
+<desc id="desc">Replay keeps the ID and body. Sluice signs with a new timestamp and the current key.</desc>
+<defs>
+<marker id="tip" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M1 1L7 4 1 7" fill="none" stroke="#7681ad" stroke-linejoin="round" stroke-width="1.6"/></marker>
+</defs>
+<rect x="1" y="1" width="1198" height="777" rx="22" fill="#f7f8ff" stroke="#dfe2f7" stroke-width="2"/>
+<g transform="translate(40 31) scale(0.32)"><defs><linearGradient id="su" x2="0.85" y2="1"><stop stop-color="#8464FF"/><stop offset="1" stop-color="#5145FF"/></linearGradient><linearGradient id="sd" x2="0.85" y2="1"><stop stop-color="#29ABFF"/><stop offset="1" stop-color="#4438EF"/></linearGradient></defs><path fill="url(#su)" d="M2 10Q2 -2 13 3L78 33Q87 37.5 78 41.5L43 55.5Q39 57 35 55L8 42Q2 39 2 32Z"/><path transform="rotate(180 42 60)" fill="url(#sd)" d="M2 10Q2 -2 13 3L78 33Q87 37.5 78 41.5L43 55.5Q39 57 35 55L8 42Q2 39 2 32Z"/></g>
+<text x="88" y="61" text-anchor="start" font-size="31" font-weight="700" fill="#14152e" >Signing the original bytes</text>
+<text x="1156" y="59" text-anchor="end" font-size="18" font-weight="650" fill="#5247ed" >SLUICE    /    06</text>
+<path d="M40 94H1160" fill="none" stroke="#dfe2f7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="40" y="137" width="320" height="94" rx="14" fill="#edecff" stroke="#aaa4fe" stroke-width="2"/>
+<text x="200.0" y="176" text-anchor="middle" font-size="24" font-weight="650" fill="#5247ed" >Delivery UUID</text>
+<text x="200.0" y="208" text-anchor="middle" font-size="20" font-weight="500" fill="#515573" >webhook-id</text>
+<rect x="440" y="137" width="320" height="94" rx="14" fill="#edecff" stroke="#aaa4fe" stroke-width="2"/>
+<text x="600.0" y="176" text-anchor="middle" font-size="24" font-weight="650" fill="#5247ed" >Unix seconds</text>
+<text x="600.0" y="208" text-anchor="middle" font-size="20" font-weight="500" fill="#515573" >webhook-timestamp</text>
+<rect x="840" y="137" width="320" height="94" rx="14" fill="#edecff" stroke="#aaa4fe" stroke-width="2"/>
+<g transform="translate(859 167) scale(1.41667)"><path fill="#14152e" d="M12.043 23.968c.479-.004.953-.029 1.426-.094a11.805 11.805 0 003.146-.863 12.404 12.404 0 003.793-2.542 11.977 11.977 0 002.44-3.427 11.794 11.794 0 001.02-3.476c.149-1.16.135-2.346-.045-3.499a11.96 11.96 0 00-.793-2.788 11.197 11.197 0 00-.854-1.617c-1.168-1.837-2.861-3.314-4.81-4.3a12.835 12.835 0 00-2.172-.87h-.005c.119.063.24.132.345.201.12.074.239.146.351.225a8.93 8.93 0 011.559 1.33c1.063 1.145 1.797 2.548 2.218 4.041.284.982.434 1.998.495 3.017.044.743.044 1.491-.047 2.229-.149 1.27-.554 2.51-1.228 3.596a7.475 7.475 0 01-1.903 2.084c-1.244.928-2.877 1.482-4.436 1.114a3.916 3.916 0 01-.748-.258 4.692 4.692 0 01-.779-.45 6.08 6.08 0 01-1.244-1.105 6.507 6.507 0 01-1.049-1.747 7.366 7.366 0 01-.494-2.54c-.03-1.273.225-2.553.854-3.67a6.43 6.43 0 011.663-1.918c.225-.178.464-.333.704-.479l.016-.007a5.121 5.121 0 00-1.441-.12 4.963 4.963 0 00-1.228.24c-.359.12-.704.27-1.019.45a6.146 6.146 0 00-.733.494c-.211.18-.42.36-.615.555-1.123 1.153-1.768 2.682-2.022 4.256-.15.973-.15 1.96-.091 2.95.105 1.395.391 2.787.945 4.062a8.518 8.518 0 001.348 2.173 8.14 8.14 0 003.132 2.23 7.934 7.934 0 002.113.54c.074.015.149.015.209.015zm-2.934-.398a4.102 4.102 0 01-.45-.228 8.5 8.5 0 01-2.038-1.534c-1.094-1.137-1.827-2.566-2.247-4.08a15.184 15.184 0 01-.495-3.172 12.14 12.14 0 01.046-2.082c.135-1.257.495-2.501 1.124-3.58a6.889 6.889 0 011.783-2.053 6.23 6.23 0 011.633-.9 5.363 5.363 0 013.522-.045c.029 0 .029 0 .045.03.015.015.045.015.06.03.045.016.104.045.165.074.239.12.479.271.704.42a6.294 6.294 0 012.097 2.502c.42.914.615 1.934.631 2.938.014 1.079-.18 2.157-.645 3.146a6.42 6.42 0 01-2.638 2.832c.09.03.18.045.271.075.225.044.449.074.688.074 1.468.045 2.892-.66 3.94-1.647.195-.18.375-.375.54-.585.225-.27.435-.54.614-.823.239-.375.435-.75.614-1.154a8.112 8.112 0 00.509-1.664c.196-1.004.211-2.022.149-3.026-.135-2.022-.673-4.045-1.842-5.724a9.054 9.054 0 00-.555-.719 9.868 9.868 0 00-1.063-1.034 8.477 8.477 0 00-1.363-.915 9.927 9.927 0 00-1.692-.598l-.3-.06c-.209-.03-.42-.044-.634-.06a8.453 8.453 0 00-1.015.016c-.704.045-1.412.16-2.112.337C5.799 1.227 2.863 3.566 1.3 6.67A11.834 11.834 0 00.238 9.801a11.81 11.81 0 00-.104 3.775c.12 1.02.374 2.023.778 2.977.227.57.511 1.124.825 1.648 1.094 1.783 2.683 3.236 4.51 4.24.688.39 1.408.69 2.157.944.226.074.45.15.689.21z"/></g>
+<text x="911" y="176" text-anchor="start" font-size="24" font-weight="650" fill="#5247ed" >Raw body</text>
+<text x="911" y="208" text-anchor="start" font-size="20" font-weight="500" fill="#515573" >Exact saved bytes</text>
+<path d="M200 233V265H430V293" fill="none" stroke="#7681ad" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+<path d="M600 233V293" fill="none" stroke="#7681ad" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+<path d="M1000 233V265H770V293" fill="none" stroke="#7681ad" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+<rect x="296" y="300" width="608" height="94" rx="14" fill="#fff" stroke="#cdd4ef" stroke-width="2"/>
+<text x="600.0" y="339" text-anchor="middle" font-size="24" font-weight="650" fill="#14152e" >id  +  &quot;.&quot;  +  timestamp  +  &quot;.&quot;  +  body</text>
+<text x="600.0" y="371" text-anchor="middle" font-size="20" font-weight="500" fill="#515573" >Concatenate bytes without reserializing JSON</text>
+<rect x="40" y="456" width="320" height="94" rx="14" fill="#fff" stroke="#cdd4ef" stroke-width="2"/>
+<text x="200.0" y="495" text-anchor="middle" font-size="24" font-weight="650" fill="#14152e" >Endpoint key</text>
+<text x="200.0" y="527" text-anchor="middle" font-size="20" font-weight="500" fill="#515573" >Secret bytes</text>
+<path d="M362 503H433" fill="none" stroke="#7681ad" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+<path d="M600 396V449" fill="none" stroke="#7681ad" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+<rect x="440" y="456" width="320" height="94" rx="14" fill="#14152e" stroke="#14152e" stroke-width="2"/>
+<g transform="translate(459 486) scale(1.41667)"><path fill="#fff" d="M11.858 0c-.978.005-1.913.088-2.736.234C6.7.662 6.26 1.558 6.26 3.21v2.182h5.725v.727H4.111c-1.664 0-3.121 1-3.577 2.903-.526 2.181-.549 3.542 0 5.82.407 1.694 1.379 2.902 3.043 2.902h1.969v-2.616c0-1.89 1.635-3.557 3.576-3.557h5.72c1.591 0 2.862-1.31 2.862-2.91v-5.45c0-1.553-1.309-2.718-2.863-2.977A18 18 0 0 0 11.858 0M8.762 1.755c.591 0 1.074.491 1.074 1.095 0 .601-.483 1.087-1.074 1.087A1.08 1.08 0 0 1 7.688 2.85c0-.604.48-1.095 1.074-1.095m9.656 4.364v2.543c0 1.971-1.671 3.63-3.577 3.63H9.122c-1.566 0-2.862 1.34-2.862 2.91v5.452c0 1.551 1.349 2.464 2.862 2.91 1.813.532 3.55.628 5.72 0 1.44-.418 2.862-1.258 2.862-2.91V18.47h-5.719v-.727h8.582c1.664 0 2.284-1.16 2.862-2.903.598-1.793.573-3.518 0-5.819-.41-1.656-1.196-2.903-2.862-2.903zm-3.216 13.807a1.08 1.08 0 0 1 1.074 1.088c0 .604-.48 1.094-1.074 1.094-.592 0-1.075-.49-1.075-1.094 0-.601.483-1.088 1.075-1.088"/></g>
+<text x="511" y="495" text-anchor="start" font-size="23" font-weight="650" fill="#fff" >HMAC-SHA256</text>
+<text x="511" y="527" text-anchor="start" font-size="20" font-weight="500" fill="#d6d9ff" >Base64 digest</text>
+<path d="M762 503H833" fill="none" stroke="#7681ad" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+<rect x="840" y="456" width="320" height="94" rx="14" fill="#e4f7f0" stroke="#a3d9ca" stroke-width="2"/>
+<text x="1000.0" y="495" text-anchor="middle" font-size="24" font-weight="650" fill="#087653" >webhook-signature</text>
+<text x="1000.0" y="527" text-anchor="middle" font-size="20" font-weight="500" fill="#515573" >v1,&lt;encoded digest&gt;</text>
+<path d="M1000 552V648H758" fill="none" stroke="#7681ad" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+<rect x="40" y="601" width="710" height="94" rx="14" fill="#edecff" stroke="#aaa4fe" stroke-width="2"/>
+<text x="395.0" y="640" text-anchor="middle" font-size="22" font-weight="650" fill="#5247ed" >Verify freshness and signature at the receiver</text>
+<text x="395.0" y="672" text-anchor="middle" font-size="20" font-weight="500" fill="#515573" >Deduplicate the delivery ID before applying a business effect.</text>
+<text x="42" y="748" text-anchor="start" font-size="20" font-weight="500" fill="#515573" >Replay keeps the ID and body. Sluice signs with a new timestamp and the current key.</text>
+
+</svg>

@@ -102,7 +102,7 @@ Use [the web setup](../web/README.md) with npm in `web/` and the existing [Clerk
 
 For interface changes follow the [visual review](frontend.md#browser-review) and [browser commands](../web/README.md#verification). Keep captures outside the repository. Regenerate `npm run docs:reference` in `web/` against development FastAPI on localhost:8000 when routes change. Review generated fields and corresponding examples.
 
-The [GitHub Actions checks](deployment.md#release-boundaries) follow the same package boundaries. No hosted CI result has been recorded.
+The [GitHub Actions checks](deployment.md#release-boundaries) follow the same package boundaries. See [the cleanup matrix and hosted jobs](testing.md#production-cleanup) for a verified example.
 
 ## Application settings
 

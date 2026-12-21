@@ -38,3 +38,7 @@ npm run test:marketing
 The marketing suite uses synthetic examples on the home page and checks that they send no requests to the local API. Use a configured local build for the real sign-in page. The console fixture bundles synthetic adapters solely inside the test process. Its styles come from the latest production build. Set `SLUICE_SCREENSHOTS` to a temporary directory outside the checkout for visual review. Public smoke tests run signed out. Verify [real Clerk sign-in](../docs/authentication.md#local-browser-smoke-test) separately.
 
 With the default local FastAPI server running on port 8000, `npm run docs:reference` refreshes the public method and field index. Review `git diff` for intended changes and update article text and typed client contracts together. The deployed site needs no live schema endpoint. Rebuild after changing the public API base, Clerk publishable key or site URL.
+
+## Shared documentation figures
+
+`npm run dev` and `npm run build` stage the figures listed in [the manifest](src/features/docs/figures.json) from the repository’s [canonical assets](../docs/assets/). The generated `public/docs-media/` folder is ignored. Add the caption and alternative text to the manifest when publishing a new figure. For a Vercel build rooted at `web/`, enable **Include source files outside of the Root Directory** so the build can read `docs/assets/`. See the [Vercel monorepo settings](https://vercel.com/docs/monorepos/monorepo-faq).

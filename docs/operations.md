@@ -1,8 +1,8 @@
 # Operating the service
 
-[Documentation](README.md) / **Operations** · Pre-deployment runbook
+[Documentation](README.md) / **Operations** · Service runbook
 
-Follow the [managed deployment plan](deployment.md) for environment ownership and promotion gates. No production environment or public URL has been verified. This runbook describes the checks an operator should perform before the first release. Record actual deployment commands, service names and recovery times when infrastructure exists.
+The operator reports the direct MVP deployed at [sluice.site](https://sluice.site). Use the [deployment runbook](deployment.md) to identify the active revisions and the [verification record](testing.md#production-cleanup) to check what was exercised in isolation. A green CI run does not identify the production build.
 
 ## Local database outage
 
@@ -78,9 +78,9 @@ Use the [environment matrix](production-environment.md) to check names and scope
 | Local foundation | Revision, migration head and test output | [Day 01 verified locally](progress.md#local-evidence) |
 | Authentication and isolation | Real Clerk smoke test and negative authorization cases | [Passed locally](progress.md#day-01-acceptance) |
 | Direct backend | P04–P08 and P11, isolated receiver | [Verified locally](testing.md#direct-delivery-checks) |
-| Release preparation | Locked checks, migration and image rehearsals | [Verified locally](progress.md#local-evidence), hosted CI pending |
+| Release preparation | Locked checks, migration and image rehearsals | [Local matrix and all four hosted jobs passed](testing.md#production-cleanup) at `d49f5bd` |
 | Supabase connectivity | WSL `psql`, shared session pooler 5432, TLS 1.3 | Operator reported PostgreSQL 17.12 in Singapore. Railway, asyncpg and certificate checks on that endpoint pending |
-| Hosted demo | Approved destinations, limits and deployment smoke results | Pending |
+| Hosted MVP | Sign-in, migration head, runtime privileges, readiness, DNS and controlled receiver | [Owner-reported smoke checks](evidence.md#release-evidence). Confirm the live revision for each release. |
 | Reliability | Timeout drill and recovery reconciliation | Pending |
 | Performance | [Comparable runs](benchmarks.md) and resource usage | Pending |
 | Restore and rollback | Tested procedure, elapsed time and outstanding risks | Pending |

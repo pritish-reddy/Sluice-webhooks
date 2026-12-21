@@ -2,7 +2,7 @@
 
 [Documentation](README.md) / **Integration** · Direct API walkthrough
 
-SignFlow wants to notify HireStack whenever an offer is signed. Use a synthetic agreement and a controlled receiver for the first integration. The hosted demo is pending.
+SignFlow wants to notify HireStack whenever an offer is signed. Use a synthetic agreement and a controlled receiver for the first integration. The [hosted console](https://sluice.site/dashboard) accepts operator-approved destinations. Check approval before sending.
 
 ## Prepare a destination
 
@@ -16,20 +16,19 @@ SignFlow wants to notify HireStack whenever an offer is signed. Use a synthetic 
 
 The dashboard uses a human session. The publisher uses its workspace credential. The receiver holds only its endpoint signing material.
 
+From the console, open [Applications](assets/screenshots/applications.webp), then inspect the application's [endpoint list](assets/screenshots/endpoints.webp). The [playground](assets/screenshots/api-playground.webp) explains the request before you send it from your server.
+
 ## Follow one publication
 
-```mermaid
-flowchart TD
-    A["Offer signed"] --> B["Publish for HireStack"]
-    B --> C{"Matching endpoints?"}
-    C -->|"None"| D["Persist event with zero deliveries"]
-    C -->|"Three"| E["Commit event plus three deliveries"]
-    E --> F["HR acknowledges"]
-    E --> G["Audit returns 503"]
-    E --> H["Analytics times out"]
-    G --> I["Inspect attempt history"]
-    H --> I
-```
+Suppose three HireStack endpoints subscribe to `document.completed`. The following outcomes illustrate one publication. The [recorded replay](evidence.md#delivery-replay) shows a separate real attempt history.
+
+| Endpoint | Observed result | Decision |
+| --- | --- | --- |
+| HR | 204 | Leave this delivery closed. |
+| Audit | 503 | Resolve the receiver issue and check duplicate protection before owner replay. |
+| Analytics | Timeout | Check the receiver inbox for the delivery ID before taking action. |
+
+If Audit succeeds on replay, the history shows one event, three deliveries and four attempts. A different application subscribed to the same type receives nothing.
 
 1. Publish the [example event](api.md#publish-an-event). Save the event UUID. A 201 confirms creation.
 2. Read the event’s deliveries. Identify which endpoint acknowledged and which require investigation.
@@ -41,7 +40,7 @@ flowchart TD
 
 | Symptom | Check first | Safe next step |
 | --- | --- | --- |
-| No event ID returned | Did the connection fail before or after the request was sent? | Check history. Reuse the original idempotency key only when the feature is supported. |
+| No event ID returned | Did the connection fail before or after the request was sent? | Check application history. Each resubmission can create another event. |
 | Event has zero deliveries | Application, exact event type and enabled destinations at publication time | Correct configuration and send a synthetic test. New subscriptions do not rewrite history. |
 | Receiver returned 401 | Verification timestamp, endpoint secret version and original request bytes | Compare redacted diagnostics with the [receiver guide](webhooks.md). |
 | Received 204 but HR remains unchanged | Receiver’s internal processing record | Ask the receiver for the business outcome. Avoid blind resends. |

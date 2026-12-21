@@ -1,6 +1,47 @@
-# Verification plan
+# Engineering verification
 
-[Documentation](README.md) / **Quality** · Local application verified
+[Documentation](README.md) / [Release evidence](operations.md#release-evidence) / [Contributor checks](contributing.md#verification)
+
+## Production cleanup
+
+[PR #3](https://github.com/pritish-reddy/Sluice-webhooks/pull/3) tested [`d49f5bd83edbe85917f453d34f8e6c61c2b3103d`](https://github.com/pritish-reddy/Sluice-webhooks/commit/d49f5bd83edbe85917f453d34f8e6c61c2b3103d). The merge commit on `main` is `9bc01d4`. The database revision is Alembic `0002`.
+
+### Local PostgreSQL results
+
+| Disposable server | Unit | API | Integration | Passed | Skipped | Combined coverage |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| PostgreSQL 17.12 | 140 | 57 | 38 | **235** | 0 | **97.22%** |
+| PostgreSQL 18.7 | 140 | 57 | 38 | **235** | 0 | **97.27%** |
+
+These are two executions of the same suite. Both cleared the 97% threshold. Each run started from an empty disposable database, reached `0002` and passed `alembic check`. The [schema test](../tests/integration/test_foundation.py) reversed to base and reapplied both migrations inside an isolated schema. The runner found no leftover test schemas or client sessions.
+
+### Hosted checks
+
+All four jobs in [Verify run 50813701976](https://github.com/pritish-reddy/Sluice-webhooks/actions/runs/50813701976) passed. The links below identify the hosted jobs. The percentages above come from the local runs.
+
+| Job | What it exercises |
+| --- | --- |
+| [PostgreSQL 17.12](https://github.com/pritish-reddy/Sluice-webhooks/actions/runs/50813701976/job/156818105395) and [PostgreSQL 18.7](https://github.com/pritish-reddy/Sluice-webhooks/actions/runs/50813701976/job/156818105869) | Locked dependencies, Ruff, strict mypy, hooks, migrations, pytest and package build |
+| [Production image](https://github.com/pritish-reddy/Sluice-webhooks/actions/runs/50813701976/job/156818105937) | Non-root UID 10001, dynamic port, TLS and hostname checks, role separation, liveness, readiness and SIGTERM on both database versions |
+| [Frontend and Chromium](https://github.com/pritish-reddy/Sluice-webhooks/actions/runs/50813701976/job/156818105977) | Locked npm install, lint, types, 13 tests, production build, synthetic console, anonymous public routes and interactive marketing |
+
+### What changed under test
+
+- A [startup failure](../tests/api/test_app.py) during verifier construction leaves no partial app state. [Log tests](../tests/api/test_http_infrastructure.py) preserve the generated request ID while excluding unrelated context.
+- The [history regression](../web/tests/console.browser.mjs) checks Open, Apply filters and Reset on both Events and Deliveries at 320, 375, 390, 768, 1024, 1280, 1440 and 1920 px. It measures text lines and bounds. An additional local pass covered 24 widths, invalid input, empty results and reset.
+- Browser automation uses a synthetic session for the console. Production sign-in, live receiver effects, restore time and sustained throughput require independent evidence.
+
+### Reproduce the matrix
+
+Use a fresh checkout of the tested revision with Docker, uv, Python 3.15.2 and a free loopback port 55433. Keep all private settings out of this checkout. The [guarded runner](../scripts/ci-postgres.sh) refuses existing configuration. Run the two versions sequentially.
+
+```bash
+uv sync --locked
+bash scripts/ci-postgres.sh 17.12
+bash scripts/ci-postgres.sh 18.7
+```
+
+Use the [image checks](contributing.md#production-image) and [web checks](../web/README.md#verification) to reproduce the other jobs.
 
 ## Local tests
 
@@ -11,6 +52,8 @@
 - [HTTP regression tests](../tests/api/test_http_infrastructure.py) cover concurrent request IDs, application log correlation, safe error diagnostics, failed log sinks, propagation, successful and interrupted streams, positive and negative preflight and ASGI lifespan. The cancellation test observes the request task after middleware unwinds, then verifies that its parent's context was unaffected. [Origin tests](../tests/unit/test_http_settings.py) cover defaults, explicit empty lists and validation.
 
 ## Continuous integration
+
+![Two PostgreSQL versions, frontend Chromium and a production image run as four jobs. Migration and deployment remain separate release operations.](assets/diagrams/ci-cd-pipeline.svg)
 
 [Verify](../.github/workflows/verify.yml) runs on pull requests to `main`, pushes to `main` or `feat/webhook-mvp` and manual dispatch. Three job definitions use read-only checkout with pinned actions. The backend builds the package, checks migrations and runs the full suite on separate PostgreSQL 17.12 and 18.7 services. The [pinned images](../scripts/postgres-image.sh) are checked against the running server version and each starts with an empty public schema. The [runner](../scripts/ci-postgres.sh) verifies the database, login and server port before migration, requires all three suites, rejects skipped cases and requires 97% combined coverage. Reversal stays inside the existing rolled-back schemas.
 
