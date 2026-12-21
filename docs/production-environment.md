@@ -75,7 +75,7 @@ Follow the [production instance steps](deployment.md#identity-and-origins). Cler
 
 ## GitHub Actions
 
-No cloud credentials or repository secrets. GitHub sets `CI=true`. The [workflow](../.github/workflows/verify.yml) uses public `NEXT_TELEMETRY_DISABLED=1` and `NEXT_PUBLIC_API_BASE_URL=https://api.example`. The runner generates temporary secret `POSTGRES_PASSWORD` and `DATABASE_URL` values with `PGPORT=55433`, `SLUICE_ENVIRONMENT=test` and `DATABASE_SSL_MODE=disable` on loopback. Image tests generate separate disposable TLS and application keys. Never reuse fixtures.
+The verification workflow needs no cloud credentials or repository secrets. GitHub sets `CI=true`; the [workflow](../.github/workflows/verify.yml) uses public `NEXT_TELEMETRY_DISABLED=1` and `NEXT_PUBLIC_API_BASE_URL=https://api.example`. The runner generates temporary secret `POSTGRES_PASSWORD` and `DATABASE_URL` values with `PGPORT=55433`, `SLUICE_ENVIRONMENT=test` and `DATABASE_SSL_MODE=disable` on loopback. Image tests generate separate disposable TLS and application keys. The [container publisher](../.github/workflows/publish-image.yml) uses the per-run `GITHUB_TOKEN` with only `contents: read` and `packages: write` for GHCR, plus the `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` repository secrets for Docker Hub. Keep those registry credentials out of logs and other workflows.
 
 ## Local development
 

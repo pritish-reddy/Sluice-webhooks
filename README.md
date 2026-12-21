@@ -26,6 +26,11 @@
   <a href="Dockerfile"><img src="https://img.shields.io/badge/-Docker-2496ED?logo=docker&logoColor=white" alt="Docker"></a>
 </p>
 
+<p align="center">
+  <a href="https://hub.docker.com/r/pritishreddy/sluice-webhooks"><img src="https://img.shields.io/badge/Docker%20Hub-Sluice%20image-2496ED?logo=docker&logoColor=white" alt="Sluice Docker Hub image"></a>
+  <a href="https://github.com/pritish-reddy/Sluice-webhooks/pkgs/container/sluice-webhooks"><img src="https://img.shields.io/badge/Container%20image-GHCR-2496ED?logo=docker&logoColor=white" alt="Sluice container image on GitHub Container Registry"></a>
+</p>
+
 <hr>
 
 <h3 align="center">This is an MVP, not the final product. Bugs are expected, so please report any you find.</h3>
@@ -201,6 +206,18 @@ The frontend is where people configure destinations and inspect results. FastAPI
 ## Try it yourself
 
 **Explore online.** Visit [sluice.site](https://sluice.site) or read the [developer guides](https://sluice.site/docs).
+
+**Pull the release image.** After the images are published and public, pull a pinned release or the latest stable image.
+
+```bash
+# Docker Hub
+docker pull pritishreddy/sluice-webhooks:v0.1.0
+docker pull pritishreddy/sluice-webhooks:latest
+
+# GitHub Container Registry
+docker pull ghcr.io/pritish-reddy/sluice-webhooks:v0.1.0
+docker pull ghcr.io/pritish-reddy/sluice-webhooks:latest
+```
 
 **Run locally.** Use Linux or WSL with Git, Bash, OpenSSL, PostgreSQL tools, uv and Node.js. This project uses Python 3.15 and was verified on Node.js 26.15.1. Install the locked Python environment and start the two loopback databases.
 

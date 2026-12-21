@@ -1,0 +1,147 @@
+name: Publish container image
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Published release tag to publish
+        required: true
+        default: v0.1.0
+        type: string
+      update_latest:
+        description: Update latest only for the current latest stable release
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  publish:
+    name: Publish to GHCR and Docker Hub
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Resolve and validate release tag
+        id: release
+        env:
+          RELEASE_EVENT_TAG: ${{ github.event.release.tag_name }}
+          MANUAL_TAG: ${{ inputs.tag }}
+          IS_PRERELEASE: ${{ github.event.release.prerelease || false }}
+          UPDATE_LATEST_INPUT: ${{ inputs.update_latest || false }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          tag="${RELEASE_EVENT_TAG:-$MANUAL_TAG}"
+          if [[ ! "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Expected a version tag such as v0.1.0."
+            exit 1
+          fi
+
+          if ! published_tag="$(gh api "repos/${GITHUB_REPOSITORY}/releases/tags/${tag}" --jq .tag_name)"; then
+            echo "::error::No published GitHub release exists for ${tag}."
+            exit 1
+          fi
+          if [[ "$published_tag" != "$tag" ]]; then
+            echo "::error::The GitHub release tag does not match ${tag}."
+            exit 1
+          fi
+
+          publish_latest=false
+          if [[ "$GITHUB_EVENT_NAME" == "release" && "$IS_PRERELEASE" != "true" ]]; then
+            if ! latest_tag="$(gh api "repos/${GITHUB_REPOSITORY}/releases/latest" --jq .tag_name)"; then
+              echo "::error::Could not determine the latest stable GitHub release."
+              exit 1
+            fi
+            if [[ "$latest_tag" == "$tag" ]]; then
+              publish_latest=true
+            fi
+          elif [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" && "$UPDATE_LATEST_INPUT" == "true" ]]; then
+            if ! latest_tag="$(gh api "repos/${GITHUB_REPOSITORY}/releases/latest" --jq .tag_name)"; then
+              echo "::error::Could not determine the latest stable GitHub release."
+              exit 1
+            fi
+            if [[ "$latest_tag" != "$tag" ]]; then
+              echo "::error::Only the latest stable release may update the latest image tag."
+              exit 1
+            fi
+            publish_latest=true
+          fi
+
+          echo "tag=${tag}" >> "$GITHUB_OUTPUT"
+          echo "publish_latest=${publish_latest}" >> "$GITHUB_OUTPUT"
+
+      - name: Check out the release tag
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ steps.release.outputs.tag }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Verify the checked-out tag
+        env:
+          RELEASE_TAG: ${{ steps.release.outputs.tag }}
+        run: |
+          if ! tag_commit="$(git rev-parse "refs/tags/${RELEASE_TAG}^{commit}")"; then
+            echo "::error::The published release tag is missing from the checkout."
+            exit 1
+          fi
+          head_commit="$(git rev-parse HEAD)"
+          if [[ "$tag_commit" != "$head_commit" ]]; then
+            echo "::error::The checkout does not match the published release tag."
+            exit 1
+          fi
+
+      - name: Log in to GitHub Container Registry
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: printf '%s' "$GHCR_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+
+      - name: Log in to Docker Hub
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          if [[ -z "$DOCKERHUB_USERNAME" || -z "$DOCKERHUB_TOKEN" ]]; then
+            echo "::error::Set the DOCKERHUB_USERNAME and DOCKERHUB_TOKEN repository secrets."
+            exit 1
+          fi
+          printf '%s' "$DOCKERHUB_TOKEN" | docker login --username "$DOCKERHUB_USERNAME" --password-stdin
+
+      - name: Build and publish the release images
+        env:
+          GHCR_IMAGE: ghcr.io/pritish-reddy/sluice-webhooks
+          DOCKERHUB_IMAGE: pritishreddy/sluice-webhooks
+          RELEASE_TAG: ${{ steps.release.outputs.tag }}
+          PUBLISH_LATEST: ${{ steps.release.outputs.publish_latest }}
+        run: |
+          docker buildx create --name "sluice-${GITHUB_RUN_ID}" --driver docker-container --use
+          docker buildx inspect --bootstrap
+
+          local_image="sluice-release:${RELEASE_TAG}"
+          revision="$(git rev-parse HEAD)"
+
+          docker buildx build \
+            --platform linux/amd64 \
+            --label "org.opencontainers.image.source=https://github.com/${GITHUB_REPOSITORY}" \
+            --label "org.opencontainers.image.version=${RELEASE_TAG}" \
+            --label "org.opencontainers.image.revision=${revision}" \
+            --cache-from type=gha \
+            --cache-to type=gha,mode=max \
+            --tag "$local_image" \
+            --load .
+
+          tags=("${RELEASE_TAG}" "sha-${revision}")
+          if [[ "$PUBLISH_LATEST" == "true" ]]; then
+            tags+=("latest")
+          fi
+
+          for image in "$GHCR_IMAGE" "$DOCKERHUB_IMAGE"; do
+            for tag in "${tags[@]}"; do
+              docker tag "$local_image" "${image}:${tag}"
+              docker push "${image}:${tag}"
+            done
+          done
