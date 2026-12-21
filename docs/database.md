@@ -13,6 +13,10 @@
 | Configuration | [applications](#applications), [endpoints](#endpoints), [endpoint_subscriptions](#endpoint_subscriptions), [endpoint_secrets](#endpoint_secrets) | Select and sign for the intended recipient |
 | Delivery | [events](#events), [deliveries](#deliveries), [delivery_attempts](#delivery_attempts) | Record the business fact and each transmission |
 
+## Version compatibility
+
+Target PostgreSQL 17.12 on Supabase and retain PostgreSQL 18.7 locally. Revisions `0001` and `0002` use identity columns, [`gen_random_uuid()`](https://www.postgresql.org/docs/17/functions-uuid.html), JSONB, partial indexes and composite references. The application uses ordinary `RETURNING`, conflict handling, timestamp functions and row locks. The SQL review found no dependence on [PostgreSQL 18 additions](https://www.postgresql.org/docs/18/release-18.html) such as UUIDv7 or `OLD` and `NEW` in `RETURNING`. Verify each revision and real queries on [both versions](testing.md#continuous-integration). Local Docker results cannot establish hosted pooler behavior.
+
 ## Connection management
 
 For managed connection limits and Data API controls see [deployment](deployment.md#database-and-schema).
@@ -20,6 +24,10 @@ For managed connection limits and Data API controls see [deployment](deployment.
 The [implemented application](architecture.md#database-request-flow) uses SQLAlchemy 2.x with the asyncpg dialect. `create_async_engine` selects SQLAlchemy's [async-compatible queue pool](https://docs.sqlalchemy.org/en/21/core/pooling.html). No second driver pool exists. The [settings reference](contributing.md#database-settings) lists limits in seconds.
 
 Each engine can check out up to `pool_size + max_overflow` connections. The initial five persistent slots plus five overflow slots allow ten per process. Four single-app Uvicorn processes can therefore use 40 connections. Multiply again by replica count and reserve database capacity for administrators, migrations and future workers. Pools start empty and discard excess connections on return.
+
+For production budget 2 persistent slots and 1 overflow slot per process initially, allowing 6 across a rolling replacement plus separate operator capacity. Production asyncpg connections request `search_path=sluice` for both roles. Keep that dedicated schema outside the Data API. Existing local schemas stay unchanged. This namespace separates hosted data from exposed schemas. Workspace boundaries still depend on scoped application queries.
+
+Online Alembic locks the current database with `pg_try_advisory_xact_lock(736586221, 1)` in its DDL transaction. Competing invocations fail immediately. Production also checks `current_schema()` before running migrations. Commit, rollback or disconnect releases the lock. Coordinate the whole release separately because the lock covers one command.
 
 ### Session and transaction ownership
 

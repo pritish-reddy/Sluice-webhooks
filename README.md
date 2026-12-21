@@ -15,7 +15,7 @@
 | Schema | Alembic and native WSL PostgreSQL | Supabase PostgreSQL |
 | Identity | Clerk development instance and FastAPI authorization | Separate production Clerk instance |
 
-The browser passes Clerk sessions to FastAPI. Only the backend resolves local identities and checks workspace access. See the [deployment diagram](docs/deployment.md) and [roadmap](docs/roadmap.md). GitHub Actions is planned. The API supports publisher credentials, recipients, approved destinations, signed direct sends, history, manual replay and overview metrics. Automatic recovery remains future work.
+The browser passes Clerk sessions to FastAPI. Only the backend resolves local identities and checks workspace access. See the [deployment diagram](docs/deployment.md) and [roadmap](docs/roadmap.md). The [verification workflow](.github/workflows/verify.yml) covers both packages and a production container. Hosted checks are pending. The API supports publisher credentials, recipients, approved destinations, signed direct sends, history, manual replay and overview metrics. Automatic recovery remains future work.
 
 ## A signed offer, three destinations
 
@@ -64,6 +64,10 @@ Use the [existing Clerk development application](docs/authentication.md#local-br
 ### Verification
 
 Run `uv run --locked pytest -q` at the root with the disposable PostgreSQL cluster running. In `web/` run `npm run lint`, `npm run typecheck`, `npm test` and `npm run build` after installation. See [test isolation](docs/testing.md) and [frontend prerequisites](web/README.md). Authentication requires the development issuer and allowed origin in root `.env` and the matching Clerk keys in `web/.env.local`. Keep all real configuration untracked.
+
+## Production preparation
+
+The intended canonical origin is `https://sluice.site`. No hosted deployment has been verified. See the [release runbook](docs/deployment.md), [environment matrix](docs/production-environment.md) and [local Docker smoke test](docs/contributing.md#production-image). The backend image has no settings files and never migrates on startup. Keep hosted access gated on reviewed CI results, database permissions and a controlled receiver.
 
 ## Delivery boundary
 

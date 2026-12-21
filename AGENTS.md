@@ -18,6 +18,10 @@ Use a single Codex workflow across both packages. Start from the checkout and th
 - FastAPI owns business authorization. Keep database access server-side and Supabase limited to PostgreSQL. Preserve immutable signed bytes and destination snapshots during manual replay. The first release sends directly to approved destinations. Defer SQS, workers and Redis until their milestones. A roadmap entry is not evidence of an implemented feature.
 - Use synthetic data. Exclude tokens, real webhook secrets, private payloads and local configuration from logs, examples, commits and review summaries.
 
+## Release boundaries
+
+Keep the root [Dockerfile](Dockerfile) and [build allowlist](.dockerignore) free of configuration files and credentials. Run [isolated image verification](docs/contributing.md#production-image) for runtime changes. Preserve the disposable database guards and production schema check. Update the [operator matrix](docs/production-environment.md) with any settings change. Keep application startup independent from migrations and hosted promotion separate from CI.
+
 ## Finishing a change
 
 Prefer a small reviewable diff. Use `uv sync --locked` and run the relevant [contributor checks](docs/contributing.md#verification) from the root. Commit dependency changes with `uv.lock`. Refresh the [checkpoint](docs/progress.md) when a milestone changes the verified state. For a behavior change, exercise the failure path and update its contract. Record consequential decisions in [the decision log](docs/decisions/README.md).

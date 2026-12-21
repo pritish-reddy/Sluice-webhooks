@@ -36,7 +36,9 @@ See the [pool budget and session policy](database.md#connection-management). The
 
 The [web product](frontend.md) statically generates public guides, including a reviewed local OpenAPI snapshot. Authenticated pages resolve workspace membership before mounting scoped query clients. Secret reveals stay in transient dialog state. [ADR 005](decisions/0005-dashboard-publication.md) keeps publisher requests in the server environment.
 
-**[Planned MVP](deployment.md)** · Next.js on Vercel, FastAPI on Railway, Supabase PostgreSQL through async SQLAlchemy and Clerk. Local development stays on native WSL PostgreSQL. Before release, verify HTTPS origins, connection limits, database TLS, network latency and session handling across these services. AWS and SQS are deferred beyond the MVP. No hosting has been provisioned or verified.
+**[Release target](deployment.md)** · Next.js on Vercel, FastAPI on Railway, Supabase PostgreSQL through async SQLAlchemy and Clerk. Local development stays on native WSL PostgreSQL. Before release, verify HTTPS origins, connection limits, database TLS, network latency and session handling across these services. AWS and SQS are deferred beyond the MVP. No hosted service has been verified.
+
+The [release container](../Dockerfile) runs one non-root Uvicorn factory on Railway's port. The browser at `https://sluice.site` calls the actual Railway HTTPS origin. Production database connections select the private `sluice` schema. Only an isolated release operator owns migrations. The [CI workflow](../.github/workflows/verify.yml) verifies the backend, web and production image independently. Native provider integrations consume verified Git revisions.
 
 ## Components
 

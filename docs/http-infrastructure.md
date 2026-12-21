@@ -54,13 +54,13 @@ Handled HTTP exceptions preserve status-specific headers such as `Allow`, `WWW-A
 
 ## CORS
 
-`SLUICE_CORS_ALLOWED_ORIGINS` accepts a JSON array of strings or a comma-separated list. An empty value or `[]` explicitly disables browser origins in every environment.
+`SLUICE_CORS_ALLOWED_ORIGINS` accepts a JSON array of strings or a comma-separated list. An empty value or `[]` explicitly disables browser origins in the settings model. The production [server entry point](../src/sluice/main.py) requires the exact apex for both CORS and Clerk authorized parties.
 
 | Environment | When omitted | Explicit origins |
 | --- | --- | --- |
 | Development | `http://localhost:3000`, `http://127.0.0.1:3000` | HTTP or HTTPS |
 | Test | Empty | HTTP or HTTPS |
-| Production | Empty | HTTPS only, including loopback |
+| Production | Empty model default, refused at server startup | `https://sluice.site` only on the deployed server |
 
 Use ASCII hostnames, canonical IPv4 addresses or bracketed IPv6 addresses with optional ports 1–65535. Settings lowercase the scheme and host, compress IPv6 and omit default ports. Spaces around commas are allowed. Origins containing whitespace, credentials, wildcards, paths (including a trailing slash), queries or fragments fail validation.
 

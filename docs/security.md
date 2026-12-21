@@ -1,6 +1,6 @@
 # Security model
 
-[Documentation](README.md) / **Engineering** · Proposed controls
+[Documentation](README.md) / **Engineering** · Local safeguards and production gates
 
 The sensitive boundary is the path from a workspace credential to an outbound network request. An attacker who can select another recipient or an unapproved URL could cause a disclosure even when authentication succeeds.
 
@@ -12,7 +12,7 @@ The sensitive boundary is the path from a workspace credential to an outbound ne
 
 The default `verify-full` mode passes a [Python client SSL context](https://docs.python.org/3/library/ssl.html#ssl.create_default_context) to [asyncpg](https://magicstack.github.io/asyncpg/current/api/index.html). It verifies the certificate chain and hostname with system trust or `DATABASE_SSL_CA_FILE`. Only non-production loopback connections may explicitly disable TLS. A CA file with disabled TLS is invalid.
 
-Review [Data API exposure and grants](deployment.md#database-and-schema) before creating hosted tables. For the planned Supabase PostgreSQL connection on Railway, inject `DATABASE_URL`, set `SLUICE_ENVIRONMENT=production` and `DATABASE_SSL_MODE=verify-full`, use the provider DNS endpoint and mount its trusted CA bundle if required. Verify the connection budget, schema privileges and TLS before deployment. No hosted database has been verified.
+Review [Data API exposure and grants](deployment.md#database-and-schema) before creating hosted tables. For the planned Supabase PostgreSQL connection on Railway, inject `DATABASE_URL`, set `SLUICE_ENVIRONMENT=production` and `DATABASE_SSL_MODE=verify-full`, use the provider DNS endpoint and use its trusted CA file or multiline `DATABASE_SSL_CA_PEM` if required. Production uses the private `sluice` schema and a separate runtime role. Verify the connection budget, schema privileges and TLS before deployment. No hosted database has been verified.
 
 ## HTTP boundaries
 
@@ -62,6 +62,12 @@ The [transport](../src/sluice/webhooks/transport.py) accepts exact operator-conf
 Registration and URL edits validate DNS outside SQL transactions. Each transmission resolves again and rejects the whole answer set if any address fails the public-address policy. HTTPX connects to one validated numeric address, retaining the original Host and TLS server name for certificate verification. Each transmission owns a fresh transport without ambient proxies, redirects or shared cookies. A per-process semaphore limits parallel sends and DNS preflight. The response reader counts raw bytes and never stores receiver content. Network egress restrictions and public TLS need separate deployment verification.
 
 The only HTTP exception requires `environment=test`, an exact allowlisted `127.0.0.1` destination and a port of at least 1024. Never expose a test-mode API publicly. Keep the allowlist empty until [configuration](contributing.md#webhook-configuration) and deployment controls are verified.
+
+## Demo limits
+
+All JSON writes, including workspace creation, enforce the [streaming body limit](../src/sluice/core/requests.py) before normal parsing. [Delivery admission](../src/sluice/webhooks/transport.py) uses a bounded deque of timestamps per process. One slot covers one authorized publication, endpoint test or eligible replay. A publication can fan out to the configured endpoint limit. A failed transaction or destination check can still consume a slot. See the [429 contract](api.md#errors).
+
+The release command caps concurrent Uvicorn connections/tasks at 64 and ignores forwarded headers. TLS terminates at the provider. Never authorize from client IP, host, referrer or CORS. Configure upstream abuse controls where available. The budget resets on restart, multiplies with processes and permits one tenant to exhaust it. It does not bound database growth, sign-ups, read traffic or invalid authentication attempts. Review storage, provider usage and account access. Restrict sign-ups or close the demo if abuse cannot be contained. Network policy, provider log redaction and controls under live traffic require separate verification.
 
 ## Before public access
 

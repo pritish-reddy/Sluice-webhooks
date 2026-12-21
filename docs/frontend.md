@@ -51,4 +51,6 @@ For the public and console suites review 375, 390, 768, 1024, 1440 and 1920 pixe
 
 The API lists endpoints under one application. History identifies endpoints by UUID and exposes HTTP status, classification and duration. It cannot supply receiver bodies, arbitrary destination registration, automatic retries, invitations, role changes, billing or workspace deletion. The overview is a snapshot. Refresh for new activity.
 
+The [Next build](../web/next.config.ts) checks [production variables](production-environment.md#vercel). Live Clerk sessions on the web are limited to `https://sluice.site`. Development uses `http://localhost:3000`. The canonical home and guides share the apex and a local Open Graph asset. Keep account pages noindex and outside the sitemap. Next inlines public values at build time, so changing them requires a rebuild.
+
 Before promotion set the web origin, the API base and the Clerk pair for the deployment environment. Follow [outbound configuration](contributing.md#webhook-configuration) and the [deployment checklist](deployment.md). Verify an approved HTTPS receiver with synthetic data, signature validation, duplicate suppression and a reconciled owner replay. No hosted success is inferred from a local browser or loopback result.

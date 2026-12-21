@@ -204,6 +204,8 @@ A signed position binds the list, user and, for members, workspace. Each page re
 
 ## Errors
 
+JSON writes including workspace creation return 413 if the streamed request exceeds `SLUICE_WEBHOOK_BODY_LIMIT`. Publication, endpoint tests and owner replay share a rolling process limit of 30 requests per minute by default. Rejection returns 429 with `delivery_rate_limited`, a request ID and `Retry-After` in seconds before a new event or replay attempt is committed. A zero-match publication counts. Previously committed deliveries are unchanged. Reconcile ambiguous prior requests before submitting again.
+
 Handled application errors follow [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457.html) with `application/problem+json`. Clients should use `code` for branching and `request_id` for support.
 
 ```json

@@ -60,7 +60,7 @@ uv run --locked pytest -q tests/integration/test_foundation.py
 
 Expect no initial revision on a fresh database, then `0002 (head)` and no new upgrade operations. `check` compares registered metadata with the database at head. Review checks, defaults, identity columns and constraint names separately. The [integration tests](testing.md#postgresql-integration) repeat the migration cycle in a fresh schema inside a rolled-back transaction.
 
-**Manual reversal deletes all four application tables.** Use only on the confirmed disposable test cluster immediately after a fresh upgrade, with all four tables empty and no other clients. Otherwise use the isolated tests above. Never reverse development or shared data for this check.
+**Manual reversal deletes all twelve application tables.** Use only on the confirmed disposable test cluster immediately after a fresh upgrade, with all twelve tables empty and no other clients. Otherwise use the isolated tests above. Never reverse development or shared data for this check.
 
 ```bash
 uv run --locked --env-file .env.test alembic downgrade base
@@ -102,7 +102,7 @@ Use [the web setup](../web/README.md) with npm in `web/` and the existing [Clerk
 
 For interface changes follow the [visual review](frontend.md#browser-review) and [browser commands](../web/README.md#verification). Keep captures outside the repository. Regenerate `npm run docs:reference` in `web/` against development FastAPI on localhost:8000 when routes change. Review generated fields and corresponding examples.
 
-The planned [GitHub Actions checks](deployment.md#release-boundaries) follow the same package boundaries. No hosted CI result has been recorded.
+The [GitHub Actions checks](deployment.md#release-boundaries) follow the same package boundaries. No hosted CI result has been recorded.
 
 ## Application settings
 
@@ -116,8 +116,8 @@ The server reads the optional UTF-8 `.env` in its working directory at creation.
 | `SLUICE_APP_VERSION` | Installed package version | Nonblank OpenAPI version |
 | `SLUICE_API_PREFIX` | `/v1` | `/v` plus a positive integer without leading zeros, used by all dashboard routes |
 | `SLUICE_DOCS_ENABLED` | `true` | Enables schema and documentation pages in development and test. Production always hides them. |
-| `SLUICE_CURSOR_SIGNING_KEY` | Random per settings instance | Set one high-entropy secret of at least 32 characters across replicas to preserve pagination across requests and restarts |
-| `SLUICE_CORS_ALLOWED_ORIGINS` | [Environment defaults](http-infrastructure.md#cors) | JSON array or comma-separated origins. Use `[]` to disable. Production accepts explicit HTTPS only |
+| `SLUICE_CURSOR_SIGNING_KEY` | Random locally, required in production | Set one high-entropy secret of at least 32 characters across replicas to preserve pagination across requests and restarts |
+| `SLUICE_CORS_ALLOWED_ORIGINS` | [Environment defaults](http-infrastructure.md#cors) | JSON array or comma-separated origins. Use `[]` to disable locally. The production server requires only `https://sluice.site` |
 
 The server ignores unrelated dotenv entries and rejects unknown `SLUICE_` names in that file. The direct application factory skips dotenv loading. Tests supply controlled settings. See [Clerk settings and browser smoke test](authentication.md) for the required production configuration. Local probes work without Clerk.
 
@@ -127,9 +127,10 @@ The [example](../.env.example) keeps outbound access disabled. Preserve existing
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `SLUICE_WEBHOOK_ENCRYPTION_KEY` | Absent | Fernet key kept outside PostgreSQL. Required for endpoint issuance, decryption and rotation |
+| `SLUICE_WEBHOOK_ENCRYPTION_KEY` | Absent locally, required in production | Fernet key kept outside PostgreSQL. Required for endpoint issuance, decryption and rotation |
 | `SLUICE_WEBHOOK_DESTINATIONS` | `[]` | JSON array of up to 100 approved exact URLs |
 | `SLUICE_WEBHOOK_MAX_ENDPOINTS` | 10 | Per application including disabled endpoints and per-event fan-out, range 1–50 |
+| `SLUICE_WEBHOOK_REQUESTS_PER_MINUTE` | 30 | Rolling 60 s budget for publications, tests and replays across one API process, range 1–600 |
 | `SLUICE_WEBHOOK_CONCURRENCY` | 4 | Per process, range 1–32 |
 | `SLUICE_WEBHOOK_TIMEOUT` | 5 | Seconds per destination including DNS and response, positive through 15 |
 | `SLUICE_WEBHOOK_BODY_LIMIT` | 65536 | Request and serialized transmission bytes, range 1024–524288 |
@@ -162,6 +163,7 @@ Use the unprefixed variables below in the same Pydantic `Settings` model. Keep c
 | `DATABASE_COMMAND_TIMEOUT` | 15 s | Driver command execution |
 | `DATABASE_READINESS_TIMEOUT` | 3 s | Overall probe deadline, positive and at most 30 s |
 | `DATABASE_SSL_MODE` | `verify-full` | Only non-production loopback may select `disable` |
+| `DATABASE_SSL_CA_PEM` | Absent | Multiline trusted PEM certificate for `verify-full` when no file can be mounted. Mutually exclusive with a CA file |
 | `DATABASE_SSL_CA_FILE` | System trust | Optional trusted CA bundle for `verify-full` |
 
 Pool, connection and command timeouts must be positive and at most 300 seconds. The [example](../.env.example) documents safe placeholders. Keep the generated `disable` setting for the two isolated local clusters. Managed databases require [verified TLS](security.md#database-credentials-and-tls).
@@ -191,6 +193,19 @@ git diff --cached --check
 Pre-commit checks tracked files. Stage new files before the final run and review the staged diff for local configuration or credentials.
 
 For model or revision changes, also run the [database migration checks](#database-migrations) and exercise the relevant [failure cases](testing.md).
+
+### Production image
+
+Use Linux containers, Bash and OpenSSL. From the repository root, run the following without any release credentials.
+
+```bash
+uv build --no-sources
+docker build -t sluice:local .
+bash scripts/smoke-container.sh sluice:local 17.12
+bash scripts/smoke-container.sh sluice:local 18.7
+```
+
+The [smoke test](../scripts/smoke-container.sh) creates a private Docker network, temporary PostgreSQL, a locally signed certificate and random secrets. It uses no host database ports. It checks non-root startup, a dynamic port, TLS rejection, connectivity, migrations, schema and role isolation, an outage, correlation and shutdown. An exit trap removes temporary containers, volumes, network and certificate files. [GitHub verification](../.github/workflows/verify.yml) also runs [a separate database job](../scripts/ci-postgres.sh) in a fresh checkout for each of PostgreSQL 17.12 and 18.7 listening on 55433. The native local default stays 18.7. Never replace your local `.env.test` to run that script.
 
 ## Review a change
 
