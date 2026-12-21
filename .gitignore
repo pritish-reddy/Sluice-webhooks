@@ -22,7 +22,14 @@ credentials.json
 *.key
 *.p12
 *.pfx
+*.p8
+*.ppk
+id_ed25519
+id_rsa
 .pgpass
+.env-*
+*.local.env
+.vercel/
 
 # Test, coverage and analysis output
 .pytest_cache/
@@ -43,17 +50,30 @@ postgres-data/
 *.sqlite3
 *.sqlite*-wal
 *.sqlite*-shm
+*.sqlite*-journal
+*.db-wal
+*.db-shm
+*.db-journal
 
 # Frontend dependencies and build output
 node_modules/
 .next/
 *.tsbuildinfo
 
+# Local design sources and browser test output
+/design-assets/
+/web/playwright-report/
+/web/test-results/
+
 # Editors, operating systems and temporary files
 .idea/
 .vscode/
 .DS_Store
 Thumbs.db
+[Dd]esktop.ini
+*:Zone.Identifier
+*.Zone.Identifier
+._*
 *.swp
 *~
 *.log
