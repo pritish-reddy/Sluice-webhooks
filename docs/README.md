@@ -9,6 +9,7 @@
 | Get a quick feel for the project | [Product walkthrough](../README.md#how-does-it-work), [screenshots and evidence](evidence.md) and [the engineering journey](engineering-journey.md) |
 | Run the app or send an event | [Local setup](contributing.md), then [send your first webhook](workflow.md) |
 | Understand how I built it | [Nine architecture diagrams](architecture.md#architecture-diagrams), [the database](database.md) and [the decision records](decisions/README.md) |
+| Fix or improve documentation | [Documentation contribution guide](contributing.md#documentation-contributions) |
 
 ## Use the platform
 

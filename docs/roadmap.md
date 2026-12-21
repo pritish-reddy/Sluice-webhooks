@@ -1,46 +1,25 @@
-# Build sequence
+# Sluice Roadmap
 
-[Documentation](README.md) / **Development** · Planned milestones
+[Documentation](README.md) / **Development**
 
-The direct MVP is deployed. The first three rows capture the path to that release. Later rows describe planned work and the evidence needed to close it.
+Sluice is a deployed direct-delivery MVP. This page describes what I have built, how the project grew, and what I want to work on next. It is a direction, not a schedule.
 
-| Day | Scope | Evidence required to close |
-| --- | --- | --- |
-| 01 | Backend foundation | Fresh migration, working probes, verified Clerk session and workspace isolation tests |
-| 02 | Resource management and direct delivery | Batch 04 backend verified locally, including keys, recipients, destination safeguards, signed publication, history, owner replay and metrics. Batch 05 [console, public site and guides](frontend.md) verified locally. Public HTTPS delivery still needs an approved receiver. |
-| 03 | First deployment | [Managed hosting](deployment.md), [passing cleanup checks](testing.md#production-cleanup) and [owner-reported smoke tests](evidence.md) |
-| 04 | Portfolio integration | Separate portfolio links to verified product evidence |
-| 05 | Outbox and SQS workers | Kill the relay or worker, recover the committed obligation and reconcile duplicate messages |
-| 06 | Idempotency, automatic retries and durable recovery | Concurrent publication test and receiver-commit-before-timeout drill |
-| 07 | Quotas and security | Tenant fairness, destination controls and credential revocation verified |
-| 08 | Scaling and observability | Correlate a delivery across replicas and account for database connection limits |
-| 09 | Performance and restoration | Reproducible workload comparison and isolated restore |
-| 10 | Public release | Review guarantees, limitations, runnable examples and evidence links |
+## What exists today
 
-## Day 01 checklist
+The current service has Clerk sign-in, multi-tenant workspaces, publisher API keys, applications, endpoint subscriptions and a Next.js dashboard with public developer guides. Publishers can send events, and Sluice matches each event to subscribed endpoints, signs outbound requests with HMAC, and records deliveries and their attempts. Owners can inspect history and manually replay eligible failed or unknown deliveries. The [API reference](api.md), [receiver guide](webhooks.md) and [frontend guide](frontend.md) describe how these pieces work.
 
-- [x] Resolve runtime compatibility, lock dependencies and verify the [development tools and package import](progress.md) (06A).
-- [x] Verify the [application factory](architecture.md#local-application), typed settings, lifespan cleanup and public [liveness probe](api.md#process-liveness) locally (06B).
-- [x] Verify [PostgreSQL resource management](database.md#connection-management) and [database readiness](api.md#database-readiness) locally (06C).
-- [x] Verify liveness and readiness through a [local PostgreSQL outage and restoration](operations.md#local-database-outage) (06C).
-- [x] Verify [revision `0001`](progress.md#local-evidence) on empty PostgreSQL, inspect all four foundation tables, reverse, reapply and check for drift (06D).
-- [x] Integrate [HTTP infrastructure](http-infrastructure.md) with the database foundation and verify correlated probes during a [live outage](operations.md#local-database-outage) (06E–06F).
-- [x] Record [optional email](decisions/0003-optional-contact-email.md) and the [issuer namespace rule](database.md#auth_identities) (06D).
-- [x] Test Clerk session verification with synthetic keys, reject invalid tokens and prove concurrent first sign-ins on PostgreSQL.
-- [x] Build the [Next.js foundation](../web/README.md) for Clerk and workspaces.
-- [x] Verify one [real interactive session](authentication.md#local-browser-smoke-test), workspace persistence and sign-out.
-- [x] Prove atomic workspace creation, membership revocation and cross-tenant denial with two users on reused connections.
-- [x] Review the Batch 02 diff, run [quality checks](contributing.md#verification) and record actual test results and the migration head.
-- [x] Complete Day 01 final verification and record the signed-in browser evidence.
+Delivery is direct: Sluice saves the event and delivery intent, then sends requests during the publishing call. A slow receiver can make that call wait, and a process interruption can leave committed work unfinished. There is no transactional outbox, distributed worker, automatic retry or publisher idempotency yet. A timeout can mean the receiver acted but its response never reached Sluice, so its outcome stays unknown. See the [delivery design](architecture.md#transaction-boundaries) and [release limits](reliability.md).
 
-## Scope boundaries
+## How the project grew
 
-The MVP ends with the first deployed direct delivery. Days 04–10 are later planning targets. AWS, SQS and distributed workers remain outside the MVP. See [ADR 004](decisions/0004-managed-mvp.md). Public demo safety applies from the first deployment. Billing and the personal portfolio code stay outside this repository. Use contingency time for failed acceptance checks before adding optional features.
+I began with the Python API, PostgreSQL schema, migrations and health checks. I then added verified Clerk identity and workspace permissions before building the publisher API and direct delivery flow. After that, I built the TypeScript and Next.js dashboard, public guides, Docker image and GitHub Actions checks. This order helped me follow an event from an authenticated workspace through a database commit and a signed request to its recorded result.
 
-The [release evidence table](operations.md#release-evidence) tracks readiness separately from plans.
+I also shipped the MVP online. The [verification record](testing.md#production-cleanup) shows the automated checks, and the [release evidence](evidence.md#release-evidence) distinguishes those results from owner-reported production checks.
 
-## Planned and deferred
+## What I want to build next
 
-The first distributed delivery step is a transactional outbox, which saves a work record in the event transaction. An SQS relay and background workers can then deliver it separately. Follow with bounded retries, backoff and jitter, publisher idempotency, dead-letter queues and recovery tests that interrupt a worker. Plan per-tenant quotas and slow-destination isolation before increasing concurrency.
+My next major learning goal is system design and distributed systems. I want to add a transactional outbox so an event and its delivery work are saved together, then use a message queue and workers to send that work outside the publisher request. The design currently points to SQS, but the important part is testing the handoff: a worker can stop, a message can be delivered more than once, and a receiver can commit an effect before its response times out.
 
-Redis, Elasticsearch, OpenTelemetry tracing, Prometheus, Grafana, load balancing and AWS hosting remain later design options. Evaluate each against a specific need. Defer benchmarking and expanded timeout and recovery experiments until the system design implementation. The [benchmark protocol](benchmarks.md) documents the comparison to run.
+After durable dispatch, I want to explore bounded retries with backoff, publisher idempotency, and a way to inspect and recover exhausted or interrupted deliveries. I also want to learn where rate limiters, per-workspace quotas, slow-destination isolation, load balancers and caching fit as the service grows. I will add these in stages, use failure and load tests, and measure before adding infrastructure such as caching. The [benchmark plan](benchmarks.md) describes how I want to compare changes.
+
+These are plans, not current features or release promises. Billing and the personal portfolio remain outside this project. I will keep the first priority on reliable delivery, tenant safety and evidence that each change works.

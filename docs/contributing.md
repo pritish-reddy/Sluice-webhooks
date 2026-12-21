@@ -207,6 +207,14 @@ bash scripts/smoke-container.sh sluice:local 18.7
 
 The [smoke test](../scripts/smoke-container.sh) creates a private Docker network, temporary PostgreSQL, a locally signed certificate and random secrets. It uses no host database ports. It checks non-root startup, a dynamic port, TLS rejection, connectivity, migrations, schema and role isolation, an outage, correlation and shutdown. An exit trap removes temporary containers, volumes, network and certificate files. [GitHub verification](../.github/workflows/verify.yml) also runs [a separate database job](../scripts/ci-postgres.sh) in a fresh checkout for each of PostgreSQL 17.12 and 18.7 listening on 55433. The native local default stays 18.7. Never replace your local `.env.test` to run that script.
 
+## Documentation contributions
+
+Found a typo, broken link, unclear instruction or outdated claim? For a small correction, submit a focused pull request. If the issue needs clarification about how the product works, open an issue first and include the page and section, what seems wrong, and the change you suggest.
+
+Edit the existing page where possible. Keep the writing clear and natural, check claims against the implementation or recorded evidence, and label planned or unverified behavior honestly. Use synthetic examples only; do not include credentials, private payloads, local configuration or unreviewed screenshots.
+
+Before submitting, check relative links and heading anchors, render any affected diagrams, validate changed JSON examples and run `git diff --check`. In the pull request, name the affected pages and report the checks you ran. Full application tests are not needed for a docs-only change unless it changes something those tests verify.
+
 ## Review a change
 
 - Keep each branch focused. Describe the affected user, previous behavior, expected result and verification evidence.
