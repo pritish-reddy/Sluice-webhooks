@@ -1,6 +1,6 @@
 # Implementation checkpoint
 
-[Documentation](README.md) / [Day 01](roadmap.md#day-01-checklist) · **Day 03 production cleanup verified locally and in CI** · Direct MVP deployed
+[Documentation](README.md) / [Roadmap](roadmap.md) · **Day 03 production cleanup verified locally and in CI** · Direct MVP deployed
 
 ## Current state
 

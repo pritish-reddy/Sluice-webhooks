@@ -1,10 +1,46 @@
-<img src="docs/assets/sluice-banner.svg" width="670" alt="Sluice. Signed webhooks. Every attempt in view.">
+<p align="center">
+  <img src="docs/assets/sluice-banner.png" width="100%" alt="Sluice. Signed webhooks. Every attempt in view.">
+</p>
 
-# Sluice
+<p align="center">
+  <a href="https://sluice.site">Live Website</a> ·
+  <a href="https://sluice.site/docs">Documentation</a> ·
+  <a href="#try-it-yourself">Quickstart</a> ·
+  <a href="docs/architecture.md">Architecture</a> ·
+  <a href="docs/engineering-journey.md">Engineering Journey</a>
+</p>
 
-[![Verify](https://github.com/pritish-reddy/Sluice-webhooks/actions/workflows/verify.yml/badge.svg?branch=main)](https://github.com/pritish-reddy/Sluice-webhooks/actions/workflows/verify.yml)
+<p align="center">
+  <a href="https://github.com/pritish-reddy/Sluice-webhooks/actions/workflows/verify.yml"><img src="https://github.com/pritish-reddy/Sluice-webhooks/actions/workflows/verify.yml/badge.svg?branch=main" alt="GitHub Actions verification status"></a>
+  <a href="https://github.com/pritish-reddy/Sluice-webhooks/releases"><img src="https://img.shields.io/github/v/release/pritish-reddy/Sluice-webhooks?display_name=tag" alt="Latest GitHub release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/pritish-reddy/Sluice-webhooks" alt="MIT License"></a>
+  <a href="docs/testing.md#production-cleanup"><img src="https://img.shields.io/badge/Backend%20tests%20(recorded)-235%20passed-4051b5" alt="235 backend tests passed in recorded verification"></a>
+  <a href="docs/testing.md#production-cleanup"><img src="https://img.shields.io/badge/Coverage%20(recorded)-97.22%25%20to%2097.27%25-6c5ce7?logo=pytest&logoColor=white" alt="Recorded backend coverage: 97.22% to 97.27%"></a>
+</p>
 
-[Live site](https://sluice.site) · [Developer guides](https://sluice.site/docs) · [Try it yourself](#try-it-yourself) · [Architecture](#how-i-built-it) · [My engineering journey](docs/engineering-journey.md)
+<p align="center">
+  <a href="pyproject.toml"><img src="https://img.shields.io/badge/Python-3.15%2B-3776AB?logo=python&logoColor=white" alt="Python 3.15 or newer"></a>
+  <a href="https://fastapi.tiangolo.com/"><img src="https://img.shields.io/badge/-FastAPI-009688?logo=fastapi&logoColor=white" alt="FastAPI"></a>
+  <a href="https://nextjs.org/"><img src="https://img.shields.io/badge/-Next.js-000000?logo=next.js&logoColor=white" alt="Next.js"></a>
+  <a href="https://www.postgresql.org/"><img src="https://img.shields.io/badge/-PostgreSQL-336791?logo=postgresql&logoColor=white" alt="PostgreSQL"></a>
+  <a href="Dockerfile"><img src="https://img.shields.io/badge/-Docker-2496ED?logo=docker&logoColor=white" alt="Docker"></a>
+</p>
+
+<hr>
+
+<h3 align="center">This is an MVP, not the final product. Bugs are expected, so please report any you find.</h3>
+
+<hr>
+
+<p align="center">
+  <a href="mailto:support@sluice.site"><img src="https://img.shields.io/badge/Email-support%40sluice.site-5B4BDB?style=flat-square" alt="Email support@sluice.site"></a>
+  <a href="https://github.com/pritish-reddy/Sluice-webhooks/issues/new?template=bug_report.yml"><img src="https://img.shields.io/badge/Report%20a%20bug-GitHub-181717?logo=github&logoColor=white&style=flat-square" alt="Report a bug on GitHub"></a>
+</p>
+
+<p align="center">
+  Want to contribute? <a href="CONTRIBUTING.md">Read the contribution guide</a> ·
+  <a href="docs/contributing.md#documentation-contributions">Suggest a documentation fix</a>
+</p>
 
 Sluice helps applications send updates to one another. When someone signs a document, a signing app can send an HTTP request to tell a hiring tool that the document is ready. That request is a **webhook**. Sluice sends it to the right address and saves a record of what happened.
 
@@ -12,11 +48,13 @@ Sluice helps applications send updates to one another. When someone signs a docu
 
 *Demo coming soon.*
 
-## Why I built this
+## About Me
 
-I'm Pritish Reddy, a second-year B.Tech Computer Science student specializing in AI and Machine Learning. I wanted to build something beyond an API that creates and edits records. A webhook service gave me a way to learn how applications talk to each other, what happens when that conversation breaks, and how to isolate one customer’s data from another’s.
+I'm Pritish, a second-year B.Tech Computer Science student specializing in AI and ML.
 
-I started with direct delivery. The API saves an event and then tries to deliver it during the same request. That let me follow the whole path in one place before adding a queue or a separate worker.
+I'm building Sluice to learn backend stuff beyond basic CRUD, like keeping each workspace's data separate and figuring out what happens when a webhook fails to deliver.
+
+I started with direct delivery, so it was easier to follow an event and see each attempt. So far I've got hands-on practice with APIs, PostgreSQL, signed webhooks and deployment.
 
 ## A look inside Sluice
 
@@ -219,13 +257,19 @@ The web build passed 13 tests and the console, public and marketing Chromium sui
 
 ## What I learned
 
-A successful Docker build tells me that I have an image. I still need to see whether the application can load its settings and connect to the database. The same distinction shows up in delivery history. I can record a 200 from a receiver, while the receiving application is responsible for confirming that it saved the business change.
+Building Sluice taught me a lot more than just making API routes. I used FastAPI, Pydantic and Python's async features for the backend, with SQLAlchemy and PostgreSQL to store data. I learned how to keep each workspace's data separate, work with database migrations and transactions, and save delivery records before making network requests. I built the dashboard and public guides with TypeScript, React, Next.js and Clerk, and added automated and browser tests.
 
-I wrote down the deployment problems, the tests I ran and what I would change when I add workers. [Read my engineering journey](docs/engineering-journey.md)
+For webhooks, I learned how to match event subscriptions to endpoints, sign the exact request bytes with HMAC, and record errors and timeouts from the receiver. If a request times out, I may not know whether the receiver got it. Replaying it manually keeps the same delivery ID and adds a new attempt. I also used Docker and GitHub Actions, and put the project online at [sluice.site](https://sluice.site). I found out that passing a local build is only one part of getting a service to work. [Read my engineering journey](docs/engineering-journey.md)
 
 ## What I want to improve next
 
-A slow endpoint can make the publisher wait. A process exit can also leave work unfinished. I want to save a durable work record with the event, then use a queue and workers to deliver it independently. After that, I plan to add bounded retries, protection against duplicate publications, a place to inspect exhausted deliveries, better tenant limits and more detailed monitoring. I’ve left load benchmarks and the larger timeout and recovery experiments for that phase. [Roadmap](docs/roadmap.md) · [Benchmark plan](docs/benchmarks.md)
+Right now, Sluice sends deliveries during the publishing request itself. This was simple to build, but it has problems. If a receiver is slow, the publisher has to wait, and if the process stops in the middle, some work can be left unfinished.
+
+I want to learn system design and distributed systems by solving the same kind of problems that webhook platforms like Svix have to deal with. My first step is to add a transactional outbox, a message queue and workers, so that accepted deliveries can still be recovered if a process stops.
+
+After that, I want to work on bounded retries, idempotency and handling deliveries where the outcome is unknown. As Sluice grows, I'd also like to try rate limiting, per-workspace quotas, load balancing and caching.
+
+I don't want to add everything at once. I'll build and test these in stages, and take measurements to see where caching or extra infrastructure actually helps. [Roadmap](docs/roadmap.md) · [Benchmark plan](docs/benchmarks.md)
 
 ## Find what you need
 
@@ -241,4 +285,4 @@ A slow endpoint can make the publisher wait. A process exit can also leave work 
 
 ## Contributing and license
 
-Start with the [contributor guide](docs/contributing.md) and the [documentation index](docs/README.md). The repository currently has no top-level license. The bundled font has its own [license](web/src/app/fonts/OFL.txt).
+Start with the [contributor guide](CONTRIBUTING.md) and the [documentation index](docs/README.md). Sluice is available under the [MIT License](LICENSE). The bundled font has its own [license](web/src/app/fonts/OFL.txt).
