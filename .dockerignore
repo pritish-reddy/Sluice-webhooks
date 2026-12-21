@@ -1,0 +1,21 @@
+# Build context is an allowlist shared by local Docker and Railway.
+**
+!Dockerfile
+!pyproject.toml
+!uv.lock
+!README.md
+!alembic.ini
+!src/
+!src/sluice/
+!src/sluice/**/*.py
+!migrations/
+!migrations/env.py
+!migrations/script.py.mako
+!migrations/versions/
+!migrations/versions/*.py
+!scripts/
+!scripts/serve.sh
+**/__pycache__/
+**/.env*
+**/*.key
+**/*.pem
