@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 420" width="1440" height="420" role="img" aria-labelledby="title desc" font-family="Inter, Arial, sans-serif">
+<title id="title">Sluice — Signed webhooks. Every attempt in view.</title>
+<desc id="desc">One event branches to three example outcomes. Delivered, failed and unknown.</desc>
+<defs>
+ <linearGradient id="sky" x2="1" y2=".3"><stop stop-color="#fafbff"/><stop offset=".6" stop-color="#f1f3ff"/><stop offset="1" stop-color="#e1e9ff"/></linearGradient>
+ <linearGradient id="ribbon" x2="1" y2="0"><stop stop-color="#7459ff"/><stop offset=".5" stop-color="#5144FA"/><stop offset="1" stop-color="#29abff"/></linearGradient>
+ <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse"><circle r="1.6" cx="4" cy="4" fill="#a8b5e6" opacity=".55"/></pattern>
+</defs>
+<rect x="0" y="0" width="1440" height="420" rx="24" fill="url(#sky)" stroke="none" stroke-width="2"/>
+<rect x="705" y="0" width="735" height="420" rx="24" fill="url(#dots)" stroke="none" stroke-width="2"/>
+<g transform="translate(64 54) scale(0.69)"><defs><linearGradient id="su" x2="0.85" y2="1"><stop stop-color="#8464FF"/><stop offset="1" stop-color="#5145FF"/></linearGradient><linearGradient id="sd" x2="0.85" y2="1"><stop stop-color="#29ABFF"/><stop offset="1" stop-color="#4438EF"/></linearGradient></defs><path fill="url(#su)" d="M2 10Q2 -2 13 3L78 33Q87 37.5 78 41.5L43 55.5Q39 57 35 55L8 42Q2 39 2 32Z"/><path transform="rotate(180 42 60)" fill="url(#sd)" d="M2 10Q2 -2 13 3L78 33Q87 37.5 78 41.5L43 55.5Q39 57 35 55L8 42Q2 39 2 32Z"/><g transform="translate(101 12) scale(1)"><g fill="#14152E">
+<path d="M63 48H43C42 43 38 41 32 41C26 41 23 43 23 46C23 56 65 45 65 74C65 88 52 97 33 97C13 97 2 88 1 73H22C23 79 28 81 34 81C40 81 44 79 44 76C44 65 3 77 3 48C3 34 15 25 33 25C51 25 62 34 63 48Z"/>
+<path d="M74 3H96V95H74ZM107 27H129V64C129 73 134 78 142 78S155 73 155 64V27H177V64C177 85 163 97 142 97S107 85 107 64Z"/>
+<circle cx="199" cy="11.5" r="11.5"/><path d="M188 29H210V95H188Z"/>
+<path d="M289 54H267C265 48 261 44 254 44C245 44 240 51 240 61S245 78 254 78C261 78 265 74 267 68H289C286 86 272 97 254 97C233 97 218 82 218 61S233 25 254 25C273 25 286 37 289 54Z"/>
+<path fill-rule="evenodd" d="M364 66H315C316 75 322 80 330 80C337 80 341 78 343 74H364C360 89 347 97 330 97C308 97 293 82 293 61S309 25 330 25C352 25 366 41 364 66ZM315 53H343C342 46 337 41 329 41C322 41 317 45 315 53Z"/>
+</g></g></g>
+<text x="62" y="245" text-anchor="start" font-size="65" font-weight="700" fill="#14152e" letter-spacing="-2">Signed webhooks.</text>
+<text x="62" y="321" text-anchor="start" font-size="59" font-weight="600" fill="#5247ed" letter-spacing="-2">Every attempt in view.</text>
+<path d="M735 178 C905 178 915 36 1045 120 S1200 368 1424 296" fill="none" stroke="url(#ribbon)" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" opacity=".58"/>
+<path d="M735 181 C905 181 915 40 1045 124 S1200 365 1424 291" fill="none" stroke="url(#ribbon)" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" opacity=".58"/>
+<path d="M735 184 C905 184 915 44 1045 128 S1200 362 1424 286" fill="none" stroke="url(#ribbon)" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" opacity=".58"/>
+<path d="M735 187 C905 187 915 48 1045 132 S1200 359 1424 281" fill="none" stroke="url(#ribbon)" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" opacity=".58"/>
+<path d="M735 190 C905 190 915 52 1045 136 S1200 356 1424 276" fill="none" stroke="url(#ribbon)" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" opacity=".58"/>
+<path d="M735 193 C905 193 915 56 1045 140 S1200 353 1424 271" fill="none" stroke="url(#ribbon)" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" opacity=".58"/>
+<path d="M735 196 C905 196 915 60 1045 144 S1200 350 1424 266" fill="none" stroke="url(#ribbon)" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" opacity=".58"/>
+<path d="M735 199 C905 199 915 64 1045 148 S1200 347 1424 261" fill="none" stroke="url(#ribbon)" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" opacity=".58"/>
+<path d="M735 202 C905 202 915 68 1045 152 S1200 344 1424 256" fill="none" stroke="url(#ribbon)" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" opacity=".58"/>
+<path d="M735 205 C905 205 915 72 1045 156 S1200 341 1424 251" fill="none" stroke="url(#ribbon)" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" opacity=".58"/>
+<path d="M735 208 C905 208 915 76 1045 160 S1200 338 1424 246" fill="none" stroke="url(#ribbon)" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" opacity=".58"/>
+<path d="M735 211 C905 211 915 80 1045 164 S1200 335 1424 241" fill="none" stroke="url(#ribbon)" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" opacity=".58"/>
+<path d="M735 214 C905 214 915 84 1045 168 S1200 332 1424 236" fill="none" stroke="url(#ribbon)" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" opacity=".58"/>
+<path d="M735 217 C905 217 915 88 1045 172 S1200 329 1424 231" fill="none" stroke="url(#ribbon)" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" opacity=".58"/>
+<path d="M735 220 C905 220 915 92 1045 176 S1200 326 1424 226" fill="none" stroke="url(#ribbon)" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" opacity=".58"/>
+<path d="M735 223 C905 223 915 96 1045 180 S1200 323 1424 221" fill="none" stroke="url(#ribbon)" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" opacity=".58"/>
+<path d="M735 226 C905 226 915 100 1045 184 S1200 320 1424 216" fill="none" stroke="url(#ribbon)" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" opacity=".58"/>
+<path d="M735 229 C905 229 915 104 1045 188 S1200 317 1424 211" fill="none" stroke="url(#ribbon)" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" opacity=".58"/>
+<path d="M735 232 C905 232 915 108 1045 192 S1200 314 1424 206" fill="none" stroke="url(#ribbon)" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" opacity=".58"/>
+<path d="M735 235 C905 235 915 112 1045 196 S1200 311 1424 201" fill="none" stroke="url(#ribbon)" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" opacity=".58"/>
+<path d="M735 238 C905 238 915 116 1045 200 S1200 308 1424 196" fill="none" stroke="url(#ribbon)" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" opacity=".58"/>
+<path d="M735 241 C905 241 915 120 1045 204 S1200 305 1424 191" fill="none" stroke="url(#ribbon)" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" opacity=".58"/>
+<path d="M969 210 C1065 210 1050 85 1164 85" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M969 210 C1065 210 1050 85 1164 85" fill="none" stroke="#5247ed" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" />
+<circle cx="1070" cy="139.28" r="7" fill="#5247ed"/>
+<rect x="1164" y="51" width="225" height="68" rx="17" fill="#fff" stroke="#c6d0f5" stroke-width="2"/>
+<circle cx="1202" cy="85" r="19" fill="#087653"/>
+<g transform="translate(1202 85) scale(1)"><path d="M-10 0l7 7 14-15" fill="none" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+</g>
+<text x="1236" y="93" text-anchor="start" font-size="24" font-weight="600" fill="#14152e" >Delivered</text>
+<path d="M969 210 C1065 210 1050 210 1164 210" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M969 210 C1065 210 1050 210 1164 210" fill="none" stroke="#5247ed" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" />
+<circle cx="1070" cy="210.0" r="7" fill="#5247ed"/>
+<rect x="1164" y="176" width="225" height="68" rx="17" fill="#fff" stroke="#c6d0f5" stroke-width="2"/>
+<circle cx="1202" cy="210" r="19" fill="#a82e49"/>
+<g transform="translate(1202 210) scale(1)"><path d="M-7 -7L7 7M7 -7L-7 7" fill="none" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+</g>
+<text x="1236" y="218" text-anchor="start" font-size="24" font-weight="600" fill="#14152e" >Failed</text>
+<path d="M969 210 C1065 210 1050 335 1164 335" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M969 210 C1065 210 1050 335 1164 335" fill="none" stroke="#5247ed" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" />
+<circle cx="1070" cy="280.72" r="7" fill="#5247ed"/>
+<rect x="1164" y="301" width="225" height="68" rx="17" fill="#fff" stroke="#c6d0f5" stroke-width="2"/>
+<circle cx="1202" cy="335" r="19" fill="#96540c"/>
+<g transform="translate(1202 335) scale(1)"><path d="M0-10V1l7 5" fill="none" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+</g>
+<text x="1236" y="343" text-anchor="start" font-size="24" font-weight="600" fill="#14152e" >Unknown</text>
+<rect x="810" y="140" width="160" height="140" rx="28" fill="#14152e" stroke="none" stroke-width="2"/>
+<text x="890" y="210" text-anchor="middle" font-size="52" font-weight="650" fill="white" >{ }</text>
+<text x="890" y="251" text-anchor="middle" font-size="23" font-weight="600" fill="#c8c9ff" >Event</text>
+
+</svg>

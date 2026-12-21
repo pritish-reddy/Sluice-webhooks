@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 672" width="1200" height="672" role="img" aria-labelledby="title desc" font-family="Inter, Arial, sans-serif">
+<title id="title">One workspace cannot publish for another</title>
+<desc id="desc">Workspace membership authorizes people. Verified publisher keys select scope for publication.</desc>
+<defs>
+<marker id="tip" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M1 1L7 4 1 7" fill="none" stroke="#7681ad" stroke-linejoin="round" stroke-width="1.6"/></marker>
+</defs>
+<rect x="1" y="1" width="1198" height="670" rx="22" fill="#f7f8ff" stroke="#dfe2f7" stroke-width="2"/>
+<g transform="translate(40 31) scale(0.32)"><defs><linearGradient id="su" x2="0.85" y2="1"><stop stop-color="#8464FF"/><stop offset="1" stop-color="#5145FF"/></linearGradient><linearGradient id="sd" x2="0.85" y2="1"><stop stop-color="#29ABFF"/><stop offset="1" stop-color="#4438EF"/></linearGradient></defs><path fill="url(#su)" d="M2 10Q2 -2 13 3L78 33Q87 37.5 78 41.5L43 55.5Q39 57 35 55L8 42Q2 39 2 32Z"/><path transform="rotate(180 42 60)" fill="url(#sd)" d="M2 10Q2 -2 13 3L78 33Q87 37.5 78 41.5L43 55.5Q39 57 35 55L8 42Q2 39 2 32Z"/></g>
+<text x="88" y="61" text-anchor="start" font-size="31" font-weight="700" fill="#14152e" >One workspace cannot publish for another</text>
+<text x="1156" y="59" text-anchor="end" font-size="18" font-weight="650" fill="#5247ed" >SLUICE    /    05</text>
+<path d="M40 94H1160" fill="none" stroke="#dfe2f7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="40" y="151" width="320" height="94" rx="14" fill="#edecff" stroke="#aaa4fe" stroke-width="2"/>
+<text x="200.0" y="190" text-anchor="middle" font-size="24" font-weight="650" fill="#5247ed" >Workspace A</text>
+<text x="200.0" y="222" text-anchor="middle" font-size="20" font-weight="500" fill="#515573" >SignFlow</text>
+<rect x="840" y="151" width="320" height="94" rx="14" fill="#edecff" stroke="#aaa4fe" stroke-width="2"/>
+<text x="1000.0" y="190" text-anchor="middle" font-size="24" font-weight="650" fill="#5247ed" >Workspace B</text>
+<text x="1000.0" y="222" text-anchor="middle" font-size="20" font-weight="500" fill="#515573" >Northwind</text>
+<rect x="40" y="325" width="320" height="94" rx="14" fill="#fff" stroke="#cdd4ef" stroke-width="2"/>
+<text x="200.0" y="364" text-anchor="middle" font-size="24" font-weight="650" fill="#14152e" >Application</text>
+<text x="200.0" y="396" text-anchor="middle" font-size="20" font-weight="500" fill="#515573" >HireStack</text>
+<rect x="840" y="325" width="320" height="94" rx="14" fill="#fff" stroke="#cdd4ef" stroke-width="2"/>
+<text x="1000.0" y="364" text-anchor="middle" font-size="24" font-weight="650" fill="#14152e" >Application</text>
+<text x="1000.0" y="396" text-anchor="middle" font-size="20" font-weight="500" fill="#515573" >OrderDesk</text>
+<path d="M200 247V318" fill="none" stroke="#7681ad" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+<path d="M1000 247V318" fill="none" stroke="#7681ad" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+<rect x="440" y="151" width="320" height="94" rx="14" fill="#14152e" stroke="#14152e" stroke-width="2"/>
+<g transform="translate(459 181) scale(1.41667)"><path fill="#fff" d="M12 .0387C5.3729.0384.0003 5.3931 0 11.9988c-.001 6.6066 5.372 11.9628 12 11.9625 6.628.0003 12.001-5.3559 12-11.9625-.0003-6.6057-5.3729-11.9604-12-11.96m-.829 5.4153h7.55l-7.5805 5.3284h5.1828L5.279 18.5436q2.9466-6.5444 5.892-13.0896"/></g>
+<text x="511" y="190" text-anchor="start" font-size="24" font-weight="650" fill="#fff" >FastAPI</text>
+<text x="511" y="222" text-anchor="start" font-size="20" font-weight="500" fill="#d6d9ff" >Scope the query</text>
+<path d="M362 198H433" fill="none" stroke="#7681ad" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="400" y="177" text-anchor="middle" font-size="19" font-weight="600" fill="#515573" >Key A</text>
+<path d="M600 247V318" fill="none" stroke="#7681ad" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+<rect x="440" y="325" width="320" height="94" rx="14" fill="#edecff" stroke="#aaa4fe" stroke-width="2"/>
+<text x="600.0" y="364" text-anchor="middle" font-size="21" font-weight="650" fill="#5247ed" >WHERE workspace = A</text>
+<text x="600.0" y="396" text-anchor="middle" font-size="20" font-weight="500" fill="#515573" >Only HireStack matches</text>
+<path d="M438 372H367" fill="none" stroke="#7681ad" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+<path d="M762 372H833" fill="none" stroke="#7681ad" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)" stroke-dasharray="8 8"/>
+<text x="800" y="355" text-anchor="middle" font-size="19" font-weight="600" fill="#a82e49" >Denied</text>
+<path d="M600 421V480" fill="none" stroke="#7681ad" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+<rect x="440" y="487" width="320" height="94" rx="14" fill="#ffedf2" stroke="#f2bcc8" stroke-width="2"/>
+<text x="600.0" y="526" text-anchor="middle" font-size="24" font-weight="650" fill="#a82e49" >HTTP 404</text>
+<text x="600.0" y="558" text-anchor="middle" font-size="20" font-weight="500" fill="#515573" >Foreign app is concealed</text>
+<text x="42" y="486" text-anchor="start" font-size="22" font-weight="650" fill="#14152e" >Dashboard access</text>
+<text x="42" y="527" text-anchor="start" font-size="21" font-weight="500" fill="#515573" >Verified Clerk user and</text>
+<text x="42" y="555" text-anchor="start" font-size="21" font-weight="500" fill="#515573" >current workspace role.</text>
+<text x="42" y="641" text-anchor="start" font-size="20" font-weight="500" fill="#515573" >Workspace membership authorizes people. Verified publisher keys select scope for publication.</text>
+
+</svg>
