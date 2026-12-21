@@ -13,18 +13,18 @@ from pydantic import Field
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from sluice.core.errors import problem_responses
+from sluice.core.requests import BoundedRoute, error
 from sluice.db.engine import Database
 from sluice.db.transactions import transaction
 from sluice.identity.dependencies import CurrentUser, Session
 from sluice.webhooks import responses as api
 from sluice.webhooks.common import (
-    BoundedRoute,
     EventType,
     Input,
     Record,
     WorkspaceId,
     access,
-    error,
     required,
 )
 from sluice.webhooks.credentials import Publisher, authenticate
@@ -40,7 +40,9 @@ from sluice.webhooks.models import (
 from sluice.webhooks.resources import application, endpoint
 from sluice.webhooks.transport import Outbound, Outcome
 
-router = APIRouter(tags=["Direct delivery"], route_class=BoundedRoute)
+router = APIRouter(
+    tags=["Direct delivery"], route_class=BoundedRoute, responses=problem_responses(429)
+)
 
 
 class Publication(Input):
@@ -93,6 +95,7 @@ async def persist(
     ).encode()
     if len(raw) > settings.webhook_body_limit:
         raise error(413, "payload_too_large")
+    out.admit()
     event = Event(
         public_id=eid,
         application_id=app.id,
@@ -318,6 +321,7 @@ async def replay(
                 Attempt.delivery_id == delivery_id, Attempt.attempt_number == number
             )
         )
+    out.admit()
     await out.check(destination)
     # Standard Webhooks timestamps have second precision. Wait outside any transaction.
     if previous:

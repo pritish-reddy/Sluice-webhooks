@@ -6,13 +6,17 @@ from fastapi import APIRouter, Depends, Query
 from sluice.core.config import Settings
 from sluice.core.errors import problem_responses
 from sluice.core.lifespan import get_settings
+from sluice.core.requests import BoundedRoute
 from sluice.identity.dependencies import CurrentUser, Session
 from sluice.workspaces import service
 from sluice.workspaces.pagination import Pagination
 from sluice.workspaces.schemas import MemberView, Page, WorkspaceCreate, WorkspaceView
 
 router = APIRouter(
-    prefix="/workspaces", tags=["Workspaces"], responses=problem_responses(401, 422, 503)
+    prefix="/workspaces",
+    route_class=BoundedRoute,
+    tags=["Workspaces"],
+    responses=problem_responses(401, 422, 503),
 )
 
 
@@ -27,7 +31,7 @@ def pagination(
 Paging = Annotated[Pagination, Depends(pagination)]
 
 
-@router.post("", status_code=201, responses=problem_responses(409))
+@router.post("", status_code=201, responses=problem_responses(409, 413))
 async def create_workspace(
     body: WorkspaceCreate, user: CurrentUser, session: Session
 ) -> WorkspaceView:

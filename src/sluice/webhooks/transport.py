@@ -2,11 +2,14 @@
 
 import asyncio
 import ipaddress
+import math
 import re
 import socket
 import ssl
+from collections import deque
 from dataclasses import dataclass
 from datetime import datetime
+from time import monotonic
 from uuid import UUID
 
 import httpx
@@ -14,7 +17,8 @@ from cryptography.fernet import Fernet
 from standardwebhooks.webhooks import Webhook
 
 from sluice.core.config import Settings
-from sluice.webhooks.common import error
+from sluice.core.errors import SluiceError
+from sluice.core.requests import error
 
 
 class Blocked(Exception):
@@ -55,10 +59,26 @@ async def resolve(host: str, port: int) -> list[str]:
 class Outbound:
     def __init__(self, settings: Settings) -> None:
         self.settings = settings
+        self._admissions: deque[float] = deque()
         self.slots = asyncio.Semaphore(settings.webhook_concurrency)
         key = settings.webhook_encryption_key
         self.cipher = Fernet(key.get_secret_value()) if key else None
         self.tls = ssl.create_default_context()
+
+    def admit(self) -> None:
+        """One rolling budget for the demo. No await or attacker-controlled buckets."""
+        now = monotonic()
+        while self._admissions and self._admissions[0] <= now - 60:
+            self._admissions.popleft()
+        if len(self._admissions) >= self.settings.webhook_requests_per_minute:
+            raise SluiceError(
+                status=429,
+                code="delivery_rate_limited",
+                title="Too Many Requests",
+                detail="The shared delivery request limit has been reached.",
+                headers={"Retry-After": str(max(1, math.ceil(self._admissions[0] + 60 - now)))},
+            )
+        self._admissions.append(now)
 
     def encryption(self) -> Fernet:
         if not self.cipher:

@@ -23,7 +23,7 @@ async def running_client(app: FastAPI) -> AsyncIterator[AsyncClient]:
         yield client
 
 
-@pytest.mark.usefixtures("clerk_configuration")
+@pytest.mark.usefixtures("clerk_configuration", "production_keys")
 async def test_health_is_public_and_unversioned() -> None:
     app = create_app(Settings(environment="production", app_name="Private name", api_prefix="/v2"))
     async with running_client(app) as client:
@@ -90,7 +90,7 @@ async def test_development_docs_describe_probes_and_protected_routes() -> None:
 
 
 @pytest.mark.parametrize("mode", ["production", "disabled"])
-@pytest.mark.usefixtures("clerk_configuration")
+@pytest.mark.usefixtures("clerk_configuration", "production_keys")
 async def test_documentation_can_be_disabled(mode: str) -> None:
     settings = (
         Settings(environment="production", docs_enabled=True)
@@ -148,3 +148,15 @@ def test_dashboard_openapi_prefix_and_errors() -> None:
     post = paths["/v7/workspaces"]["post"]
     assert {"201", "409", "422"} <= post["responses"].keys()
     assert schema["components"]["schemas"]["WorkspaceCreate"]["additionalProperties"] is False
+
+
+async def test_workspace_body_bound_before_parsing() -> None:
+    async def chunks() -> AsyncIterator[bytes]:
+        yield b" " * 1024
+        yield b"{}"
+
+    async with running_client(create_app(Settings(webhook_body_limit=1024))) as client:
+        response = await client.post("/v1/workspaces", content=chunks())
+        assert response.status_code == 413
+        assert response.json()["code"] == "request_too_large"
+        assert response.json()["request_id"] == response.headers["x-request-id"]

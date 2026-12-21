@@ -28,3 +28,13 @@ def clerk_configuration(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("SLUICE_CLERK_ISSUER", "https://clerk.example")
     monkeypatch.setenv("SLUICE_CLERK_PROVIDER_NAMESPACE", "dashboard")
     monkeypatch.setenv("SLUICE_CLERK_AUTHORIZED_PARTIES", "https://dashboard.example")
+
+
+@pytest.fixture
+def production_keys(monkeypatch: pytest.MonkeyPatch) -> None:
+    import secrets
+
+    from cryptography.fernet import Fernet
+
+    monkeypatch.setenv("SLUICE_CURSOR_SIGNING_KEY", secrets.token_urlsafe(32))
+    monkeypatch.setenv("SLUICE_WEBHOOK_ENCRYPTION_KEY", Fernet.generate_key().decode())

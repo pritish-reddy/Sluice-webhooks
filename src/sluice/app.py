@@ -19,8 +19,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     if settings is None:
         settings = Settings()
 
-    if settings.environment == "production" and not settings.clerk_issuer:
-        raise ValueError("Production requires Clerk authentication settings")
+    settings.validate_api()
 
     show_docs = settings.docs_enabled and settings.environment != "production"
     app = FastAPI(

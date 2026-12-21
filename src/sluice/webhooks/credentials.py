@@ -11,15 +11,14 @@ from pydantic import AwareDatetime
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from sluice.core.requests import BoundedRoute, error
 from sluice.identity.dependencies import CurrentUser, Session
 from sluice.webhooks import responses as api
 from sluice.webhooks.common import (
-    BoundedRoute,
     Input,
     Name,
     Record,
     access,
-    error,
     fields,
     page_rows,
     required,

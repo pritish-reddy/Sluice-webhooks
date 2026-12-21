@@ -11,17 +11,16 @@ from sqlalchemy import delete, func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from sluice.core.requests import BoundedRoute, error
 from sluice.identity.dependencies import CurrentUser, Session
 from sluice.webhooks import responses as api
 from sluice.webhooks.common import (
-    BoundedRoute,
     EventType,
     Input,
     Name,
     Record,
     WorkspaceId,
     access,
-    error,
     fields,
     page_rows,
     required,

@@ -363,3 +363,31 @@ async def test_disabled_destination_and_filtered_pages(
     assert (
         await c.get(DEL, headers=h, params={**params, "until": params["since"]})
     ).status_code == 422
+
+
+async def test_shared_send_limit_precedes_acceptance(
+    portal: Portal, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from sluice.webhooks import transport
+
+    headers, machine, aid = await setup(portal)
+    endpoint = await register(portal, headers, aid, 0)
+    client = portal.client
+    out = portal.app.state.outbound
+    monkeypatch.setattr(
+        out, "settings", out.settings.model_copy(update={"webhook_requests_per_minute": 1})
+    )
+    now = 100.0
+    monkeypatch.setattr(transport, "monotonic", lambda: now)
+    body = {**payload(aid), "type": "unmatched"}
+    assert (await client.post(EVENTS, json=body)).status_code == 401
+    assert (await client.post(EVENTS, headers=machine, json=body)).status_code == 201
+    now += 12
+    for path, auth in [(EVENTS, machine), (f"/v1/endpoints/{endpoint['id']}/test", headers)]:
+        response = await client.post(path, headers=auth, json=body)
+        assert response.status_code == 429
+        assert response.headers["retry-after"] == "48"
+        assert response.json()["request_id"] == response.headers["x-request-id"]
+    assert len((await client.get(EVENTS, headers=headers)).json()["items"]) == 1
+    now += 48
+    assert (await client.post(EVENTS, headers=machine, json=body)).status_code == 201

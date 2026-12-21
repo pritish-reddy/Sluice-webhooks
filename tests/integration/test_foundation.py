@@ -13,6 +13,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncSession
 from sqlalchemy.schema import CreateSchema
 
+from sluice.core.config import Settings
 from sluice.db.base import Base
 from sluice.db.engine import Database
 from sluice.identity.models import AuthIdentity, User
@@ -259,3 +260,16 @@ async def test_invalid_role_rolls_back_workspace_creation(session: AsyncSession)
     assert await session.scalar(select(Workspace)) is None
     assert await session.scalar(select(WorkspaceMember)) is None
     assert await session.scalar(select(User)) is user
+
+
+async def test_concurrent_migration_refused(
+    empty_schema: AsyncConnection, postgres_settings: Settings
+) -> None:
+    await empty_schema.run_sync(lambda conn: command.current(migration_config(conn)))
+    other = Database(postgres_settings)
+    try:
+        async with other.engine.begin() as conn:
+            with pytest.raises(RuntimeError, match="Another Sluice migration"):
+                await conn.run_sync(lambda sync: command.current(migration_config(sync)))
+    finally:
+        await other.engine.dispose()

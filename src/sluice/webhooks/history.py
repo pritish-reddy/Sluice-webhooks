@@ -9,9 +9,10 @@ from pydantic import AwareDatetime
 from sqlalchemy import Select, func, select
 from sqlalchemy.orm import defer
 
+from sluice.core.requests import error
 from sluice.identity.dependencies import CurrentUser, Session
 from sluice.webhooks import responses as api
-from sluice.webhooks.common import Record, WorkspaceId, access, error, fields, page_rows, required
+from sluice.webhooks.common import Record, WorkspaceId, access, fields, page_rows, required
 from sluice.webhooks.models import Application, Attempt, Delivery, Endpoint, Event
 from sluice.workspaces.router import Paging
 from sluice.workspaces.schemas import Page
