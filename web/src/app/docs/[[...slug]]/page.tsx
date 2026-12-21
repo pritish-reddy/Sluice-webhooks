@@ -25,6 +25,14 @@ export async function generateMetadata(props: Props) {
     title: a.title + " · Docs",
     description: a.intro,
     alternates: { canonical: docUrl(a.slug) },
+    openGraph: {
+      type: "article",
+      siteName: "Sluice",
+      url: docUrl(a.slug),
+      title: a.title,
+      description: a.intro,
+      images: ["/opengraph-image.png"],
+    },
   };
 }
 function Reference() {

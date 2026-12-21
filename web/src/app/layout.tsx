@@ -1,3 +1,4 @@
+import { siteUrl } from "@/lib/site";
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import { ClerkProvider } from "@clerk/nextjs";
@@ -10,7 +11,7 @@ const inter = localFont({
   variable: "--font-inter",
 });
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.SITE_URL || "http://localhost:3000"),
+  metadataBase: new URL(siteUrl),
   title: {
     default: "Sluice · Signed webhooks. Every attempt in view.",
     template: "%s · Sluice",

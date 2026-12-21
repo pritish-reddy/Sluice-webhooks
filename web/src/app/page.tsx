@@ -14,6 +14,11 @@ import { Trace } from "@/components/marketing/trace";
 import SluiceFlow from "@/components/marketing/SluiceFlow";
 
 import "@/components/marketing/site.css";
+export const metadata = {
+  alternates: { canonical: "/" },
+  openGraph: { type: "website", siteName: "Sluice", url: "/" },
+};
+
 const faq = [
   [
     "What does a 201 response mean?",

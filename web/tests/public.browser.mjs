@@ -54,6 +54,27 @@ try {
     await page.locator("article,main h1").first().waitFor();
     console.log("Public route checks", width, problems.length);
   }
+  const origin = process.env.SITE_URL || "https://sluice.site";
+  const sitemap = await (await page.request.get(base + "/sitemap.xml")).text();
+  const locations = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+  assert.equal(new Set(locations).size, 19);
+  for (const location of locations) {
+    const url = new URL(location);
+    assert.equal(url.origin, origin);
+    assert.ok(url.pathname === "/" || /^\/docs(\/|$)/.test(url.pathname));
+  }
+  const robots = await (await page.request.get(base + "/robots.txt")).text();
+  assert.ok(robots.includes("Disallow: /dashboard") && robots.includes(origin + "/sitemap.xml"));
+  for (const path of ["/", "/docs/quickstart"]) {
+    await page.goto(base + path);
+    const canonical = await page.locator('link[rel="canonical"]').getAttribute("href");
+    const shared = await page.locator('meta[property="og:url"]').getAttribute("content");
+    assert.equal(new URL(canonical).href, origin + path);
+    assert.equal(new URL(shared).href, origin + path);
+    const image = new URL(await page.locator('meta[property="og:image"]').first().getAttribute("content"));
+    assert.equal(image.origin, origin);
+    assert.equal((await page.request.get(base + image.pathname)).status(), 200);
+  }
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto(base);
   await page.waitForTimeout(600);
@@ -77,6 +98,8 @@ try {
     "Clerk form visible",
     await page.locator(".cl-signIn-root").isVisible(),
   );
+  assert.match(await page.locator('meta[name="robots"]').first().getAttribute("content"), /noindex/);
+  if (process.env.CI === "true") await page.getByText(/Sign-in is unavailable/).waitFor();
   assert.deepEqual(problems, []);
 } finally {
   await browser.close();

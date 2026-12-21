@@ -1,3 +1,4 @@
+import { siteUrl } from "@/lib/site";
 import type { MetadataRoute } from "next";
 export default function robots(): MetadataRoute.Robots {
   return {
@@ -8,7 +9,7 @@ export default function robots(): MetadataRoute.Robots {
     },
     sitemap: new URL(
       "/sitemap.xml",
-      process.env.SITE_URL || "http://localhost:3000",
+      siteUrl,
     ).href,
   };
 }
