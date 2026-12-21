@@ -2,13 +2,13 @@
 
 [Documentation](README.md) / **Development** · Planned milestones
 
-The Day 01 foundation includes the Python backend and a minimal Next.js application for real Clerk verification. Each milestone below has an observable exit condition. Timing is a planning target.
+The direct MVP is deployed. The first three rows capture the path to that release. Later rows describe planned work and the evidence needed to close it.
 
 | Day | Scope | Evidence required to close |
 | --- | --- | --- |
 | 01 | Backend foundation | Fresh migration, working probes, verified Clerk session and workspace isolation tests |
 | 02 | Resource management and direct delivery | Batch 04 backend verified locally, including keys, recipients, destination safeguards, signed publication, history, owner replay and metrics. Batch 05 [console, public site and guides](frontend.md) verified locally. Public HTTPS delivery still needs an approved receiver. |
-| 03 | First deployment | [Managed hosting](deployment.md), CI checks, approved demo destination and deployed smoke tests |
+| 03 | First deployment | [Managed hosting](deployment.md), [passing cleanup checks](testing.md#production-cleanup) and [owner-reported smoke tests](evidence.md) |
 | 04 | Portfolio integration | Separate portfolio links to verified product evidence |
 | 05 | Outbox and SQS workers | Kill the relay or worker, recover the committed obligation and reconcile duplicate messages |
 | 06 | Idempotency, automatic retries and durable recovery | Concurrent publication test and receiver-commit-before-timeout drill |
@@ -38,3 +38,9 @@ The Day 01 foundation includes the Python backend and a minimal Next.js applicat
 The MVP ends with the first deployed direct delivery. Days 04–10 are later planning targets. AWS, SQS and distributed workers remain outside the MVP. See [ADR 004](decisions/0004-managed-mvp.md). Public demo safety applies from the first deployment. Billing and the personal portfolio code stay outside this repository. Use contingency time for failed acceptance checks before adding optional features.
 
 The [release evidence table](operations.md#release-evidence) tracks readiness separately from plans.
+
+## Planned and deferred
+
+The first distributed delivery step is a transactional outbox, which saves a work record in the event transaction. An SQS relay and background workers can then deliver it separately. Follow with bounded retries, backoff and jitter, publisher idempotency, dead-letter queues and recovery tests that interrupt a worker. Plan per-tenant quotas and slow-destination isolation before increasing concurrency.
+
+Redis, Elasticsearch, OpenTelemetry tracing, Prometheus, Grafana, load balancing and AWS hosting remain later design options. Evaluate each against a specific need. Defer benchmarking and expanded timeout and recovery experiments until the system design implementation. The [benchmark protocol](benchmarks.md) documents the comparison to run.

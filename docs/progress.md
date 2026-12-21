@@ -1,8 +1,10 @@
 # Implementation checkpoint
 
-[Documentation](README.md) / [Day 01](roadmap.md#day-01-checklist) · **Day 03 production cleanup verified locally** · MVP deployment reported by the operator
+[Documentation](README.md) / [Day 01](roadmap.md#day-01-checklist) · **Day 03 production cleanup verified locally and in CI** · Direct MVP deployed
 
 ## Current state
+
+- **Day 03 · Documentation** · The [README](../README.md), [engineering journey](engineering-journey.md), [evidence gallery](evidence.md) and [nine architecture diagrams](architecture.md#architecture-diagrams) cover the direct MVP. Website guides use the same curated asset sources. The [release record](evidence.md#release-evidence) identifies owner-reported production checks. The [capture notes](evidence.md#capture-notes) identify historical views and recaptures. The [automated results](testing.md#production-cleanup) identify the tested revision.
 
 - **Day 03 · Production cleanup** · `chore/production-cleanup` from `8346b86`. Application logs inherit only the server request ID, and verifier initialization precedes database setup (`77efe11`). Events and Deliveries keep action labels intact across viewport widths (`5ce09ce`). Local artifact exclusions were extended (`ddbdc72`). No API, schema, dependency or hosting changes.
 
@@ -21,7 +23,7 @@
 
 ## Local evidence
 
-Reproduce the [verification commands](contributing.md#verification) at the revision recorded by `git log -1 --format=%h -- docs/progress.md`. Tested with CPython 3.15.2 and uv 0.14.0 on Linux x86-64.
+Use [the cleanup evidence](testing.md#production-cleanup) for `d49f5bd` and [the verification commands](contributing.md#verification) for a new checkout. Earlier batches below describe their own revisions. Tested with CPython 3.15.2 and uv 0.14.0 on Linux x86-64.
 
 | Check | Result |
 | --- | --- |
@@ -72,4 +74,4 @@ Reproduce the [verification commands](contributing.md#verification) at the revis
 
 ## Next task
 
-Review the cleanup PR and its hosted checks. Before publishing documentation, review existing captures for sensitive details and prepare redacted copies. Verify authenticated history views after any approved release using the [deployment sequence](deployment.md).
+[PR #3](https://github.com/pritish-reddy/Sluice-webhooks/pull/3) merged as `9bc01d4` after all four checks passed. See [recapture notes](evidence.md#capture-notes) for the updated authenticated history views. Follow the [deployment sequence](deployment.md) for release-specific evidence.

@@ -14,22 +14,15 @@ The publisher knows whether it received a creation response. Sluice knows which 
 | Failure handling | Record failures and unknowns for review | Bound retries, quarantine exhausted work and allow controlled replay |
 | Ordering | Unspecified | Unspecified |
 
-A successful delivery is an observed HTTP 2xx. A permanent outage can exhaust retries without delivery. Receivers must tolerate duplicates. Sluice cannot recover events never submitted by the publisher.
+A successful delivery is an observed HTTP 2xx. The direct executor makes no automatic retry after an outage. Receivers must tolerate duplicates. Sluice cannot recover events never submitted by the publisher.
 
 ## Delivery state
 
-```mermaid
-stateDiagram-v2
-    [*] --> pending
-    pending --> delivering : claim
-    delivering --> delivered : HTTP 2xx
-    delivering --> failed : terminal error
-    delivering --> unknown : uncertain outcome
-    failed --> delivering : owner replay
-    unknown --> delivering : owner replay
-```
+![One delivery keeps its identity. It records a failed 503 attempt and a successful 200 attempt after owner replay.](assets/diagrams/failure-and-replay.svg)
 
 The baseline uses pending, delivering, delivered, failed and unknown. A crash may leave a stale delivering row until reconciliation. The recovery stage adds scheduled work and dead-letter handling. No automatic transition leaves delivered.
+
+The [recorded 503 and 200 attempts](evidence.md#delivery-replay) show one delivery with a manual replay. The diagram depicts that example. Other outcomes below can leave a delivery failed or unknown.
 
 ## Outcome policy
 

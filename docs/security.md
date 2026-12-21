@@ -12,7 +12,7 @@ The sensitive boundary is the path from a workspace credential to an outbound ne
 
 The default `verify-full` mode passes a [Python client SSL context](https://docs.python.org/3/library/ssl.html#ssl.create_default_context) to [asyncpg](https://magicstack.github.io/asyncpg/current/api/index.html). It verifies the certificate chain and hostname with system trust or `DATABASE_SSL_CA_FILE`. Only non-production loopback connections may explicitly disable TLS. A CA file with disabled TLS is invalid.
 
-Review [Data API exposure and grants](deployment.md#database-and-schema) before creating hosted tables. For the planned Supabase PostgreSQL connection on Railway, inject `DATABASE_URL`, set `SLUICE_ENVIRONMENT=production` and `DATABASE_SSL_MODE=verify-full`, use the provider DNS endpoint and use its trusted CA file or multiline `DATABASE_SSL_CA_PEM` if required. Production uses the private `sluice` schema and a separate runtime role. Verify the connection budget, schema privileges and TLS before deployment. No hosted database has been verified.
+Review [Data API exposure and grants](deployment.md#database-and-schema) before creating hosted tables. For the Supabase PostgreSQL connection on Railway, inject `DATABASE_URL`, set `SLUICE_ENVIRONMENT=production` and `DATABASE_SSL_MODE=verify-full`, use the provider DNS endpoint and use its trusted CA file or multiline `DATABASE_SSL_CA_PEM` if required. Production uses the private `sluice` schema and a separate runtime role. Verify the connection budget, schema privileges and TLS before deployment. See the [operator evidence](operations.md#release-evidence) for the reported connection and limits of local TLS tests.
 
 ## HTTP boundaries
 
@@ -22,13 +22,15 @@ Use only reviewed public error fields. Log a route template and exception type w
 
 ## Human and machine access
 
+![Human access requires a verified user and current membership. A publisher key grants publication only within its own workspace.](assets/diagrams/multi-tenancy.svg)
+
 | Operation | Workspace owner | Member | Publisher key |
 | --- | --- | --- | --- |
 | Read workspace and members | Yes | Yes | No |
 | Manage credentials | Yes | No | No |
 | Manage applications and approved endpoints | Yes | Yes | No |
 | Publish business events | Through backend credential | Through backend credential | Own workspace |
-| Inspect delivery history | Yes | Yes | No by default |
+| Inspect delivery history | Yes | Yes | No |
 | Rotate endpoint keys, change URL or replay | Yes | No | No |
 
 A signed-in user may create a workspace and becomes its owner. Current membership controls workspace actions. Members may register approved destinations and receive the initial secret. Subsequent secret rotation and URL changes require an owner. Expanding machine access requires an explicit permission contract.

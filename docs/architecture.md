@@ -1,8 +1,26 @@
 # System architecture
 
-[Documentation](README.md) / **Engineering** · Local application and proposed delivery design
+[Documentation](README.md) / **Engineering** · Direct delivery MVP
 
 [Local application](#local-application) · [Components](#components) · [Transaction boundaries](#transaction-boundaries) · [Failure windows](#failure-windows) · [Worker transition](#worker-transition)
+
+## Architecture diagrams
+
+Follow one `document.completed` publication from the caller’s credentials to the receiver inbox. Each view links to the contract and its source.
+
+| View | Engineering question | Implementation |
+| --- | --- | --- |
+| [01 · System](#components) | Who calls the service and where does state live? | [Factory](../src/sluice/app.py) |
+| [02 · Database](database.md#relationships) | Which relationships prevent cross-application links? | [Migrations](../migrations/versions/) |
+| [03 · Lifecycle](#transaction-boundaries) | What commits before each network call? | [Dispatch](../src/sluice/webhooks/delivery.py) |
+| [04 · Authentication](authentication.md#trust-and-rotation) | How does a verified session resolve to one local user? | [Identity service](../src/sluice/identity/service.py) |
+| [05 · Tenancy](security.md#human-and-machine-access) | How is the caller’s workspace established? | [Membership](../src/sluice/workspaces/authorization.py) and [keys](../src/sluice/webhooks/credentials.py) |
+| [06 · Signing](webhooks.md#verification-sequence) | Which exact bytes must the receiver verify? | [Transport](../src/sluice/webhooks/transport.py) |
+| [07 · Replay](reliability.md#delivery-state) | Which failures can an owner replay? | [Replay](../src/sluice/webhooks/delivery.py) |
+| [08 · Deployment](deployment.md) | Which services hold credentials or terminate TLS? | [Container](../Dockerfile) and [web settings](../web/src/lib/site.ts) |
+| [09 · CI and release](testing.md#continuous-integration) | Which checks precede promotion? | [Verify](../.github/workflows/verify.yml) |
+
+The [SVG sources](assets/diagrams/) use the [Sluice wordmark](../web/public/brand/) and embedded technology marks from [Simple Icons 16.41.0](https://github.com/simple-icons/simple-icons/tree/16.41.0). Each diagram has a title, text description and visible labels. The icon collection publishes its [CC0 license](https://github.com/simple-icons/simple-icons/blob/16.41.0/LICENSE.md). Brand marks identify the tools used in the project.
 
 ## Local application
 
@@ -17,6 +35,7 @@ The [local launch command](contributing.md#run-the-api) starts one FastAPI appli
 | [health/router.py](../src/sluice/health/router.py) | Serves [process liveness](api.md#process-liveness) independently of the [database probe](api.md#database-readiness). Probes stay outside the version prefix. |
 | [identity](../src/sluice/identity/) | Verifies Clerk sessions, provisions or resolves local users and serves the nullable public profile. |
 | [workspaces](../src/sluice/workspaces/) | Owns workspace and owner creation, membership checks and scoped cursor pagination. |
+| [webhooks](../src/sluice/webhooks/) | Scopes keys and destinations, persists events, signs deliveries and records attempt history. |
 
 ### HTTP request flow
 
@@ -32,11 +51,11 @@ See the [pool budget and session policy](database.md#connection-management). The
 
 ### Dashboard and hosting
 
-[Next.js](../web/README.md) serves the public entry point and Clerk account pages. The proxy and protected server layout require a session for `/dashboard` and its descendants. The browser [client](../web/src/lib/api.ts) obtains a token per request without persisting it. The local API remains the authority for user resolution and tenant access.
+[Next.js](../web/README.md) serves the public entry point and Clerk account pages. The proxy and protected server layout require a session for `/dashboard` and its descendants. The browser [client](../web/src/lib/api.ts) obtains a token per request without persisting it. FastAPI remains the authority for user resolution and tenant access.
 
 The [web product](frontend.md) statically generates public guides, including a reviewed local OpenAPI snapshot. Authenticated pages resolve workspace membership before mounting scoped query clients. Secret reveals stay in transient dialog state. [ADR 005](decisions/0005-dashboard-publication.md) keeps publisher requests in the server environment.
 
-**[Release target](deployment.md)** · Next.js on Vercel, FastAPI on Railway, Supabase PostgreSQL through async SQLAlchemy and Clerk. Local development stays on native WSL PostgreSQL. Before release, verify HTTPS origins, connection limits, database TLS, network latency and session handling across these services. AWS and SQS are deferred beyond the MVP. No hosted service has been verified.
+**[Hosted environment](deployment.md)** · The operator reports Next.js on Vercel, FastAPI on Railway, Supabase PostgreSQL and Clerk. Cloudflare serves DNS for [sluice.site](https://sluice.site). Local development uses isolated native PostgreSQL clusters. See the [release record](operations.md#release-evidence) for the distinction between CI and deployment evidence.
 
 The [release container](../Dockerfile) runs one non-root Uvicorn factory on Railway's port. The browser at `https://sluice.site` calls the actual Railway HTTPS origin. Production database connections select the private `sluice` schema. Only an isolated release operator owns migrations. The [CI workflow](../.github/workflows/verify.yml) verifies the backend, web and production image independently. Native provider integrations consume verified Git revisions.
 
@@ -44,18 +63,7 @@ The [release container](../Dockerfile) runs one non-root Uvicorn factory on Rail
 
 **Implemented direct design.** [Publication](../src/sluice/webhooks/delivery.py) creates one durable obligation per selected destination and attempts delivery within the request. Independent worker coroutines share a bounded iterator and use separate sessions. The request releases each connection before network I/O. Moving execution to a worker later changes when a caller gets a response, while the event and delivery IDs retain their meaning.
 
-```mermaid
-flowchart TD
-    UI["Next.js dashboard"] -->|"Clerk session"| API["Uvicorn and FastAPI"]
-    Producer["Publisher backend"] -->|"API key"| API
-    API --> Auth["Resolve actor and workspace"]
-    Auth --> Pub["Publication service"]
-    Pub -->|"Commit event and deliveries"| DB[("PostgreSQL")]
-    Pub -->|"After commit"| Run["Delivery executor"]
-    Run -->|"Start and finish attempts"| DB
-    Run --> Sign["Sign and send with HTTPX"]
-    Sign --> Receiver["Approved HTTPS receiver"]
-```
+![Console sessions and publisher keys enter FastAPI. It commits to PostgreSQL and sends signed requests to approved receivers.](assets/diagrams/system-architecture.svg)
 
 | Boundary | Owns | Avoid |
 | --- | --- | --- |
@@ -70,38 +78,18 @@ The repository already uses a root Python project with `src/sluice`. The design 
 
 ## Transaction boundaries
 
-```mermaid
-sequenceDiagram
-    participant P as Publisher
-    participant A as Sluice
-    participant D as PostgreSQL
-    participant R as Receiver
-    P->>A: Publish for HireStack
-    A->>D: Check ownership, insert event and obligations
-    D-->>A: Commit confirmed
-    loop Each selected endpoint under a concurrency cap
-        A->>D: Claim and commit attempt start
-        A->>R: POST signed bytes
-        alt Acknowledgement
-            R-->>A: HTTP 2xx
-        else Deadline exceeded
-            Note over A,R: Receiver effect remains unknown
-        end
-        A->>D: Commit attempt result and delivery state
-    end
-    A-->>P: 201 with event ID and delivery count
-```
+![Match enabled subscriptions, commit the event and deliveries, commit the attempt, send outside the transaction and save the outcome.](assets/diagrams/webhook-lifecycle.svg)
 
 The sequence shows the normal direct path. With zero matching endpoints, the event still commits and the loop has no iterations. If the publisher loses the response after commit, the event can already exist. See [idempotency](api.md#idempotency).
 
-Use one engine and session factory per application process. Each task owns its session. Release connections before outbound waits. Bound total outbound concurrency across requests, constrain fan-out and set an overall deadline in addition to per-operation timeouts. Close HTTP resources and dispose the engine on shutdown.
+Each application lifespan owns one engine and session factory. Each task owns its session. Release connections before outbound waits. Bound total outbound concurrency across requests, constrain fan-out and set an overall deadline in addition to per-operation timeouts. Close HTTP resources and dispose the engine on shutdown.
 
 ## Failure windows
 
 | Interruption | Durable evidence | Consequence |
 | --- | --- | --- |
 | Before acceptance commit | Neither event nor obligations | No send is permitted |
-| Commit result lost | Commit may have succeeded | Resolve by stable publication key once supported |
+| Commit result lost | Commit may have succeeded | Reconcile against application history before submitting another event |
 | After commit, before attempt | Pending delivery | Direct version requires investigation |
 | After attempt starts | Unfinished attempt | Transmission may or may not have reached the receiver |
 | Receiver commits, response lost | Timeout or unfinished attempt | Reuse the delivery ID on recovery |
@@ -114,3 +102,9 @@ After the MVP, the proposed worker milestone adds outbox rows to the same transa
 Duplicate queue messages, a crashed worker and a delayed completion require guarded claims and stale-attempt handling. Define those fields in a later migration before enabling recovery. The initial 12 tables alone cannot guarantee automatic dispatch after a crash.
 
 [Delivery lifecycle](reliability.md) · [Database design](database.md) · [Benchmark comparison](benchmarks.md)
+
+## Technology choices
+
+I kept the first version in one FastAPI process so request validation, tenant checks, data writes and delivery could be traced together. PostgreSQL gives the event and destination rows one commit boundary and enforces foreign keys. A queue is a useful next step when the publisher needs a faster response or a worker must recover unfinished work. It adds a separate failure boundary between the database and the queue, which is why the [outbox design](#worker-transition) saves the work in the database first.
+
+Clerk manages sign-in and token issuance. FastAPI still needs the current database membership to authorize calls. I used Next.js for the dashboard and public guides so the typed client and API examples could live together. A separate static docs site would also work, but would need its own navigation and API reference refresh process. See the [architecture decisions](decisions/README.md) for the alternatives and exit criteria.

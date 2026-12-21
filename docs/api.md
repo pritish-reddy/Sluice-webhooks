@@ -1,8 +1,8 @@
 # REST API reference
 
-[Documentation](README.md) / **Integration** · Draft v1
+[Documentation](README.md) / **Integration** · Direct API v1
 
-The local [OpenAPI schema](http://localhost:8000/openapi.json) describes the request and response models, separate bearer schemes and public probes. The [HTTP layer](http-infrastructure.md) generates a fresh `X-Request-ID`. Production hides the schema. Examples use synthetic data. No hosted URL is verified.
+The local [OpenAPI schema](http://localhost:8000/openapi.json) describes the request and response models, separate bearer schemes and public probes. The [HTTP layer](http-infrastructure.md) generates a fresh `X-Request-ID`. Production hides the schema. Examples use synthetic data. The [hosted developer reference](https://sluice.site/docs/reference) displays its configured API base.
 
 [Credentials](#credentials) · [Routes](#routes) · [Publish](#publish-an-event) · [Idempotency](#idempotency) · [Pagination](#pagination) · [Errors](#errors)
 
@@ -184,7 +184,7 @@ Content-Type: application/json
 
 ## Idempotency
 
-Planned for the recovery milestone. Until supported, reject an unsupported `Idempotency-Key` explicitly. Clients must avoid assuming duplicate protection during the direct baseline.
+Every submission can create a separate event. The current API rejects `Idempotency-Key` with 422. Check the original event before submitting again. The table below describes the proposed recovery milestone.
 
 | Condition with support enabled | Result |
 | --- | --- |

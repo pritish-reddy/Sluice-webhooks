@@ -1,23 +1,17 @@
 # MVP deployment
 
-**Operator runbook · Hosted verification pending.** Target [sluice.site](https://sluice.site). Read the [environment matrix](production-environment.md), [hosting decision](decisions/0004-managed-mvp.md) and [release evidence](operations.md#release-evidence). Record commit, CI URL, providers' deployment IDs, migration head, dates and redacted outcomes.
+**Operator runbook for [sluice.site](https://sluice.site).** The owner has verified the initial deployment. Use these steps to confirm the exact revisions and settings for a new release. Read the [environment matrix](production-environment.md), [hosting decision](decisions/0004-managed-mvp.md) and [release evidence](operations.md#release-evidence). Record commit, CI URL, providers' deployment IDs, migration head, dates and redacted outcomes.
 
-```mermaid
-flowchart LR
-    Browser -->|sluice.site| V[Next.js on Vercel]
-    Browser -->|Sign in| Clerk
-    Browser -->|Session bearer over HTTPS| R[FastAPI on Railway]
-    R -->|Public keys| Clerk
-    R -->|Verified TLS| P[(Supabase PostgreSQL)]
-    M[One release operator] -->|Alembic over TLS| P
-```
+![Cloudflare provides DNS. Vercel serves Next.js, Clerk authenticates, and the browser calls Railway. Only the backend connects to Supabase PostgreSQL over TLS.](assets/diagrams/deployment-architecture.svg)
 
 ## Release boundaries
 
-1. **Verify the candidate.** Start from a clean `feat/webhook-mvp`. Run the [contributor checks](contributing.md#verification), [web checks](../web/README.md#verification) and [Docker smoke test](contributing.md#production-image). Review migrations, workflow and dependency changes. Check that no environment files are tracked. Keep provider auto-deploys disconnected during setup.
-2. **Publish for review.** The operator runs `git push -u origin feat/webhook-mvp` after approval. Inspect [Verify](../.github/workflows/verify.yml) on that exact revision. Open a pull request targeting `main`. Require **Backend and PostgreSQL 17.12**, **Backend and PostgreSQL 18.7**, **Frontend and Chromium** and **Production image** on an up-to-date branch with [branch protection](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches). Block direct pushes and bypass. Require successful checks and review the merged tree. Verify the push workflow on the resulting `main` SHA before the first provider import.
+1. **Verify the candidate.** Start from a clean candidate branch. Run the [contributor checks](contributing.md#verification), [web checks](../web/README.md#verification) and [Docker smoke test](contributing.md#production-image). Review migrations, workflow and dependency changes. Check that no environment files are tracked. Keep provider auto-deploys disconnected during setup.
+2. **Publish for review.** Push the candidate branch for review. Inspect [Verify](../.github/workflows/verify.yml) on that exact revision. Open a pull request targeting `main`. Require **Backend and PostgreSQL 17.12**, **Backend and PostgreSQL 18.7**, **Frontend and Chromium** and **Production image** on an up-to-date branch with [branch protection](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches). Block direct pushes and bypass. Require successful checks and review the merged tree. Verify the push workflow on the resulting `main` SHA before promotion.
 3. **Control later promotion.** Use native GitHub integrations tracking only protected `main` for production. Enable Railway [Wait for CI](https://docs.railway.com/deployments/github-autodeploys) with required GitHub permissions. Skipped workflows are insufficient. Vercel can [automatically promote production branch builds](https://vercel.com/docs/deployments/promoting-a-deployment). If checks must finish on the exact merge SHA, keep automatic production promotion paused until it passes. Use a staged build if included, otherwise disconnect automatic production deployment and release the checked revision manually. Confirm all four jobs on that commit before reconnecting. Use this fallback whenever branch protection or provider gates are unavailable. Never promote unreviewed previews.
 4. **Confirm cost and DNS.** Check current free eligibility, credits, egress, build quotas, compute time, database pauses, backup availability and plan terms. Do not enable billing, paid add-ons or upgrades. Stop hosted promotion if zero additional spend or required network access cannot be maintained. At GoDaddy compare assigned nameservers with the [Cloudflare zone](https://developers.cloudflare.com/dns/zone-setups/full-setup/setup/). Confirm **Active** and compare `dig +short NS sluice.site` from independent resolvers. Preserve unrelated mail and verification records.
+
+The owner’s deployment capture shows Railway reporting a healthy replica. A separate release check still needs the commit, migration head and receiver outcome. [Release evidence](evidence.md#release-evidence)
 
 ## Database and schema
 

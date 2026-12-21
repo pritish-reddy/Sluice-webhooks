@@ -43,30 +43,13 @@ The [Alembic environment](../migrations/env.py) imports [registered models](../s
 
 **Implemented in `0001`.** Each identity belongs to one user. A membership links one user to one workspace.
 
-```mermaid
-erDiagram
-    users ||--o{ auth_identities : authenticates
-    users ||--o{ workspace_members : joins
-    workspaces ||--o{ workspace_members : contains
-```
+![The twelve tables at 0002. Workspaces own applications and keys. Events and endpoints meet at deliveries, which own attempts.](assets/diagrams/database-erd.svg)
 
 The database permits a workspace with zero members. The [workspace service](../src/sluice/workspaces/service.py) creates both rows in one transaction. An owner insert failure rolls back both. Only a conflict on `uq_workspaces_slug` maps to 409. Future membership writers must serialize changes that could remove the last owner.
 
 **Implemented in `0002`.** Credentials, recipient configuration and delivery reference the foundation.
 
-```mermaid
-erDiagram
-    users ||--o{ api_keys : creates
-    workspaces ||--o{ api_keys : owns
-    workspaces ||--o{ applications : manages
-    applications ||--o{ endpoints : configures
-    endpoints ||--o{ endpoint_subscriptions : filters
-    endpoints ||--o{ endpoint_secrets : signs
-    applications ||--o{ events : receives
-    events ||--o{ deliveries : generates
-    endpoints ||--o{ deliveries : targets
-    deliveries ||--o{ delivery_attempts : records
-```
+Each endpoint and event references the same workspace and application pair as its parent. A delivery references both parents using that pair. PostgreSQL rejects a delivery linking two recipients even if both endpoint and event IDs exist. The diagram uses `scope` as shorthand for these two columns. See [ownership constraints](#ownership-constraints) for the full keys.
 
 ## Tables
 
