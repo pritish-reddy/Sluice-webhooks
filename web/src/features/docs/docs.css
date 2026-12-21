@@ -193,3 +193,20 @@
     font-size: 18px;
   }
 }
+
+.docFigure {
+  margin: 28px 0;
+}
+.docFigure img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+}
+.docFigure figcaption {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}

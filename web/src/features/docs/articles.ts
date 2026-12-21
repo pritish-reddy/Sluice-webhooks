@@ -11,15 +11,15 @@ export const articles: Article[] = [
     group: "Get started",
     title: "Introduction",
     intro:
-      "Send an event to one customer and see exactly what happened at every matching endpoint.",
+      "When a document is signed, another application may need to know. Sluice sends that update and keeps a record of each delivery.",
     sections: [
       [
         "How Sluice routes a webhook",
-        "Your backend publishes a business fact, such as document.completed. A publisher key identifies your workspace. The application ID selects a customer. Each enabled endpoint subscribed to that exact type receives a separate signed POST.",
+        "A webhook is an HTTP request that tells another application something happened. Publish document.completed from your server with a workspace key and HireStack’s application ID. Sluice sends a signed request to every enabled address in HireStack that subscribes to that event.",
       ],
       [
         "Follow three IDs",
-        "An event ID identifies the publication. A delivery ID identifies one obligation to one endpoint. An attempt ID identifies one execution. When an owner replays a delivery, the event and delivery IDs stay fixed.",
+        "The event is the update about the signed document. A delivery tracks one address that should receive it. An attempt records a single try. An owner can retry an eligible delivery under the same ID and see both results together.",
       ],
       [
         "Start with synthetic data",
@@ -32,7 +32,7 @@ export const articles: Article[] = [
     group: "Get started",
     title: "Quickstart",
     intro:
-      "Take one synthetic event from registration to a recorded HTTP attempt.",
+      "Send a sample document update to an address you control, then see what the receiver returned.",
     sections: [
       [
         "1. Create a workspace",
@@ -44,7 +44,7 @@ export const articles: Article[] = [
       ],
       [
         "3. Test the receiver",
-        "Configure the receiver to verify the raw request and return 2xx after durable acceptance. Enable the endpoint, select Send test and confirm. Open the returned event, then its delivery. A 204 attempt confirms the receiver acknowledged this test.",
+        "Configure the receiver to verify the raw request and return 2xx after durable acceptance. Enable the endpoint, select Send test and confirm. Open the returned event, then its delivery. A 2xx result confirms the receiver acknowledged this test.",
       ],
       [
         "4. Publish from your server",
@@ -122,7 +122,7 @@ export const articles: Article[] = [
     group: "Configure",
     title: "Applications",
     intro:
-      "Register one application per recipient. The public application UUID is the routing address for publication.",
+      "If HireStack receives your updates, create an application for it. Send its application ID with each event so Sluice chooses HireStack’s addresses.",
     sections: [
       [
         "Register",
@@ -237,7 +237,7 @@ export const articles: Article[] = [
     group: "Integrate",
     title: "Signature verification",
     intro:
-      "Use Standard Webhooks and the active signing secret for this endpoint.",
+      "Before acting on a webhook, verify that the expected sender signed the body you received.",
     sections: [
       [
         "Preserve the original bytes",
@@ -279,7 +279,7 @@ export const articles: Article[] = [
     group: "Operate",
     title: "Manual replay",
     intro:
-      "An owner can start one more direct attempt on a failed or unknown delivery.",
+      "After a receiver recovers, an owner can try the same delivery again. The original attempt stays in history.",
     sections: [
       [
         "Reconcile first",
@@ -365,7 +365,7 @@ export const articles: Article[] = [
       ],
       [
         "Deployment boundaries",
-        "Only operator-controlled destinations are supported. Keep demonstrations synthetic. Configure outbound limits and receiver authentication before sending. No hosted API origin is assumed.",
+        "Only operator-controlled destinations are supported. Keep demonstrations synthetic. Configure outbound limits and receiver authentication before sending. Use the API base shown in the reference page for this environment.",
       ],
       [
         "Management boundaries",
