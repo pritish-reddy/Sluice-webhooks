@@ -1,10 +1,29 @@
-<img src="docs/assets/sluice-banner.svg" width="670" alt="Sluice. Signed webhooks. Every attempt in view.">
+<p align="center">
+  <img src="docs/assets/sluice-banner.svg" width="100%" alt="Sluice. Signed webhooks. Every attempt in view.">
+</p>
 
-# Sluice
+<p align="center">Multi-tenant webhook infrastructure for publishing events, delivering signed requests and inspecting delivery history.</p>
 
-[![Verify](https://github.com/pritish-reddy/Sluice-webhooks/actions/workflows/verify.yml/badge.svg?branch=main)](https://github.com/pritish-reddy/Sluice-webhooks/actions/workflows/verify.yml)
+<p align="center">
+  <a href="https://sluice.site">Live Website</a> ·
+  <a href="https://sluice.site/docs">Documentation</a> ·
+  <a href="#try-it-yourself">Quickstart</a> ·
+  <a href="docs/architecture.md">Architecture</a> ·
+  <a href="docs/engineering-journey.md">Engineering Journey</a>
+</p>
 
-[Live site](https://sluice.site) · [Developer guides](https://sluice.site/docs) · [Try it yourself](#try-it-yourself) · [Architecture](#how-i-built-it) · [My engineering journey](docs/engineering-journey.md)
+<p align="center">
+  <a href="https://github.com/pritish-reddy/Sluice-webhooks/actions/workflows/verify.yml"><img src="https://github.com/pritish-reddy/Sluice-webhooks/actions/workflows/verify.yml/badge.svg?branch=main" alt="GitHub Actions verification status"></a>
+  <a href="https://github.com/pritish-reddy/Sluice-webhooks/releases"><img src="https://img.shields.io/github/v/release/pritish-reddy/Sluice-webhooks?display_name=tag" alt="Latest GitHub release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/pritish-reddy/Sluice-webhooks" alt="MIT License"></a>
+  <a href="pyproject.toml"><img src="https://img.shields.io/badge/Python-3.15%2B-3776AB?logo=python&logoColor=white" alt="Python 3.15 or newer"></a>
+  <a href="docs/testing.md#production-cleanup"><img src="https://img.shields.io/badge/Backend%20tests%20(recorded)-235%20passed-4051b5" alt="235 backend tests passed in recorded verification"></a>
+  <a href="docs/testing.md#production-cleanup"><img src="https://img.shields.io/badge.svg?label=Coverage%20(recorded)&message=97.22%25%20to%2097.27%25&color=6c5ce7" alt="Recorded backend coverage: 97.22% to 97.27%"></a>
+  <a href="https://fastapi.tiangolo.com/"><img src="https://img.shields.io/badge/FastAPI-used-009688?logo=fastapi&logoColor=white" alt="FastAPI"></a>
+  <a href="https://nextjs.org/"><img src="https://img.shields.io/badge/Next.js-used-000000?logo=next.js&logoColor=white" alt="Next.js"></a>
+  <a href="https://www.postgresql.org/"><img src="https://img.shields.io/badge/PostgreSQL-used-4169E1?logo=postgresql&logoColor=white" alt="PostgreSQL"></a>
+  <a href="Dockerfile"><img src="https://img.shields.io/badge/Docker-used-2496ED?logo=docker&logoColor=white" alt="Docker"></a>
+</p>
 
 Sluice helps applications send updates to one another. When someone signs a document, a signing app can send an HTTP request to tell a hiring tool that the document is ready. That request is a **webhook**. Sluice sends it to the right address and saves a record of what happened.
 
@@ -241,4 +260,4 @@ A slow endpoint can make the publisher wait. A process exit can also leave work 
 
 ## Contributing and license
 
-Start with the [contributor guide](docs/contributing.md) and the [documentation index](docs/README.md). The repository currently has no top-level license. The bundled font has its own [license](web/src/app/fonts/OFL.txt).
+Start with the [contributor guide](CONTRIBUTING.md) and the [documentation index](docs/README.md). Sluice is available under the [MIT License](LICENSE). The bundled font has its own [license](web/src/app/fonts/OFL.txt).

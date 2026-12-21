@@ -3,6 +3,8 @@ name = "sluice"
 version = "0.1.0"
 description = "Multi-tenant outbound webhook infrastructure for SaaS teams"
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 authors = [
     { name = "pritish-git", email = "legaldeveloper18@gmail.com" }
 ]
