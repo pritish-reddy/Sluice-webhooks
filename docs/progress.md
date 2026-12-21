@@ -1,8 +1,10 @@
 # Implementation checkpoint
 
-[Documentation](README.md) / [Day 01](roadmap.md#day-01-checklist) · **Day 03 release preparation verified locally** · Hosted CI and deployment unverified
+[Documentation](README.md) / [Day 01](roadmap.md#day-01-checklist) · **Day 03 production cleanup verified locally** · MVP deployment reported by the operator
 
 ## Current state
+
+- **Day 03 · Production cleanup** · `chore/production-cleanup` from `8346b86`. Application logs inherit only the server request ID, and verifier initialization precedes database setup (`77efe11`). Events and Deliveries keep action labels intact across viewport widths (`5ce09ce`). Local artifact exclusions were extended (`ddbdc72`). No API, schema, dependency or hosting changes.
 
 - **Day 03 · Batch 06** · `feat/webhook-mvp` from `50fb9db`. Production safeguards and Alembic serialization `788dccb`, root Docker image `60f057b`, Vercel and metadata checks `da38051`, GitHub Actions `54fedf3` and PostgreSQL compatibility `382a06a`. Follow the [runbook](deployment.md) and [environment matrix](production-environment.md). The operator reported a WSL `psql` connection to Singapore Supabase PostgreSQL 17.12 over TLS 1.3 using the shared session pooler on 5432. Batch verification used isolated databases only. No live Supabase access, DNS change, push, merge or deployment was performed.
 - **Batch 05B** · [Marketing page](frontend.md#marketing-page) `b0999dc` on `feat/webhook-mvp` from `eec697b`. The public home page now follows a synthetic event through acceptance, delivery inspection and manual replay. The feature explorer adds Radix Tabs. Authentication, dashboard code, public guides and backend behavior are unchanged.
@@ -24,6 +26,7 @@ Reproduce the [verification commands](contributing.md#verification) at the revis
 | Check | Result |
 | --- | --- |
 | Lock, sync, Ruff lint and format, strict mypy, pre-commit and Git whitespace | Passed |
+| Day 03 cleanup | Each isolated PostgreSQL run passed 235 tests including 38 integration tests with zero skips. Coverage was 97.22% on 17.12 and 97.27% on 18.7. Both passed migration reversal, reapplication, drift and non-root TLS image checks. Web lint, type checks, 13 tests, production build and all three Chromium suites passed. Synthetic history controls passed at eight automated widths from 320 to 1920 px. |
 | Batch 06 Python and PostgreSQL | Lock, sync, Ruff lint and format, strict mypy, package build and dependency checks passed. The isolated [CI script](../scripts/ci-postgres.sh) ran against PostgreSQL 17.12 and 18.7 separately. Each passed 234 tests (140 unit, 56 API, 38 integration), zero skips and 97.27% combined coverage. Both verified empty to `0002`, reversal and reapplication inside guarded schemas, migration lock contention, no drift and zero residual test schemas or clients. Native 18.7 integration and drift checks also passed. |
 | Batch 06 image | Docker Desktop on WSL built the pinned Linux image. [Smoke tests](../scripts/smoke-container.sh) on both database versions verified UID 10001, read-only filesystem, dynamic port, verified TLS with wrong-host rejection, no startup DDL, missing-schema refusal, standalone migration, simulated Data API role denials and restricted runtime DDL. Liveness and readiness returned 200, anonymous profile 401 and docs 404. Database outage gave 200 and 503 respectively. Correlation, structured logs, SIGTERM shutdown and cleanup passed. |
 | Batch 06 web | Locked install, ESLint, strict TypeScript, 13 tests with zero skips, production build and all three Chromium suites passed locally. Verified the development Clerk redirect and visible sign-in form. A separate build without keys verified unavailable sign-in and anonymous routing. Checked 19 sitemap URLs, canonical and sharing metadata, robots, seven marketing widths and synthetic console regressions. No new interactive sign-in or production session. |
@@ -69,4 +72,4 @@ Reproduce the [verification commands](contributing.md#verification) at the revis
 
 ## Next task
 
-**Day 03 · Batch 07 — hosted verification and controlled deployment.** Publish the reviewed branch, check all four hosted jobs and promote only a verified revision. Confirm Cloudflare activation, actual provider settings and zero-spend eligibility. Follow the [deployment sequence](deployment.md) through controlled receiver replay, rollback and restore. Keep outbound delivery disabled until its gates pass.
+Review the cleanup PR and its hosted checks. Before publishing documentation, review existing captures for sensitive details and prepare redacted copies. Verify authenticated history views after any approved release using the [deployment sequence](deployment.md).
