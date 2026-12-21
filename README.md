@@ -4,7 +4,7 @@
 
 [Documentation](docs/README.md) · [API reference](docs/api.md) · [Architecture](docs/architecture.md) · [Contributing](docs/contributing.md)
 
-> **Local foundation** · [Next.js](web/README.md) connects Clerk sign-in to the FastAPI [profile and workspace API](docs/api.md#dashboard-routes). PostgreSQL enforces unique identities and memberships. The API checks access on every request. See the [checkpoint](docs/progress.md) for verified results. The [real Clerk development session and isolation checks](docs/progress.md#day-01-acceptance) passed. Delivery is planned.
+> **Local direct MVP** · [Sluice web](web/README.md) includes a public site, [developer guides](http://localhost:3000/docs) and a Clerk-protected console. Manage workspaces, keys, applications and endpoints, inspect deliveries and replay eligible outcomes. The publishing playground generates server-side requests. [FastAPI](docs/api.md#direct-webhook-api) owns authorization and delivery. See the [checkpoint](docs/progress.md) for verification and release limits.
 
 ## Architecture
 
@@ -15,7 +15,7 @@
 | Schema | Alembic and native WSL PostgreSQL | Supabase PostgreSQL |
 | Identity | Clerk development instance and FastAPI authorization | Separate production Clerk instance |
 
-The browser passes Clerk sessions to FastAPI. Only the backend resolves local identities and checks workspace access. See the [deployment diagram](docs/deployment.md) and [roadmap](docs/roadmap.md). GitHub Actions is planned. API keys, outbound delivery and recovery are unavailable today.
+The browser passes Clerk sessions to FastAPI. Only the backend resolves local identities and checks workspace access. See the [deployment diagram](docs/deployment.md) and [roadmap](docs/roadmap.md). The [verification workflow](.github/workflows/verify.yml) covers both packages and a production container. Hosted checks are pending. The API supports publisher credentials, recipients, approved destinations, signed direct sends, history, manual replay and overview metrics. Automatic recovery remains future work.
 
 ## A signed offer, three destinations
 
@@ -33,6 +33,7 @@ One event creates three logical deliveries. If audit succeeds on a second attemp
 
 - **Integrating a backend?** Follow [one publication](docs/workflow.md) from API key to receiver, then review the [receiver contract](docs/webhooks.md).
 - **Reviewing reliability?** See [where transactions end](docs/architecture.md#transaction-boundaries), [how failures are classified](docs/reliability.md) and [which tests would prove recovery](docs/testing.md).
+- **Exploring the console?** See [frontend architecture](docs/frontend.md) and [browser verification](web/README.md#verification).
 - **Contributing?** Start with [the current checkout](docs/contributing.md), the [12-table schema](docs/database.md) and the [build sequence](docs/roadmap.md).
 
 ## Local development
@@ -64,8 +65,12 @@ Use the [existing Clerk development application](docs/authentication.md#local-br
 
 Run `uv run --locked pytest -q` at the root with the disposable PostgreSQL cluster running. In `web/` run `npm run lint`, `npm run typecheck`, `npm test` and `npm run build` after installation. See [test isolation](docs/testing.md) and [frontend prerequisites](web/README.md). Authentication requires the development issuer and allowed origin in root `.env` and the matching Clerk keys in `web/.env.local`. Keep all real configuration untracked.
 
+## Production preparation
+
+The intended canonical origin is `https://sluice.site`. No hosted deployment has been verified. See the [release runbook](docs/deployment.md), [environment matrix](docs/production-environment.md) and [local Docker smoke test](docs/contributing.md#production-image). The backend image has no settings files and never migrates on startup. Keep hosted access gated on reviewed CI results, database permissions and a controlled receiver.
+
 ## Delivery boundary
 
-The first implementation will persist the event and its selected destinations in PostgreSQL, then send signed requests directly. A later stage adds durable scheduling and bounded retries. An HTTP acknowledgement tells us what the receiver returned. Only the receiver can confirm that its business operation completed.
+Apply [revision `0002`](docs/contributing.md#prepare-development) and configure [webhook protection](docs/contributing.md#webhook-configuration) before using the [publication walkthrough](docs/workflow.md#publish-from-a-terminal). The backend commits events and logical deliveries before sending. The [local receiver test](docs/webhooks.md#local-receiver) exercises the full transport without external credentials. Owner replay is synchronous. Crashes can strand work. Durable scheduling and bounded retries remain future work. An HTTP acknowledgement tells us what the receiver returned. Only the receiver can confirm that its business operation completed.
 
 The design excludes billing, strict ordering and exactly-once effects across external systems. See the [product requirements](docs/prd.md) for the scope of each milestone.

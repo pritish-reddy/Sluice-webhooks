@@ -6,7 +6,7 @@ A small SaaS team needs to send webhooks without making support engineers recons
 
 [Customer journey](#customer-journey) · [Acceptance criteria](#acceptance-criteria) · [Release limits](#release-limits)
 
-[Day 01 acceptance](progress.md#day-01-acceptance) covers P01–P03. The rest of this journey describes planned work.
+[Day 01 acceptance](progress.md#day-01-acceptance) covers P01–P03. [Direct backend verification](testing.md#direct-delivery-checks) covers P04–P08 and P11. [Dashboard delivery views](frontend.md) run locally. Durable recovery remains planned.
 
 ## Customer journey
 
@@ -17,7 +17,7 @@ SignFlow manages agreements for HireStack and LegalFlow. Both subscribe to `docu
 3. The engineer registers HireStack, an approved destination and exact event subscriptions.
 4. A test transmission lets the receiver check signature verification before any business event.
 5. SignFlow publishes an event for HireStack. Support locates it by public ID and inspects each destination separately.
-6. When a timeout occurs, the operator checks the receiver’s records before requesting a replay. Recovery belongs to the later reliability milestone.
+6. When a timeout occurs, the operator checks the receiver’s records before requesting a replay. Manual replay runs directly. Automatic recovery belongs to a later milestone.
 
 ## Acceptance criteria
 
@@ -33,7 +33,7 @@ SignFlow manages agreements for HireStack and LegalFlow. Both subscribe to `docu
 | P08 | Receiver trust | The controlled receiver accepts an authentic body and rejects a changed body. | Direct |
 | P09 | Recovery | Killing a worker leaves recoverable work and an inspectable attempt history. | Workers |
 | P10 | Duplicate protection | Ten concurrent equivalent keyed publications produce one event. Changed content returns 409. | Recovery |
-| P11 | Controlled replay | An owner can retry an eligible failed delivery without losing its identity or prior attempts. | Recovery |
+| P11 | Controlled replay | An owner can retry an eligible failed delivery without losing its identity or prior attempts. | Direct |
 | P12 | Operability | A repeatable load run, outage drill and restoration record identify their revision and conditions. | Release |
 
 ## Release limits

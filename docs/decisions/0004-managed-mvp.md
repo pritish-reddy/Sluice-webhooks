@@ -8,11 +8,15 @@ The first release needs a browser identity flow, an authorization boundary and d
 
 ## Decision
 
-Use Vercel for the Next.js build and server, Railway for the persistent FastAPI service, Supabase for PostgreSQL and Clerk for identity. GitHub Actions will check both packages in the public monorepo. Keep migrations in Alembic and tenant authorization in FastAPI. The [release plan](../deployment.md) defines credentials, checks and rollback.
+Use Vercel for the Next.js build and server, Railway for the persistent FastAPI service, Supabase for PostgreSQL and Clerk for identity. [GitHub Actions](../../.github/workflows/verify.yml) checks both packages and the Docker image in the public monorepo. Keep migrations in Alembic and tenant authorization in FastAPI. The [release plan](../deployment.md) defines credentials, checks and rollback.
+
+### Release boundary
+
+GoDaddy retains registration, Cloudflare handles authoritative DNS and Vercel serves the apex `https://sluice.site` with a www redirect. Use the provider-generated Railway HTTPS origin. Require reviewed GitHub checks before native provider promotion. Keep migration privileges separate from the API and select the unexposed `sluice` schema. Verify [roles, TLS and release recovery](../deployment.md) before public use.
 
 ## Alternatives
 
-Self-managed EC2 with RDS would add network configuration, patching and operational work before the first demo. An all-serverless API would require re-evaluating database connection lifetimes and the [direct delivery baseline](0001-direct-delivery.md). Direct browser data access would introduce another authorization boundary. Docker remains optional for reproducibility.
+Self-managed EC2 with RDS would add network configuration, patching and operational work before the first demo. An all-serverless API would require re-evaluating database connection lifetimes and the [direct delivery baseline](0001-direct-delivery.md). Direct browser data access would introduce another authorization boundary. The release uses Docker to reproduce the backend runtime. Native PostgreSQL and uv remain available locally.
 
 ## Consequences
 

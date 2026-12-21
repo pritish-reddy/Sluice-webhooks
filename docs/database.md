@@ -1,8 +1,8 @@
 # PostgreSQL schema
 
-[Documentation](README.md) / **Database** · Revision `0001` and planned tables
+[Documentation](README.md) / **Database** · Revision `0002`
 
-[Revision `0001`](../migrations/versions/0001_identity_and_workspace_foundation.py) creates four application tables for identity and tenancy. Alembic tracks its revision in `alembic_version`. The other eight tables describe future work. They separate a published event, its destinations and each delivery attempt.
+[Revision `0001`](../migrations/versions/0001_identity_and_workspace_foundation.py) creates four application tables for identity and tenancy. Alembic tracks its revision in `alembic_version`. [Revision `0002`](../migrations/versions/0002_direct_webhooks.py) adds eight direct webhook tables. They separate a published event, its destinations and each delivery attempt.
 
 [Relationships](#relationships) · [Tables](#tables) · [Ownership constraints](#ownership-constraints) · [Indexes](#indexes) · [Design review](#design-review)
 
@@ -13,6 +13,10 @@
 | Configuration | [applications](#applications), [endpoints](#endpoints), [endpoint_subscriptions](#endpoint_subscriptions), [endpoint_secrets](#endpoint_secrets) | Select and sign for the intended recipient |
 | Delivery | [events](#events), [deliveries](#deliveries), [delivery_attempts](#delivery_attempts) | Record the business fact and each transmission |
 
+## Version compatibility
+
+Target PostgreSQL 17.12 on Supabase and retain PostgreSQL 18.7 locally. Revisions `0001` and `0002` use identity columns, [`gen_random_uuid()`](https://www.postgresql.org/docs/17/functions-uuid.html), JSONB, partial indexes and composite references. The application uses ordinary `RETURNING`, conflict handling, timestamp functions and row locks. The SQL review found no dependence on [PostgreSQL 18 additions](https://www.postgresql.org/docs/18/release-18.html) such as UUIDv7 or `OLD` and `NEW` in `RETURNING`. Verify each revision and real queries on [both versions](testing.md#continuous-integration). Local Docker results cannot establish hosted pooler behavior.
+
 ## Connection management
 
 For managed connection limits and Data API controls see [deployment](deployment.md#database-and-schema).
@@ -20,6 +24,10 @@ For managed connection limits and Data API controls see [deployment](deployment.
 The [implemented application](architecture.md#database-request-flow) uses SQLAlchemy 2.x with the asyncpg dialect. `create_async_engine` selects SQLAlchemy's [async-compatible queue pool](https://docs.sqlalchemy.org/en/21/core/pooling.html). No second driver pool exists. The [settings reference](contributing.md#database-settings) lists limits in seconds.
 
 Each engine can check out up to `pool_size + max_overflow` connections. The initial five persistent slots plus five overflow slots allow ten per process. Four single-app Uvicorn processes can therefore use 40 connections. Multiply again by replica count and reserve database capacity for administrators, migrations and future workers. Pools start empty and discard excess connections on return.
+
+For production budget 2 persistent slots and 1 overflow slot per process initially, allowing 6 across a rolling replacement plus separate operator capacity. Production asyncpg connections request `search_path=sluice` for both roles. Keep that dedicated schema outside the Data API. Existing local schemas stay unchanged. This namespace separates hosted data from exposed schemas. Workspace boundaries still depend on scoped application queries.
+
+Online Alembic locks the current database with `pg_try_advisory_xact_lock(736586221, 1)` in its DDL transaction. Competing invocations fail immediately. Production also checks `current_schema()` before running migrations. Commit, rollback or disconnect releases the lock. Coordinate the whole release separately because the lock covers one command.
 
 ### Session and transaction ownership
 
@@ -29,7 +37,7 @@ Development and integration use [separate PostgreSQL clusters](contributing.md#l
 
 ### Migration ownership
 
-The [Alembic environment](../migrations/env.py) imports [registered models](../src/sluice/db/metadata.py) from the identity and workspace packages. The online CLI constructs one `Database` from `Settings`, uses the existing asyncpg connection and TLS policy, and disposes the engine on exit. Tests can supply their own transaction through `run_sync`. [Run migrations explicitly](contributing.md#database-migrations). FastAPI startup does no DDL.
+The [Alembic environment](../migrations/env.py) imports [registered models](../src/sluice/db/metadata.py) from the identity, workspace and webhook packages. The online CLI constructs one `Database` from `Settings`, uses the existing asyncpg connection and TLS policy, and disposes the engine on exit. Tests can supply their own transaction through `run_sync`. [Run migrations explicitly](contributing.md#database-migrations). FastAPI startup does no DDL.
 
 ## Relationships
 
@@ -44,7 +52,7 @@ erDiagram
 
 The database permits a workspace with zero members. The [workspace service](../src/sluice/workspaces/service.py) creates both rows in one transaction. An owner insert failure rolls back both. Only a conflict on `uq_workspaces_slug` maps to 409. Future membership writers must serialize changes that could remove the last owner.
 
-**Planned.** Credentials, recipient configuration and delivery will reference the foundation.
+**Implemented in `0002`.** Credentials, recipient configuration and delivery reference the foundation.
 
 ```mermaid
 erDiagram
@@ -122,9 +130,9 @@ Store timestamps as `TIMESTAMPTZ` and return UTC. `now()` uses the transaction s
 
 **Unique** · `uq_workspace_member` on `(workspace_id, user_id)`
 
-### Planned tables
+### Direct webhook tables
 
-The following eight tables and their [ownership constraints](#ownership-constraints) are outside revision `0001`.
+The following eight tables and their [ownership constraints](#ownership-constraints) are added by `0002`. All deletes use NO ACTION. Configuration changes preserve accepted history.
 
 ### api_keys
 
@@ -197,7 +205,7 @@ One row per exact event type. Matching subscriptions never expand the query beyo
 
 ### endpoint_secrets
 
-Separate key material from endpoint configuration. Keep the decryption key outside this table. Limit v1 to a single current signing secret per endpoint.
+Separate key material from endpoint configuration. Keep the decryption key outside this table. A partial unique index on endpoint ID where revocation is null enforces a single current key. Prior encrypted rows remain revoked.
 
 | Column | PostgreSQL type | Rules | Reference |
 | --- | --- | --- | --- |
@@ -212,7 +220,7 @@ Separate key material from endpoint configuration. Keep the decryption key outsi
 
 ### events
 
-An immutable accepted fact. Keep routing columns relational and customer data in JSONB. A missing idempotency key opts out of duplicate protection.
+An immutable accepted fact. Keep routing columns relational and customer data in JSONB. Idempotency columns remain reserved and unused. `body BYTEA NOT NULL` preserves the exact signed JSON. `synthetic BOOLEAN NOT NULL DEFAULT false` marks endpoint tests.
 
 | Column | PostgreSQL type | Rules | Reference |
 | --- | --- | --- | --- |
@@ -233,7 +241,7 @@ An immutable accepted fact. Keep routing columns relational and customer data in
 
 ### deliveries
 
-One logical obligation per event and endpoint. Update attempt counts and timestamps in the same transaction as their corresponding attempt changes.
+One logical obligation per event and endpoint. `destination TEXT NOT NULL` snapshots the approved URL. Count must be nonnegative and status must be pending, delivering, delivered, failed or unknown. Update attempt counts and timestamps in the same transaction as their corresponding attempt changes.
 
 | Column | PostgreSQL type | Rules | Reference |
 | --- | --- | --- | --- |
@@ -255,7 +263,7 @@ One logical obligation per event and endpoint. Update attempt counts and timesta
 
 ### delivery_attempts
 
-One execution. A missing HTTP status means there may have been no response. Leave response_body empty by default and sanitize diagnostics.
+One claimed execution. The optional fields `replayed_by BIGINT` referencing users, `reason VARCHAR(255)` and `signed_at TIMESTAMPTZ` preserve replay context and transmission time. Checks constrain state, positive attempt numbers, nonnegative duration and HTTP status 100–599. A missing HTTP status means there may have been no response. Leave response_body empty by default and sanitize diagnostics.
 
 | Column | PostgreSQL type | Rules | Reference |
 | --- | --- | --- | --- |
@@ -291,7 +299,7 @@ The parent unique keys above provide the referenced column sets. A delivery for 
 
 **Implemented.** PostgreSQL backs the four primary keys and five unique constraints with unique B-tree indexes of the same names. `uq_workspace_member` supports workspace-first lookups. The additional non-unique B-tree `ix_workspace_members_user_id_workspace_id` on `workspace_members (user_id, workspace_id)` supports listing a user's workspaces.
 
-**Planned.** Check execution plans on representative data before retaining overlapping indexes.
+**Direct indexes.** Revision `0002` adds workspace creation-time and UUID indexes on keys, recipients, destinations, events and deliveries, application event history, status history and delivery recipient/endpoint lookup. The table below includes future candidates. Measure before adding indexes.
 
 | Query | Candidate key or existing constraint |
 | --- | --- |
@@ -313,13 +321,6 @@ The parent unique keys above provide the referenced column sets. A delivery for 
 
 ## Design review
 
-Revision `0001` resolves the foundation questions above. The remaining decisions apply to future migrations.
-
-| Stage | Decision needed | Recommended handling |
-| --- | --- | --- |
-| Direct | Historical destination | Add an immutable destination snapshot or version reference before allowing URL edits. Refuse old sends when the approved target changes. |
-| Direct | Event occurrence | The base schema has only ingestion time. Add a dedicated occurrence timestamp before promising an independent event time. |
-| Direct | Integrity checks | Require positive attempt numbers, nonnegative durations and counts, valid HTTP status ranges and documented lifecycle states. |
-| Recovery | Worker ownership and replay | Add outbox records, safe claim/version fields and an audit trail for actor, reason and replay request. These are outside the initial 12 tables. |
+Revision `0002` adds immutable event bytes and a destination snapshot. The service refuses to replay to a changed URL. Acceptance time records ingestion. No independent occurrence time, scheduling or durable recovery is promised. A future worker design needs guarded claim ownership and an atomic handoff.
 
 [API contract](api.md) · [Failure windows](architecture.md#failure-windows) · [Verification matrix](testing.md)

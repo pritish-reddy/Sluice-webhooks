@@ -1,0 +1,104 @@
+name: Verify
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main, feat/webhook-mvp]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend and PostgreSQL ${{ matrix.postgres }}
+    strategy:
+      fail-fast: false
+      matrix:
+        postgres: ["17.12", "18.7"]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.14.0"
+          python-version: "3.15.2"
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+      - name: Locked environment and static checks
+        run: |
+          uv python install 3.15.2
+          uv lock --check
+          uv sync --locked
+          uv run --locked ruff check .
+          uv run --locked ruff format --check .
+          uv run --locked mypy src
+          uv run --locked pre-commit run --all-files
+      - name: Migrations, full suite and branch coverage
+        run: bash scripts/ci-postgres.sh "${{ matrix.postgres }}"
+      - name: Build package and check changes
+        run: |
+          uv build --no-sources
+          git diff --exit-code
+
+  frontend:
+    name: Frontend and Chromium
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: web
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+      NEXT_PUBLIC_API_BASE_URL: https://api.example
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26.15.1"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Locked install and production build
+        run: |
+          npm ci
+          npm run lint
+          npm run typecheck
+          npm test
+          npm run build
+      - name: Install Chromium and test the synthetic dashboard
+        run: |
+          npx playwright install --with-deps chromium --only-shell
+          npm run test:console
+      - name: Test public routes and interactive marketing without Clerk secrets
+        run: |
+          node_modules/.bin/next start --hostname localhost &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          curl --retry 15 --retry-connrefused --retry-delay 1 -fsS http://localhost:3000/ >/dev/null
+          npm run test:public
+          npm run test:marketing
+          git diff --exit-code
+
+  image:
+    name: Production image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build and exercise the non-root image with disposable TLS PostgreSQL
+        run: |
+          docker build -t sluice:ci .
+          bash scripts/smoke-container.sh sluice:ci 17.12
+          bash scripts/smoke-container.sh sluice:ci 18.7

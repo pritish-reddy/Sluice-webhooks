@@ -6,7 +6,9 @@ from uuid import uuid4
 import pytest
 from alembic import command
 from alembic.config import Config
+from cryptography.fernet import Fernet
 from httpx import ASGITransport, AsyncClient
+from pydantic import SecretStr
 from sqlalchemy import event, text
 from sqlalchemy.engine import Connection, make_url
 from sqlalchemy.schema import CreateSchema, DropSchema
@@ -72,7 +74,11 @@ async def portal(
 
     try:
         settings = postgres_settings.model_copy(
-            update={"database_pool_size": getattr(request, "param", 3)}
+            update={
+                "database_pool_size": getattr(request, "param", 3),
+                "webhook_encryption_key": SecretStr(Fernet.generate_key().decode()),
+                "webhook_destinations": tuple(f"http://127.0.0.1:19876/{i}" for i in range(12)),
+            }
         )
         app = create_app(settings)
         async with (

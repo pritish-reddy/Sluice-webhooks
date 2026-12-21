@@ -1,6 +1,6 @@
 # Customer workflow
 
-[Documentation](README.md) / **Integration** · Walkthrough of the proposed v1 behavior
+[Documentation](README.md) / **Integration** · Direct API walkthrough
 
 SignFlow wants to notify HireStack whenever an offer is signed. Use a synthetic agreement and a controlled receiver for the first integration. The hosted demo is pending.
 
@@ -35,7 +35,7 @@ flowchart TD
 2. Read the event’s deliveries. Identify which endpoint acknowledged and which require investigation.
 3. Inspect the attempts for each affected delivery. Compare the HTTP status, error category and elapsed time. A timeout can have no status code.
 4. Give the relevant delivery UUID to the receiver operator. They can locate it using the `webhook-id` header without sharing the payload.
-5. Once controlled replay is available, replay only the eligible delivery. Preserve the earlier attempts.
+5. After confirming receiver safety, replay only the eligible delivery. Preserve the earlier attempts.
 
 ## Troubleshoot from evidence
 
@@ -48,3 +48,22 @@ flowchart TD
 | Timeout after receiver commit | Stable delivery ID in receiver storage | Confirm deduplication before a controlled retry. |
 
 [API contract](api.md) · [Failure handling](reliability.md)
+
+
+## Publish from a terminal
+
+Use a private shell with tracing disabled and a previously issued publisher credential. Obtain the public application UUID from the [management API](api.md#direct-webhook-api). These Bash commands pass authorization through standard input and avoid printing the secret.
+
+```bash
+api=http://localhost:8000/v1
+read -rp 'Application UUID: ' application
+read -rsp 'Publisher key: ' publisher
+printf '\n'
+printf 'Authorization: Bearer %s\n' "$publisher" |
+  curl --fail-with-body -sS -H @- -H 'Content-Type: application/json' \
+    --data "{\"application_id\":\"$application\",\"type\":\"document.completed\",\"data\":{\"document_id\":\"demo\"}}" \
+    "$api/events"
+unset publisher
+```
+
+Check service connectivity independently with `curl -fsS http://localhost:8000/ready`. Use a human session for history. Publishing credentials cannot read delivery records.

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="468" height="120" viewBox="0 0 468 120" role="img" aria-label="Sluice"><defs><linearGradient id="su" x2="0.85" y2="1"><stop stop-color="#8464FF"/><stop offset="1" stop-color="#5145FF"/></linearGradient><linearGradient id="sd" x2="0.85" y2="1"><stop stop-color="#29ABFF"/><stop offset="1" stop-color="#4438EF"/></linearGradient></defs><path fill="url(#su)" d="M2 10Q2 -2 13 3L78 33Q87 37.5 78 41.5L43 55.5Q39 57 35 55L8 42Q2 39 2 32Z"/><path transform="rotate(180 42 60)" fill="url(#sd)" d="M2 10Q2 -2 13 3L78 33Q87 37.5 78 41.5L43 55.5Q39 57 35 55L8 42Q2 39 2 32Z"/><g transform="translate(101 12) scale(1)"><g fill="#14152E">
+<path d="M63 48H43C42 43 38 41 32 41C26 41 23 43 23 46C23 56 65 45 65 74C65 88 52 97 33 97C13 97 2 88 1 73H22C23 79 28 81 34 81C40 81 44 79 44 76C44 65 3 77 3 48C3 34 15 25 33 25C51 25 62 34 63 48Z"/>
+<path d="M74 3H96V95H74ZM107 27H129V64C129 73 134 78 142 78S155 73 155 64V27H177V64C177 85 163 97 142 97S107 85 107 64Z"/>
+<circle cx="199" cy="11.5" r="11.5"/><path d="M188 29H210V95H188Z"/>
+<path d="M289 54H267C265 48 261 44 254 44C245 44 240 51 240 61S245 78 254 78C261 78 265 74 267 68H289C286 86 272 97 254 97C233 97 218 82 218 61S233 25 254 25C273 25 286 37 289 54Z"/>
+<path fill-rule="evenodd" d="M364 66H315C316 75 322 80 330 80C337 80 341 78 343 74H364C360 89 347 97 330 97C308 97 293 82 293 61S309 25 330 25C352 25 366 41 364 66ZM315 53H343C342 46 337 41 329 41C322 41 317 45 315 53Z"/>
+</g></g></svg>

@@ -14,8 +14,12 @@ class Database:
         tls: ssl.SSLContext | bool = False
         if settings.database_ssl_mode == "verify-full":
             try:
-                tls = ssl.create_default_context(cafile=settings.database_ssl_ca_file)
-            except OSError:
+                pem = settings.database_ssl_ca_pem
+                tls = ssl.create_default_context(
+                    cafile=settings.database_ssl_ca_file,
+                    cadata=pem.get_secret_value() if pem else None,
+                )
+            except OSError, ValueError:
                 raise ValueError("Cannot load database CA certificates") from None
 
         self.engine = create_async_engine(
@@ -29,6 +33,10 @@ class Database:
                 "timeout": settings.database_connect_timeout,
                 "command_timeout": settings.database_command_timeout,
                 "ssl": tls,
+                # Keep managed objects out of Supabase's exposed public schema.
+                "server_settings": (
+                    {"search_path": "sluice"} if settings.environment == "production" else {}
+                ),
             },
             echo=False,
             hide_parameters=True,

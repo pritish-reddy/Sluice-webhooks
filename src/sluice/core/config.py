@@ -81,6 +81,15 @@ class Settings(BaseSettings):
         default_factory=lambda: SecretStr(secrets.token_urlsafe(32)), min_length=32, repr=False
     )
 
+    webhook_encryption_key: SecretStr | None = Field(default=None, repr=False)
+    webhook_destinations: tuple[str, ...] = Field(default=(), max_length=100)
+    webhook_max_endpoints: int = Field(default=10, ge=1, le=50)
+    webhook_requests_per_minute: int = Field(default=30, ge=1, le=600)
+    webhook_concurrency: int = Field(default=4, ge=1, le=32)
+    webhook_timeout: float = Field(default=5, gt=0, le=15)
+    webhook_body_limit: int = Field(default=65536, ge=1024, le=524288)
+    webhook_response_limit: int = Field(default=8192, ge=1, le=65536)
+
     database_url: SecretStr = Field(validation_alias="DATABASE_URL", repr=False)
     database_pool_size: int = Field(5, ge=1, le=100, validation_alias="DATABASE_POOL_SIZE")
     database_max_overflow: int = Field(5, ge=0, le=100, validation_alias="DATABASE_MAX_OVERFLOW")
@@ -102,6 +111,9 @@ class Settings(BaseSettings):
         "verify-full", validation_alias="DATABASE_SSL_MODE"
     )
     database_ssl_ca_file: Path | None = Field(None, validation_alias="DATABASE_SSL_CA_FILE")
+    database_ssl_ca_pem: SecretStr | None = Field(
+        None, validation_alias="DATABASE_SSL_CA_PEM", repr=False, min_length=1
+    )
 
     @model_validator(mode="before")
     @classmethod
@@ -110,9 +122,13 @@ class Settings(BaseSettings):
         if isinstance(data, dict):
             for key in (
                 "DATABASE_URL",
+                "DATABASE_SSL_CA_PEM",
+                "database_ssl_ca_pem",
                 "database_url",
                 "SLUICE_CURSOR_SIGNING_KEY",
                 "cursor_signing_key",
+                "webhook_encryption_key",
+                "SLUICE_WEBHOOK_ENCRYPTION_KEY",
             ):
                 value = data.get(key)
                 if isinstance(value, str):
@@ -146,6 +162,15 @@ class Settings(BaseSettings):
         ):
             raise ValueError("Production CORS origins must use HTTPS")
         return self
+
+    @field_validator("webhook_encryption_key")
+    @classmethod
+    def validate_encryption_key(cls, key: SecretStr | None) -> SecretStr | None:
+        if key is not None:
+            from cryptography.fernet import Fernet
+
+            Fernet(key.get_secret_value())
+        return key
 
     @field_validator("clerk_issuer", mode="before")
     @classmethod
@@ -201,6 +226,10 @@ class Settings(BaseSettings):
                 "DATABASE_URL requires postgresql+asyncpg, encoded credentials, "
                 "a host and database, without query parameters or fragments"
             )
+        if self.environment == "production" and url.port == 6543:
+            raise ValueError("Use direct PostgreSQL or session pooling, not transaction pooling")
+        if self.database_ssl_ca_pem is not None and self.database_ssl_ca_file is not None:
+            raise ValueError("Choose one database CA source")
         if self.database_ssl_mode == "disable":
             if self.environment == "production" or url.host not in {
                 "127.0.0.1",
@@ -208,6 +237,29 @@ class Settings(BaseSettings):
                 "localhost",
             }:
                 raise ValueError("Disabling database TLS requires non-production loopback")
-            if self.database_ssl_ca_file is not None:
-                raise ValueError("DATABASE_SSL_CA_FILE requires verify-full")
+            if self.database_ssl_ca_file is not None or self.database_ssl_ca_pem is not None:
+                raise ValueError("DATABASE_SSL_CA_FILE and DATABASE_SSL_CA_PEM require verify-full")
         return self
+
+    def validate_api(self) -> None:
+        """HTTP-only requirements. Alembic needs no access to signing keys."""
+        if self.environment != "production":
+            return
+        host = HttpUrl(self.clerk_issuer).host if self.clerk_issuer else None
+        if (
+            not host
+            or host.rstrip(".").endswith(
+                (".clerk.accounts.dev", ".clerk.dev", ".vercel.app", ".localhost")
+            )
+            or host in {"localhost", "127.0.0.1", "[::1]"}
+        ):
+            raise ValueError("Production requires a production Clerk issuer")
+        if self.clerk_provider_namespace in {"clerk_dev", "dev", "development", "test"}:
+            raise ValueError("Use a distinct production Clerk namespace")
+        if (
+            "cursor_signing_key" not in self.model_fields_set
+            or len(self.cursor_signing_key.get_secret_value().strip()) < 32
+        ):
+            raise ValueError("Production requires a stable SLUICE_CURSOR_SIGNING_KEY")
+        if self.webhook_encryption_key is None:
+            raise ValueError("Production requires SLUICE_WEBHOOK_ENCRYPTION_KEY")

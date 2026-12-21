@@ -1,6 +1,6 @@
 # Security model
 
-[Documentation](README.md) / **Engineering** · Proposed controls
+[Documentation](README.md) / **Engineering** · Local safeguards and production gates
 
 The sensitive boundary is the path from a workspace credential to an outbound network request. An attacker who can select another recipient or an unapproved URL could cause a disclosure even when authentication succeeds.
 
@@ -12,7 +12,7 @@ The sensitive boundary is the path from a workspace credential to an outbound ne
 
 The default `verify-full` mode passes a [Python client SSL context](https://docs.python.org/3/library/ssl.html#ssl.create_default_context) to [asyncpg](https://magicstack.github.io/asyncpg/current/api/index.html). It verifies the certificate chain and hostname with system trust or `DATABASE_SSL_CA_FILE`. Only non-production loopback connections may explicitly disable TLS. A CA file with disabled TLS is invalid.
 
-Review [Data API exposure and grants](deployment.md#database-and-schema) before creating hosted tables. For the planned Supabase PostgreSQL connection on Railway, inject `DATABASE_URL`, set `SLUICE_ENVIRONMENT=production` and `DATABASE_SSL_MODE=verify-full`, use the provider DNS endpoint and mount its trusted CA bundle if required. Verify the connection budget, schema privileges and TLS before deployment. No hosted database has been verified.
+Review [Data API exposure and grants](deployment.md#database-and-schema) before creating hosted tables. For the planned Supabase PostgreSQL connection on Railway, inject `DATABASE_URL`, set `SLUICE_ENVIRONMENT=production` and `DATABASE_SSL_MODE=verify-full`, use the provider DNS endpoint and use its trusted CA file or multiline `DATABASE_SSL_CA_PEM` if required. Production uses the private `sluice` schema and a separate runtime role. Verify the connection budget, schema privileges and TLS before deployment. No hosted database has been verified.
 
 ## HTTP boundaries
 
@@ -29,21 +29,20 @@ Use only reviewed public error fields. Log a route template and exception type w
 | Manage applications and approved endpoints | Yes | Yes | No |
 | Publish business events | Through backend credential | Through backend credential | Own workspace |
 | Inspect delivery history | Yes | Yes | No by default |
-| Request replay when available | Yes | No | No |
+| Rotate endpoint keys, change URL or replay | Yes | No | No |
 
-A signed-in user may create a workspace and becomes its owner. Current membership controls workspace actions. Creation and both read permissions are implemented. Credential, delivery and replay permissions remain planned. Expanding machine access requires an explicit permission contract.
+A signed-in user may create a workspace and becomes its owner. Current membership controls workspace actions. Members may register approved destinations and receive the initial secret. Subsequent secret rotation and URL changes require an owner. Expanding machine access requires an explicit permission contract.
 
 ## Authentication
 
 - Follow the [Clerk verification and rotation policy](authentication.md). Require an authorized dashboard origin and a verified session. JWT validation is local, so a signed token may outlive sign-out until expiry plus skew.
 - Scope access by verified local identity. Email and Clerk organization claims never authorize access. Mask `SLUICE_CURSOR_SIGNING_KEY` and keep it on the API server.
-- The following machine controls remain planned.
 - Issue high-entropy machine credentials. Return the secret once. Store a verification digest, reject revoked or expired credentials and never authorize from the display prefix.
 - Keep endpoint signing keys encrypted under separately managed key material. Limit access to the transport component. Redact credentials, raw headers, payloads and receiver responses.
 
 ## Authorization
 
-[Membership lookup](../src/sluice/workspaces/authorization.py) joins the requested public workspace UUID to the caller's local user ID on every detail and member request. Missing and foreign workspaces return the same 404. A known member denied by a required role gets 403. Owner-only support is tested at the service boundary. There is no owner-only HTTP operation yet.
+[Membership lookup](../src/sluice/workspaces/authorization.py) joins the requested public workspace UUID to the caller's local user ID on every detail and member request. Missing and foreign workspaces return the same 404. A known member denied by a required role gets 403. Key management and replay enforce owner checks in the service transaction.
 
 The workspace list filters by caller before pagination. Nested reads repeat the caller membership join and filter by the verified workspace. No global counts, tenant headers, connection state or cursor can grant access. The next request after a revocation commits loses access even with the same token. An in-flight statement can finish on its earlier snapshot. PostgreSQL constrains relationships and role values. These read controls depend on application SQL. No row-level security policy is installed.
 
@@ -55,6 +54,20 @@ The initial public demo permits only operator-controlled HTTPS destinations and 
 - Reject embedded credentials, private or reserved destinations, unapproved ports and changes that bypass the allowlist. Keep test-only network access isolated.
 - Bound input size, endpoint count, concurrent sends, response reads, connection waits and elapsed time. Separate receiver credentials and cookies.
 - Disable an unsafe target immediately. Preserve destination history for review without exposing secret URL components.
+
+### Connection enforcement
+
+The [transport](../src/sluice/webhooks/transport.py) accepts exact operator-configured URLs only. Use a canonical HTTPS hostname with optional simple path and implicit port 443. Exclude query strings, fragments, user information, path secrets and encoded components. Operators must control the entire approved destination. Only synthetic traffic is authorized for demonstrations. Content validation cannot establish that an object is synthetic.
+
+Registration and URL edits validate DNS outside SQL transactions. Each transmission resolves again and rejects the whole answer set if any address fails the public-address policy. HTTPX connects to one validated numeric address, retaining the original Host and TLS server name for certificate verification. Each transmission owns a fresh transport without ambient proxies, redirects or shared cookies. A per-process semaphore limits parallel sends and DNS preflight. The response reader counts raw bytes and never stores receiver content. Network egress restrictions and public TLS need separate deployment verification.
+
+The only HTTP exception requires `environment=test`, an exact allowlisted `127.0.0.1` destination and a port of at least 1024. Never expose a test-mode API publicly. Keep the allowlist empty until [configuration](contributing.md#webhook-configuration) and deployment controls are verified.
+
+## Demo limits
+
+All JSON writes, including workspace creation, enforce the [streaming body limit](../src/sluice/core/requests.py) before normal parsing. [Delivery admission](../src/sluice/webhooks/transport.py) uses a bounded deque of timestamps per process. One slot covers one authorized publication, endpoint test or eligible replay. A publication can fan out to the configured endpoint limit. A failed transaction or destination check can still consume a slot. See the [429 contract](api.md#errors).
+
+The release command caps concurrent Uvicorn connections/tasks at 64 and ignores forwarded headers. TLS terminates at the provider. Never authorize from client IP, host, referrer or CORS. Configure upstream abuse controls where available. The budget resets on restart, multiplies with processes and permits one tenant to exhaust it. It does not bound database growth, sign-ups, read traffic or invalid authentication attempts. Review storage, provider usage and account access. Restrict sign-ups or close the demo if abuse cannot be contained. Network policy, provider log redaction and controls under live traffic require separate verification.
 
 ## Before public access
 

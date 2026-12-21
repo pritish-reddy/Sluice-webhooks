@@ -12,8 +12,8 @@ The [local launch command](contributing.md#run-the-api) starts one FastAPI appli
 | --- | --- |
 | [main.py](../src/sluice/main.py) | `build_app()` opts into the optional working-directory `.env` and passes validated settings to the factory. |
 | [core/config.py](../src/sluice/core/config.py) | `Settings` validates the [application settings](contributing.md#application-settings) and freezes each instance. |
-| [app.py](../src/sluice/app.py) | `create_app(settings)` configures metadata, debug mode, documentation and the lifespan, then includes probes and versioned identity and workspace routers. Without an argument it reads process settings and defaults. |
-| [core/lifespan.py](../src/sluice/core/lifespan.py) | Publishes settings, the configured Clerk verifier and one database owner on `app.state` at startup. `Depends(get_settings)` resolves the settings and `Depends(get_database)` resolves the database owner. A `finally` block removes the bindings and awaits engine disposal on normal or exceptional exit. |
+| [app.py](../src/sluice/app.py) | `create_app(settings)` configures metadata, debug mode, documentation and the lifespan, then includes probes and versioned identity, workspace and webhook routers. Without an argument it reads process settings and defaults. |
+| [core/lifespan.py](../src/sluice/core/lifespan.py) | Publishes settings, an outbound policy with shared concurrency slots, the configured Clerk verifier and one database owner on `app.state` at startup. `Depends(get_settings)` resolves the settings and `Depends(get_database)` resolves the database owner. A `finally` block removes the bindings and awaits engine disposal on normal or exceptional exit. |
 | [health/router.py](../src/sluice/health/router.py) | Serves [process liveness](api.md#process-liveness) independently of the [database probe](api.md#database-readiness). Probes stay outside the version prefix. |
 | [identity](../src/sluice/identity/) | Verifies Clerk sessions, provisions or resolves local users and serves the nullable public profile. |
 | [workspaces](../src/sluice/workspaces/) | Owns workspace and owner creation, membership checks and scoped cursor pagination. |
@@ -32,13 +32,17 @@ See the [pool budget and session policy](database.md#connection-management). The
 
 ### Dashboard and hosting
 
-[Next.js](../web/README.md) serves the public entry point and Clerk account pages. The proxy and server page require a session for `/dashboard`. The browser [client](../web/src/lib/api.ts) obtains a token per request without persisting it. The local API remains the authority for user resolution and tenant access.
+[Next.js](../web/README.md) serves the public entry point and Clerk account pages. The proxy and protected server layout require a session for `/dashboard` and its descendants. The browser [client](../web/src/lib/api.ts) obtains a token per request without persisting it. The local API remains the authority for user resolution and tenant access.
 
-**[Planned MVP](deployment.md)** · Next.js on Vercel, FastAPI on Railway, Supabase PostgreSQL through async SQLAlchemy and Clerk. Local development stays on native WSL PostgreSQL. Before release, verify HTTPS origins, connection limits, database TLS, network latency and session handling across these services. AWS and SQS are deferred beyond the MVP. No hosting has been provisioned or verified.
+The [web product](frontend.md) statically generates public guides, including a reviewed local OpenAPI snapshot. Authenticated pages resolve workspace membership before mounting scoped query clients. Secret reveals stay in transient dialog state. [ADR 005](decisions/0005-dashboard-publication.md) keeps publisher requests in the server environment.
+
+**[Release target](deployment.md)** · Next.js on Vercel, FastAPI on Railway, Supabase PostgreSQL through async SQLAlchemy and Clerk. Local development stays on native WSL PostgreSQL. Before release, verify HTTPS origins, connection limits, database TLS, network latency and session handling across these services. AWS and SQS are deferred beyond the MVP. No hosted service has been verified.
+
+The [release container](../Dockerfile) runs one non-root Uvicorn factory on Railway's port. The browser at `https://sluice.site` calls the actual Railway HTTPS origin. Production database connections select the private `sluice` schema. Only an isolated release operator owns migrations. The [CI workflow](../.github/workflows/verify.yml) verifies the backend, web and production image independently. Native provider integrations consume verified Git revisions.
 
 ## Components
 
-**Planned delivery design.** An API request will create a durable obligation to contact each selected destination. The first version will execute those obligations inside the request. Moving execution to a worker later changes when a caller gets a response, while the event and delivery IDs retain their meaning.
+**Implemented direct design.** [Publication](../src/sluice/webhooks/delivery.py) creates one durable obligation per selected destination and attempts delivery within the request. Independent worker coroutines share a bounded iterator and use separate sessions. The request releases each connection before network I/O. Moving execution to a worker later changes when a caller gets a response, while the event and delivery IDs retain their meaning.
 
 ```mermaid
 flowchart TD

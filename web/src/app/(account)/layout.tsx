@@ -1,18 +1,46 @@
 import { ClerkFailed, ClerkLoaded, ClerkLoading } from "@clerk/nextjs";
 import { clerkConfigured } from "@/lib/clerk-config";
-
-export default function AccountLayout({ children }: { children: React.ReactNode }) {
-  if (!clerkConfigured()) {
-    return (
-      <p role="alert" className="panel mt-12">
-        Sign-in is unavailable. Configure the existing Clerk application in web/.env.local and restart Next.js.
+import { Brand } from "@/components/ui/brand";
+export const metadata = { robots: { index: false, follow: false } };
+function Notice({
+  message,
+  error = false,
+}: {
+  message: string;
+  error?: boolean;
+}) {
+  return (
+    <main className="authScreen">
+      <Brand />
+      <p className="panel" role={error ? "alert" : "status"}>
+        {message}
       </p>
+    </main>
+  );
+}
+export default function AccountLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  if (!clerkConfigured())
+    return (
+      <Notice
+        error
+        message="Sign-in is unavailable. Configure the existing Clerk application in web/.env.local and restart Next.js."
+      />
     );
-  }
   return (
     <>
-      <ClerkLoading><p role="status" className="mt-12">Checking your session…</p></ClerkLoading>
-      <ClerkFailed><p role="alert" className="mt-12">Authentication could not load. Refresh to try again.</p></ClerkFailed>
+      <ClerkLoading>
+        <Notice message="Checking your session…" />
+      </ClerkLoading>
+      <ClerkFailed>
+        <Notice
+          error
+          message="Authentication could not load. Check your connection and refresh."
+        />
+      </ClerkFailed>
       <ClerkLoaded>{children}</ClerkLoaded>
     </>
   );

@@ -2,7 +2,7 @@
 
 [Repository](../README.md) / **Documentation**
 
-This is a design reference for the first release. The [implementation checkpoint](progress.md) records what runs locally and the next task. The [liveness](api.md#process-liveness) and [database readiness](api.md#database-readiness) probes run locally. [Dashboard routes](api.md#dashboard-routes) use [Clerk authentication](authentication.md). Delivery API examples describe proposed behavior. The verification pages describe how to collect evidence once the corresponding features exist.
+This is a design reference for the first release. The [implementation checkpoint](progress.md) records what runs locally and the next task. The [liveness](api.md#process-liveness) and [database readiness](api.md#database-readiness) probes run locally. [Dashboard routes](api.md#dashboard-routes) use [Clerk authentication](authentication.md). [Direct delivery](api.md#direct-webhook-api) and [receiver verification](webhooks.md) run locally. The verification pages describe how to collect evidence once the corresponding features exist.
 
 ## Choose a starting point
 
@@ -15,8 +15,9 @@ This is a design reference for the first release. The [implementation checkpoint
 | Trace a request | [HTTP infrastructure](http-infrastructure.md) | [Probe and error contracts](api.md) · [Local outage drill](operations.md#local-database-outage) |
 | Review tenant safety | [Security](security.md) | [Ownership constraints](database.md#ownership-constraints) |
 | Sign in locally | [Dashboard setup](../web/README.md) | [Clerk configuration and browser checklist](authentication.md) |
+| Explore the web app | [Frontend architecture](frontend.md) | [Web checks](../web/README.md#verification) · [Local guides](http://localhost:3000/docs) |
 | Work on the code | [Contributor guide](contributing.md) | [Build sequence](roadmap.md) · [Verification](testing.md) |
-| Plan deployment | [Managed MVP](deployment.md) | [Hosting decision](decisions/0004-managed-mvp.md) |
+| Prepare deployment | [Managed MVP runbook](deployment.md) | [Environment matrix](production-environment.md) · [Hosting decision](decisions/0004-managed-mvp.md) |
 | Evaluate a release | [Operations](operations.md) | [Benchmark protocol](benchmarks.md) |
 
 ## Vocabulary

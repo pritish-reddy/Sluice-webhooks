@@ -1,40 +1,275 @@
 @import "tailwindcss";
-
+:root {
+  --ink: #14152e;
+  --violet: #5048fa;
+  --blue: #29abff;
+  --cloud: #f7f8ff;
+  --text: var(--ink);
+  --muted: #585e76;
+  --subtle: #666d86;
+  --accent: #4a41e1;
+  --line: #dde1ec;
+  --paper: white;
+  --wash: #f7f8fc;
+  --tint: #eeedff;
+  --ok: #057355;
+  --bad: #b12e40;
+  --warn: #905509;
+  --mono: ui-monospace, SFMono-Regular, Consolas, monospace;
+  --float: 0 16px 50px #10143c13, 0 3px 9px #10143c09;
+}
+[data-theme="dark"] {
+  color-scheme: dark;
+  --text: #f4f5ff;
+  --muted: #bcc1da;
+  --subtle: #a5accb;
+  --accent: #afaaff;
+  --line: #33354c;
+  --paper: #1c1e30;
+  --wash: #131524;
+  --tint: #33315a;
+  --ok: #71dfbc;
+  --bad: #ff99a1;
+  --warn: #f9c777;
+  --float: 0 14px 42px #0003;
+}
 @layer base {
   body {
-    background: #f8fafb;
-    color: #142638;
-    font-family: system-ui, sans-serif;
+    font-family: var(--font-inter), sans-serif;
+    color: var(--text);
+    letter-spacing: -0.022em;
+    -webkit-font-smoothing: antialiased;
+  }
+  code,
+  pre,
+  kbd {
+    font-family: var(--mono);
+    letter-spacing: 0;
   }
   :focus-visible {
-    outline: 3px solid #0d9488;
-    outline-offset: 4px;
+    outline: 3px solid var(--blue);
+    outline-offset: 3px;
   }
-  button { cursor: pointer; }
-  button:disabled { cursor: wait; opacity: .65; }
-  input {
-    width: 100%;
-    display: block;
-    margin-top: .5rem;
-    border: 1px solid #94a3b8;
-    border-radius: .5rem;
-    padding: .625rem .75rem;
-    font-weight: 400;
+  button,
+  summary {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: default;
+    opacity: 0.55;
+  }
+  a,
+  button,
+  summary {
+    transition:
+      background-color 0.16s,
+      color 0.16s,
+      box-shadow 0.16s;
+  }
+  svg {
+    flex-shrink: 0;
+  }
+  ::selection {
+    background: #bfcaff;
+    color: var(--ink);
   }
 }
-
 @layer components {
-  .action {
+  .brand {
     display: inline-flex;
+    flex-shrink: 0;
     align-items: center;
-    justify-content: center;
-    border-radius: .5rem;
-    padding: .75rem 1.125rem;
-    background: #115e59;
-    color: white;
-    font-weight: 600;
   }
-  .action:hover { background: #134e4a; }
-  .link { color: #115e59; font-weight: 600; text-decoration: underline; text-underline-offset: .25rem; }
-  .panel { background: white; border: 1px solid #e2e8f0; border-radius: .875rem; padding: 1.5rem; }
+  .btn,
+  .iconBtn,
+  .link {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    gap: 0.5em;
+    font-weight: 550;
+    line-height: 1.4;
+  }
+  .btn,
+  .iconBtn {
+    font-size: 14px;
+    min-height: 38px;
+    padding: 8px 14px;
+    border-radius: 8px;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    box-shadow: 0 2px 3px #17133806;
+  }
+  .iconBtn {
+    background: none;
+    border-color: transparent;
+    box-shadow: none;
+    padding: 7px;
+    min-height: 32px;
+  }
+  .btn:hover:not(:disabled),
+  .iconBtn:hover:not(:disabled) {
+    background: var(--wash);
+    color: var(--accent);
+  }
+  .btn.primary {
+    color: white;
+    background: linear-gradient(#625afa, #493df5);
+    border: 1px solid #5048fa;
+    box-shadow:
+      inset 0 1px 1px #fff4,
+      0 2px 5px #3224ef22;
+  }
+  .btn.primary:hover:not(:disabled) {
+    background: #4036de;
+    color: white;
+    box-shadow: 0 3px 8px #3224ef33;
+  }
+  .btn.danger {
+    background: #b52840;
+    color: white;
+    border-color: #b52840;
+  }
+  .btn.danger:hover:not(:disabled) {
+    background: #981532;
+    color: white;
+  }
+  .link {
+    color: var(--accent);
+  }
+  .link:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+  }
+  .panel {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: clamp(16px, 2vw, 26px);
+    min-width: 0;
+  }
+  .eyebrow {
+    color: var(--accent);
+    font: 600 12px var(--mono);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+  .muted {
+    color: var(--muted);
+  }
+  .authScreen {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 30px;
+    padding: 8vh 12px;
+    min-height: 100svh;
+    background:
+      radial-gradient(ellipse at 50% 95%, #e9e8ff, transparent 60%),
+      var(--cloud);
+  }
+  .codeBlock {
+    min-width: 0;
+    border-radius: 12px;
+    border: 1px solid #34375b;
+    background: #15172e;
+    color: #eef1ff;
+    font: 13px/1.8 var(--mono);
+    letter-spacing: 0;
+    overflow: hidden;
+  }
+  .codeBar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 3px;
+    padding: 8px 12px;
+    border-bottom: 1px solid #ffffff21;
+    flex-wrap: wrap;
+  }
+  .codeBar button {
+    padding: 6px 8px;
+    color: #cbcfe3;
+    border-radius: 6px;
+    font-size: 12px;
+  }
+  .codeBar button:hover,
+  .codeBar button[aria-pressed="true"] {
+    background: #ffffff19;
+    color: white;
+  }
+  .codeBlock pre {
+    overflow: auto;
+    margin: 0;
+    padding: 20px;
+    max-height: 32rem;
+  }
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: #0b0d2859;
+    z-index: 90;
+  }
+  .dialog,
+  .popup {
+    background: var(--paper);
+    color: var(--text);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    box-shadow: var(--float);
+    z-index: 100;
+  }
+  .dialog {
+    position: fixed;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: min(480px, calc(100vw - 28px));
+    max-height: 90dvh;
+    overflow: auto;
+    padding: 24px;
+    font-size: 14px;
+  }
+  .dialog h2 {
+    font-size: 20px;
+    letter-spacing: -0.045em;
+    font-weight: 630;
+  }
+  .popup {
+    padding: 7px;
+    max-height: var(--radix-dropdown-menu-content-available-height);
+    overflow: auto;
+  }
+  .menuItem {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    border-radius: 8px;
+    padding: 10px 12px;
+    outline: 0;
+    font-size: 14px;
+    font-weight: 540;
+    cursor: pointer;
+  }
+  .menuItem:hover,
+  .menuItem[data-highlighted],
+  .menuItem:focus-visible {
+    background: var(--tint);
+    color: var(--accent);
+  }
+  .menuItem small {
+    display: block;
+    color: var(--muted);
+    font-weight: 420;
+    font-size: 13px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

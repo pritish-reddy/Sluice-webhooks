@@ -10,9 +10,21 @@
 - [Application tests](../tests/api/test_app.py) enter the registered lifespan around HTTPX ASGI requests. They check independent instances, cleanup, documentation and both public probe contracts. [Failure tests](../tests/api/test_readiness.py) use a refused loopback connection and a stalled TCP handshake. Neither simulates successful PostgreSQL queries.
 - [HTTP regression tests](../tests/api/test_http_infrastructure.py) cover concurrent request IDs, application log correlation, safe error diagnostics, failed log sinks, propagation, successful and interrupted streams, positive and negative preflight and ASGI lifespan. The cancellation test observes the request task after middleware unwinds, then verifies that its parent's context was unaffected. [Origin tests](../tests/unit/test_http_settings.py) cover defaults, explicit empty lists and validation.
 
+## Continuous integration
+
+[Verify](../.github/workflows/verify.yml) runs on pull requests to `main`, pushes to `main` or `feat/webhook-mvp` and manual dispatch. Three job definitions use read-only checkout with pinned actions. The backend builds the package, checks migrations and runs the full suite on separate PostgreSQL 17.12 and 18.7 services. The [pinned images](../scripts/postgres-image.sh) are checked against the running server version and each starts with an empty public schema. The [runner](../scripts/ci-postgres.sh) verifies the database, login and server port before migration, requires all three suites, rejects skipped cases and requires 97% combined coverage. Reversal stays inside the existing rolled-back schemas.
+
+The web job runs [browser checks](../web/README.md#verification) in a clean checkout without Clerk keys. Protected routes redirect to the unavailable sign-in state. The console tests supply synthetic adapters inside the test bundle only. The independent [image check](contributing.md#production-image) uses a fresh TLS PostgreSQL container for each version and verifies that simulated API roles cannot read application tables. Local rehearsals and hosted CI results are separate evidence.
+
+## Direct delivery checks
+
+Run `uv run --locked pytest -q tests/unit/test_destination.py tests/integration/test_direct.py tests/integration/test_receiver.py`. [Routing tests](../tests/integration/test_direct.py) use the independent committed-schema fixture with controlled transports. A one-slot pool allows the receiver double to read committed deliveries during dispatch. Additional cases cover expiration, revocation, composite ownership, a failed second insert, cancellation, filtering, rotation, fan-out, overview and concurrent replay. [Transport tests](../tests/unit/test_destination.py) inspect the pinned address and TLS name and simulate DNS changes. [Receiver verification](webhooks.md#local-receiver) uses a real HTTP listener. Public HTTPS and deployed network controls remain unverified.
+
 ## Frontend checks
 
 Run [the npm checks](../web/README.md#verification) in `web/`. Client tests substitute the token getter and intercept fetch. Check the [Day 01 results](progress.md#local-evidence). Record the [real browser workflow](authentication.md#local-browser-smoke-test) separately with status codes only. No secrets, response dumps or network captures belong in test evidence.
+
+After a production build run `npm run test:console` in `web/` for the isolated browser fixture. It exercises scope changes during delayed requests, member denials, onboarding, paged tables, secret closure, failures and themes. The API failure case intentionally returns one 503. Run `npm run test:public` against the local production server for navigation, animation, guides and signed-out redirects. Run `npm run test:marketing` on the same server for synthetic delivery, publishing and replay interactions at seven widths. Follow the [visual review matrix](frontend.md#browser-review). Keep real sign-in and controlled receiver checks separate.
 
 ## PostgreSQL integration
 
@@ -26,7 +38,7 @@ The [integration fixture](../tests/integration/conftest.py) reads only `.env.tes
 - [Session tests](../tests/integration/test_database.py) run real sequential and concurrent queries, explicit transaction and rollback checks on a temporary table, pool exhaustion, query failure, command timeout and cancellation. A one-slot pool exposes leaks.
 - [Probe tests](../tests/integration/test_probes.py) check lazy acquisition, repeated readiness, deadline expiry while the single slot is occupied, recovery, correlated 503 responses with CORS, dependency cleanup after request cancellation and engine disposal on normal and exceptional shutdown.
 - [Foundation tests](../tests/integration/test_foundation.py) recheck the connected database, role and port, then create a unique schema and limit the transaction's search path to it. Alembic shares that connection. Session commits release savepoints and the outer rollback discards rows, DDL and revision history.
-- The migration test starts empty, upgrades to `0001`, inspects keys, identities, the role check and reverse membership index, downgrades to base, reapplies and runs `alembic check`. [CLI verification](contributing.md#database-migrations) also covers a fresh disposable database.
+- The migration test starts empty, upgrades to `0001`, inspects keys, identities, the role check and reverse membership index, upgrades to `0002`, verifies all 12 tables, reverses through `0001` to base, reapplies and runs `alembic check`. [CLI verification](contributing.md#database-migrations) also covers a fresh disposable database.
 - PostgreSQL generates IDs, UUIDs and timestamps. Tests check explicit modification times, optional and shared email, issuer-scoped subjects, and independent roles for one user in two workspaces. They verify SQLSTATE and constraint names for duplicate keys, invalid foreign keys and an invalid role. The failed membership rolls back its workspace.
 - The [portal fixture](../tests/integration/conftest.py) commits a migrated random schema on the verified test target. Its dedicated app pool pins each independent connection to that schema. It disposes the app before dropping only that schema. [Identity](../tests/integration/test_identity.py) and [workspace](../tests/integration/test_workspaces.py) races wait for two distinct PostgreSQL backends blocked on the same table before releasing the observer lock. The tests assert committed row counts, rollback and caller visibility.
 - Repeat the contention, role, pagination and one-slot isolation checks with `uv run --locked pytest -q tests/integration/test_identity.py tests/integration/test_workspaces.py`. The [verifier suite](../tests/unit/test_verifier.py) exercises signed synthetic JWTs and controlled JWKS responses. Run the [real browser check](authentication.md#local-browser-smoke-test) separately.
@@ -45,7 +57,7 @@ Create each directory with its first test. Run `uv run --locked pytest --cov=slu
 
 ## Test environment
 
-**Delivery tests pending.** The receiver drill is a proposal. The foundation list distinguishes local checks from future service tests. Store sanitized evidence with the revision under test. A mocked identity can verify authorization logic. It cannot establish that a deployed Clerk instance works.
+**Direct path verified locally.** The receiver-commit timeout drill remains a proposal. The foundation list distinguishes local checks from future service tests. Store sanitized evidence with the revision under test. A mocked identity can verify authorization logic. It cannot establish that a deployed Clerk instance works.
 
 Use an isolated PostgreSQL database, two users, two workspaces and two applications in the first workspace. Subscribe both applications to `document.completed`. Give HireStack three controlled receivers and the second application one receiver that records any unexpected traffic. Reset state between cases. Never target a live customer URL.
 

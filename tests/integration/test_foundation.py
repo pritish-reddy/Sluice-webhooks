@@ -13,6 +13,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncSession
 from sqlalchemy.schema import CreateSchema
 
+from sluice.core.config import Settings
 from sluice.db.base import Base
 from sluice.db.engine import Database
 from sluice.identity.models import AuthIdentity, User
@@ -49,9 +50,9 @@ def migration_config(connection: Connection) -> Config:
 
 def verify_cycle(connection: Connection) -> None:
     config = migration_config(connection)
-    assert ScriptDirectory.from_config(config).get_current_head() == "0001"
+    assert ScriptDirectory.from_config(config).get_current_head() == "0002"
     assert inspect(connection).get_table_names() == []
-    command.upgrade(config, "head")
+    command.upgrade(config, "0001")
     tables = {"users", "auth_identities", "workspaces", "workspace_members"}
     inspector = inspect(connection)
     assert set(inspector.get_table_names()) == tables | {"alembic_version"}
@@ -71,11 +72,25 @@ def verify_cycle(connection: Connection) -> None:
     assert index["column_names"] == ["user_id", "workspace_id"]
     assert not index["unique"]
 
+    command.upgrade(config, "head")
+    direct = {
+        "applications",
+        "api_keys",
+        "endpoints",
+        "endpoint_secrets",
+        "endpoint_subscriptions",
+        "events",
+        "deliveries",
+        "delivery_attempts",
+    }
+    assert set(inspect(connection).get_table_names()) == tables | direct | {"alembic_version"}
+    command.downgrade(config, "0001")
+    assert set(inspect(connection).get_table_names()) == tables | {"alembic_version"}
     command.downgrade(config, "base")
     assert MigrationContext.configure(connection).get_current_revision() is None
     assert set(inspect(connection).get_table_names()) <= {"alembic_version"}
     command.upgrade(config, "head")
-    assert MigrationContext.configure(connection).get_current_revision() == "0001"
+    assert MigrationContext.configure(connection).get_current_revision() == "0002"
     command.check(config)
 
 
@@ -245,3 +260,16 @@ async def test_invalid_role_rolls_back_workspace_creation(session: AsyncSession)
     assert await session.scalar(select(Workspace)) is None
     assert await session.scalar(select(WorkspaceMember)) is None
     assert await session.scalar(select(User)) is user
+
+
+async def test_concurrent_migration_refused(
+    empty_schema: AsyncConnection, postgres_settings: Settings
+) -> None:
+    await empty_schema.run_sync(lambda conn: command.current(migration_config(conn)))
+    other = Database(postgres_settings)
+    try:
+        async with other.engine.begin() as conn:
+            with pytest.raises(RuntimeError, match="Another Sluice migration"):
+                await conn.run_sync(lambda sync: command.current(migration_config(sync)))
+    finally:
+        await other.engine.dispose()
