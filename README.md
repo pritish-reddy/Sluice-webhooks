@@ -1,8 +1,6 @@
 <p align="center">
-  <img src="docs/assets/sluice-banner.svg" width="100%" alt="Sluice. Signed webhooks. Every attempt in view.">
+  <img src="docs/assets/sluice-banner.png" width="100%" alt="Sluice. Signed webhooks. Every attempt in view.">
 </p>
-
-<p align="center">Multi-tenant webhook infrastructure for publishing events, delivering signed requests and inspecting delivery history.</p>
 
 <p align="center">
   <a href="https://sluice.site">Live Website</a> ·
