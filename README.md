@@ -16,13 +16,16 @@
   <a href="https://github.com/pritish-reddy/Sluice-webhooks/actions/workflows/verify.yml"><img src="https://github.com/pritish-reddy/Sluice-webhooks/actions/workflows/verify.yml/badge.svg?branch=main" alt="GitHub Actions verification status"></a>
   <a href="https://github.com/pritish-reddy/Sluice-webhooks/releases"><img src="https://img.shields.io/github/v/release/pritish-reddy/Sluice-webhooks?display_name=tag" alt="Latest GitHub release"></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/pritish-reddy/Sluice-webhooks" alt="MIT License"></a>
-  <a href="pyproject.toml"><img src="https://img.shields.io/badge/Python-3.15%2B-3776AB?logo=python&logoColor=white" alt="Python 3.15 or newer"></a>
   <a href="docs/testing.md#production-cleanup"><img src="https://img.shields.io/badge/Backend%20tests%20(recorded)-235%20passed-4051b5" alt="235 backend tests passed in recorded verification"></a>
-  <a href="docs/testing.md#production-cleanup"><img src="https://img.shields.io/badge.svg?label=Coverage%20(recorded)&message=97.22%25%20to%2097.27%25&color=6c5ce7" alt="Recorded backend coverage: 97.22% to 97.27%"></a>
-  <a href="https://fastapi.tiangolo.com/"><img src="https://img.shields.io/badge/FastAPI-used-009688?logo=fastapi&logoColor=white" alt="FastAPI"></a>
-  <a href="https://nextjs.org/"><img src="https://img.shields.io/badge/Next.js-used-000000?logo=next.js&logoColor=white" alt="Next.js"></a>
-  <a href="https://www.postgresql.org/"><img src="https://img.shields.io/badge/PostgreSQL-used-4169E1?logo=postgresql&logoColor=white" alt="PostgreSQL"></a>
-  <a href="Dockerfile"><img src="https://img.shields.io/badge/Docker-used-2496ED?logo=docker&logoColor=white" alt="Docker"></a>
+  <a href="docs/testing.md#production-cleanup"><img src="https://img.shields.io/badge/Coverage%20(recorded)-97.22%25%20to%2097.27%25-6c5ce7?logo=pytest&logoColor=white" alt="Recorded backend coverage: 97.22% to 97.27%"></a>
+</p>
+
+<p align="center">
+  <a href="pyproject.toml"><img src="https://img.shields.io/badge/Python-3.15%2B-3776AB?logo=python&logoColor=white" alt="Python 3.15 or newer"></a>
+  <a href="https://fastapi.tiangolo.com/"><img src="https://img.shields.io/badge/-FastAPI-009688?logo=fastapi&logoColor=white" alt="FastAPI"></a>
+  <a href="https://nextjs.org/"><img src="https://img.shields.io/badge/-Next.js-000000?logo=next.js&logoColor=white" alt="Next.js"></a>
+  <a href="https://www.postgresql.org/"><img src="https://img.shields.io/badge/-PostgreSQL-336791?logo=postgresql&logoColor=white" alt="PostgreSQL"></a>
+  <a href="Dockerfile"><img src="https://img.shields.io/badge/-Docker-2496ED?logo=docker&logoColor=white" alt="Docker"></a>
 </p>
 
 Sluice helps applications send updates to one another. When someone signs a document, a signing app can send an HTTP request to tell a hiring tool that the document is ready. That request is a **webhook**. Sluice sends it to the right address and saves a record of what happened.
