@@ -16,7 +16,11 @@ concurrency:
 
 jobs:
   backend:
-    name: Backend and PostgreSQL
+    name: Backend and PostgreSQL ${{ matrix.postgres }}
+    strategy:
+      fail-fast: false
+      matrix:
+        postgres: ["17.12", "18.7"]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -39,7 +43,7 @@ jobs:
           uv run --locked mypy src
           uv run --locked pre-commit run --all-files
       - name: Migrations, full suite and branch coverage
-        run: bash scripts/ci-postgres.sh
+        run: bash scripts/ci-postgres.sh "${{ matrix.postgres }}"
       - name: Build package and check changes
         run: |
           uv build --no-sources
@@ -96,4 +100,5 @@ jobs:
       - name: Build and exercise the non-root image with disposable TLS PostgreSQL
         run: |
           docker build -t sluice:ci .
-          bash scripts/smoke-container.sh sluice:ci
+          bash scripts/smoke-container.sh sluice:ci 17.12
+          bash scripts/smoke-container.sh sluice:ci 18.7

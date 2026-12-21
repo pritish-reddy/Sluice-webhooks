@@ -3,7 +3,8 @@
 set -euo pipefail
 umask 077
 image=${1:-sluice:batch06}
-pg_image=postgres:18.7-bookworm@sha256:d010eedf02d9fddccef1645e12d6ea4154b2b412606e130bc2149740613fcbc0
+version=${2:-17.12}
+pg_image=$(bash scripts/postgres-image.sh "$version")
 work=$(mktemp -d)
 network="sluice-smoke-$(openssl rand -hex 8)"
 db="$network-db"
@@ -50,6 +51,8 @@ for i in {1..60}; do
     if docker exec "$db" pg_isready -q -h 127.0.0.1 -U postgres; then break; fi
     sleep 1
 done
+[[ $(sql <<<"SHOW server_version") == "$version "* ]]
+echo "Smoke database running PostgreSQL $version"
 sql <<SQL
 CREATE ROLE sluice_migrate LOGIN PASSWORD '$migration';
 CREATE ROLE sluice_runtime LOGIN PASSWORD '$runtime';
@@ -127,18 +130,37 @@ if migrate alembic upgrade head >"$work/refused" 2>&1; then
 fi
 grep -q 'Production migrations require the private sluice schema' "$work/refused"
 sql <<'SQL'
+CREATE ROLE anon;
+CREATE ROLE authenticated;
+CREATE ROLE service_role;
 CREATE SCHEMA sluice AUTHORIZATION sluice_migrate;
+REVOKE ALL ON SCHEMA sluice FROM PUBLIC, anon, authenticated, service_role;
 GRANT USAGE ON SCHEMA sluice TO sluice_runtime;
+SET ROLE sluice_migrate;
+ALTER DEFAULT PRIVILEGES REVOKE ALL ON TABLES FROM PUBLIC, anon, authenticated, service_role;
+ALTER DEFAULT PRIVILEGES REVOKE ALL ON SEQUENCES FROM PUBLIC, anon, authenticated, service_role;
 SQL
 migrate sh -ec 'alembic upgrade head && alembic current --check-heads && alembic check'
 [[ $(sql <<<"SELECT version_num FROM sluice.alembic_version") == 0002 ]]
 [[ $(sql <<<"SELECT count(*) FROM pg_tables WHERE schemaname='sluice'") == 13 ]]
 [[ $(sql <<<"SELECT count(*) FROM pg_tables WHERE schemaname='public'") == 0 ]]
 sql <<'SQL'
-GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA sluice TO sluice_runtime;
+SET ROLE sluice_migrate;
+REVOKE ALL ON ALL TABLES IN SCHEMA sluice FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON ALL SEQUENCES IN SCHEMA sluice FROM PUBLIC, anon, authenticated, service_role;
+GRANT SELECT, INSERT, UPDATE ON ALL TABLES IN SCHEMA sluice TO sluice_runtime;
 REVOKE ALL ON sluice.alembic_version FROM sluice_runtime;
+GRANT DELETE ON sluice.endpoint_subscriptions TO sluice_runtime;
 GRANT USAGE ON ALL SEQUENCES IN SCHEMA sluice TO sluice_runtime;
 SQL
+for role in anon authenticated service_role; do
+    if sql <<<"SET ROLE $role; SELECT 1 FROM sluice.users LIMIT 0" >"$work/denied" 2>&1; then
+        echo "An API role has unexpected access" >&2
+        exit 1
+    fi
+    grep -q "permission denied for schema sluice" "$work/denied"
+done
+echo "Synthetic Data API roles denied"
 [[ $(sql <<<"SELECT has_table_privilege('sluice_runtime', 'sluice.users', 'SELECT') AND NOT has_schema_privilege('sluice_runtime','sluice','CREATE') AND NOT has_table_privilege('sluice_runtime','sluice.alembic_version','UPDATE')") == t ]]
 probe /ready 200
 docker stop "$db" >/dev/null
