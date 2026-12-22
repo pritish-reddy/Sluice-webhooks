@@ -50,20 +50,20 @@ The workspace list filters by caller before pagination. Nested reads repeat the 
 
 ## Outbound requests
 
-The initial public demo permits only operator-controlled HTTPS destinations and synthetic payloads. Apply the same restrictions to tests, ordinary sends, retries and replay.
+The initial public demo permits HTTPS destinations that resolve only to public IP addresses. The optional operator hostname allowlist can restrict the destinations for all workspaces. Use synthetic payloads for demonstrations. Apply the same checks to registration, ordinary sends and replay.
 
 - Validate destinations on registration and at transmission. Disable automatic redirects. Enforce the destination policy on the actual connection and restrict network egress.
-- Reject embedded credentials, private or reserved destinations, unapproved ports and changes that bypass the allowlist. Keep test-only network access isolated.
+- Reject embedded credentials, private or reserved destinations, localhost names and `.local` names. Keep the test-only loopback exception isolated.
 - Bound input size, endpoint count, concurrent sends, response reads, connection waits and elapsed time. Separate receiver credentials and cookies.
 - Disable an unsafe target immediately. Preserve destination history for review without exposing secret URL components.
 
 ### Connection enforcement
 
-The [transport](../src/sluice/webhooks/transport.py) accepts exact operator-configured URLs only. Use a canonical HTTPS hostname with optional simple path and implicit port 443. Exclude query strings, fragments, user information, path secrets and encoded components. Operators must control the entire approved destination. Only synthetic traffic is authorized for demonstrations. Content validation cannot establish that an object is synthetic.
+The [transport](../src/sluice/webhooks/transport.py) requires a valid HTTPS URL with a hostname and no embedded credentials or fragment. With an empty `SLUICE_WEBHOOK_DESTINATIONS`, any hostname may be used if every DNS answer is public. When configured, entries can be exact URLs or hostnames; a hostname entry approves every path and port on that exact host, not subdomains. This global setting applies to every workspace. A shared receiver such as webhook.site can receive any tenant's events sent to paths they register, so use synthetic payloads only. Content validation cannot establish that an object is synthetic.
 
 Registration and URL edits validate DNS outside SQL transactions. Each transmission resolves again and rejects the whole answer set if any address fails the public-address policy. HTTPX connects to one validated numeric address, retaining the original Host and TLS server name for certificate verification. Each transmission owns a fresh transport without ambient proxies, redirects or shared cookies. A per-process semaphore limits parallel sends and DNS preflight. The response reader counts raw bytes and never stores receiver content. Network egress restrictions and public TLS need separate deployment verification.
 
-The only HTTP exception requires `environment=test`, an exact allowlisted `127.0.0.1` destination and a port of at least 1024. Never expose a test-mode API publicly. Keep the allowlist empty until [configuration](contributing.md#webhook-configuration) and deployment controls are verified.
+Production sends require HTTPS. The only HTTP exception requires `environment=test`, an exact allowlisted `127.0.0.1` destination and a port of at least 1024. Never expose a test-mode API publicly. Configure the optional host allowlist according to the intended egress policy.
 
 ## Demo limits
 

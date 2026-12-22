@@ -29,7 +29,7 @@ Use one API process. The separate migration job only needs production mode and d
 | `SLUICE_CLERK_JWKS_REFRESH_INTERVAL` | Optional, public | `10` | Minimum interval between fetches, 1–30 s. |
 | `SLUICE_CURSOR_SIGNING_KEY` | Required, secret | `<random key>` | Generate below, at least 32 characters. Rotation invalidates cursors. |
 | `SLUICE_WEBHOOK_ENCRYPTION_KEY` | Required, secret | `<Fernet key>` | Generate below. Retain across API versions and backups. |
-| `SLUICE_WEBHOOK_DESTINATIONS` | Optional, private | `[]` | Operator approves up to 100 exact HTTPS URLs. Empty blocks outbound calls. No credentials. |
+| `SLUICE_WEBHOOK_DESTINATIONS` | Optional, private | `[]` | Optional allowlist of up to 100 exact HTTPS URLs or hostnames. Empty permits any destination that passes public-HTTPS and DNS checks. Hostname entries allow all paths and ports on that exact host across workspaces. |
 | `SLUICE_WEBHOOK_MAX_ENDPOINTS` | Optional, public | `3` | Application endpoint and fan-out cap, 1–50. Counts disabled endpoints. |
 | `SLUICE_WEBHOOK_CONCURRENCY` | Optional, public | `2` | Shared concurrent checks and sends, 1–32. |
 | `SLUICE_WEBHOOK_REQUESTS_PER_MINUTE` | Optional, public | `30` | Process-wide rolling 60 s limit on publications, tests and replay, 1–600. |

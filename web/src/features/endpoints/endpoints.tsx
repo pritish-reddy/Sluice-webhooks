@@ -33,12 +33,29 @@ function EndpointForm({ appId, ep }: { appId: string; ep?: Endpoint }) {
       trigger={ep ? "Edit endpoint" : undefined}
       run={async (data) => {
         const url = ep && !owner ? ep.url : field(data, "url");
+        let destination: URL;
+        try {
+          destination = new URL(url);
+        } catch (cause) {
+          if (!(cause instanceof TypeError)) throw cause;
+          throw new Validation(
+            "Enter a valid public HTTPS endpoint URL without embedded credentials or a fragment.",
+          );
+        }
+        const authority = /^https:\/\/([^/?#]*)/i.exec(url)?.[1];
         if (
-          !/^https:\/\/[a-z0-9.-]+(?:\/[a-zA-Z0-9._\x7e/-]*)?$/.test(url) ||
-          url.split("/").includes("..")
+          url !== url.trim() ||
+          destination.protocol !== "https:" ||
+          !authority ||
+          !destination.hostname ||
+          destination.username !== "" ||
+          destination.password !== "" ||
+          authority?.includes("@") ||
+          url.includes("#") ||
+          destination.port === "0"
         )
           throw new Validation(
-            "Use the exact approved HTTPS URL without credentials, port, query or fragment.",
+            "Enter a valid public HTTPS endpoint URL without embedded credentials or a fragment.",
           );
         const changed = ep && url !== ep.url;
         if (changed && !data.has("confirm"))
@@ -88,10 +105,7 @@ function EndpointForm({ appId, ep }: { appId: string; ep?: Endpoint }) {
         />
       </label>
       <p className="muted">
-        Only exact operator-approved HTTPS URLs are accepted.{" "}
-        <Link className="link" href="/docs/endpoints" target="_blank">
-          Operator setup ↗
-        </Link>
+        Any valid public HTTPS endpoint URL is accepted.
       </p>
       {ep && owner && (
         <label>

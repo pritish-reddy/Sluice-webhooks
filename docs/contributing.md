@@ -123,12 +123,12 @@ The server ignores unrelated dotenv entries and rejects unknown `SLUICE_` names 
 
 ## Webhook configuration
 
-The [example](../.env.example) keeps outbound access disabled. Preserve existing private files. After confirming the development target, follow [Prepare development](#prepare-development) to apply revision `0002`. No startup migration occurs.
+The [example](../.env.example) leaves the encryption key unset, so endpoint issuance is disabled by default. An empty destination list means no hostname allowlist; the public-HTTPS and DNS checks still apply. Preserve existing private files. After confirming the development target, follow [Prepare development](#prepare-development) to apply revision `0002`. No startup migration occurs.
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
 | `SLUICE_WEBHOOK_ENCRYPTION_KEY` | Absent locally, required in production | Fernet key kept outside PostgreSQL. Required for endpoint issuance, decryption and rotation |
-| `SLUICE_WEBHOOK_DESTINATIONS` | `[]` | JSON array of up to 100 approved exact URLs |
+| `SLUICE_WEBHOOK_DESTINATIONS` | `[]` | Optional JSON array of up to 100 exact HTTPS URLs or hostnames. Empty allows any public HTTPS hostname; a hostname entry allows any path and port on that exact host. |
 | `SLUICE_WEBHOOK_MAX_ENDPOINTS` | 10 | Per application including disabled endpoints and per-event fan-out, range 1–50 |
 | `SLUICE_WEBHOOK_REQUESTS_PER_MINUTE` | 30 | Rolling 60 s budget for publications, tests and replays across one API process, range 1–600 |
 | `SLUICE_WEBHOOK_CONCURRENCY` | 4 | Per process, range 1–32 |
@@ -145,7 +145,7 @@ export SLUICE_WEBHOOK_ENCRYPTION_KEY="$(cat "$HOME/.config/sluice/webhook.key")"
 export SLUICE_WEBHOOK_DESTINATIONS='["https://receiver.example/hook"]'
 ```
 
-Replace the reserved sample URL with a reviewed operator-controlled HTTPS destination, then start the API in the same shell. Never store secrets in destination URLs. For an isolated demonstration without an external host use the [receiver test](webhooks.md#local-receiver).
+The empty list accepts any public HTTPS destination. To restrict destinations, set entries to exact URLs such as `https://receiver.example/hook` or hostnames such as `webhook.site`. A hostname entry allows every path and port on that exact hostname, but not subdomains. The allowlist is global to the API, so a shared receiver such as webhook.site can receive every workspace's events sent to paths users register. Use synthetic payloads only. Never store secrets in destination URLs. For an isolated demonstration without an external host use the [receiver test](webhooks.md#local-receiver).
 
 ## Database settings
 

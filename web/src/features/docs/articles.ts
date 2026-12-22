@@ -23,7 +23,7 @@ export const articles: Article[] = [
       ],
       [
         "Start with synthetic data",
-        "You need a workspace, a server-side publisher key and an operator-approved receiver. You can explore the dashboard and create applications even before outbound delivery is configured.",
+        "You need a workspace, a server-side publisher key and a public HTTPS receiver. You can explore the dashboard and create applications before configuring an optional destination allowlist.",
       ],
     ],
   },
@@ -40,7 +40,7 @@ export const articles: Article[] = [
       ],
       [
         "2. Add a recipient",
-        "In Applications, create HireStack and copy its public UUID. From its detail page create an endpoint using your operator’s exact approved HTTPS URL. Subscribe to document.completed. Leave the endpoint disabled until the receiver has its signing secret.",
+        "In Applications, create HireStack and copy its public UUID. From its detail page create an endpoint using a public HTTPS URL. The optional operator allowlist can restrict it by exact URL or hostname. Subscribe to document.completed. Leave the endpoint disabled until the receiver has its signing secret.",
       ],
       [
         "3. Test the receiver",
@@ -149,11 +149,11 @@ export const articles: Article[] = [
     sections: [
       [
         "Operator setup",
-        "Outbound access starts disabled. The API operator must set SLUICE_WEBHOOK_DESTINATIONS to a JSON list of exact controlled public HTTPS URLs and supply a persistent private Fernet key through SLUICE_WEBHOOK_ENCRYPTION_KEY on the API server. Restart the API after changes. Never place encryption material in the web environment.",
+        "Endpoint issuance starts disabled until the API operator supplies a persistent private Fernet key through SLUICE_WEBHOOK_ENCRYPTION_KEY. With SLUICE_WEBHOOK_DESTINATIONS empty, any public HTTPS hostname is accepted; configured entries can restrict by exact URL or hostname. A hostname entry applies to every path and port on that exact host across all workspaces. Shared receivers such as webhook.site should receive synthetic data only. Restart the API after changes. Never place encryption material in the web environment.",
       ],
       [
         "Register a receiver",
-        "Replace the example address with the approved URL. Use implicit port 443, a simple path and public DNS. Credentials, queries, fragments, encoded path components, loopback and redirects are rejected. POST /applications/{id}/endpoints returns the signing_secret once.",
+        "Replace the example address with a public HTTPS URL. Sluice checks every DNS answer at registration and again before each send, and rejects private, reserved, loopback and link-local addresses. Embedded credentials and fragments are rejected. If configured, the operator allowlist can match an exact URL or hostname. POST /applications/{id}/endpoints returns the signing_secret once.",
         '{"url":"https://receiver.example/hook","subscriptions":["document.completed"],"is_enabled":false}',
       ],
       [
@@ -365,7 +365,7 @@ export const articles: Article[] = [
       ],
       [
         "Deployment boundaries",
-        "Only operator-controlled destinations are supported. Keep demonstrations synthetic. Configure outbound limits and receiver authentication before sending. Use the API base shown in the reference page for this environment.",
+        "Public HTTPS destinations are accepted by default and checked against public DNS. An optional host allowlist applies across all workspaces. Keep demonstrations synthetic, configure outbound limits and receiver authentication before sending, and use the API base shown in the reference page for this environment.",
       ],
       [
         "Management boundaries",

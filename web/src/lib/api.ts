@@ -36,9 +36,9 @@ const problems: Record<string, string> = {
   application_unavailable_or_full:
     "Check that the application is active and below its endpoint limit.",
   destination_unavailable:
-    "Destination rejected. Check the exact approved HTTPS URL and public DNS with your operator.",
+    "Destination rejected. Check that the URL is public HTTPS, resolves only to public IP addresses, and matches any configured destination allowlist.",
   webhook_encryption_unavailable:
-    "Delivery is disabled. Ask your operator to configure endpoint encryption and approved destinations.",
+    "Delivery is disabled. Ask your operator to configure endpoint encryption and review the optional destination allowlist.",
   destination_ineligible:
     "The original destination is no longer eligible. Check its URL and enablement.",
   delivery_ineligible:

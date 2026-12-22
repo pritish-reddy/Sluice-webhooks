@@ -26,7 +26,7 @@ const faq = [
   ],
   [
     "Which destinations can I use?",
-    "An operator must approve each exact public HTTPS URL. Sluice checks the address on registration and before sending, and refuses redirects. Use synthetic data for demos.",
+    "Public HTTPS receivers are accepted by default. Sluice checks every DNS answer on registration and before sending, rejects private addresses and never follows redirects. Operators can optionally restrict destinations by hostname. Use synthetic data for demos.",
   ],
   [
     "How do I know a webhook came from Sluice?",

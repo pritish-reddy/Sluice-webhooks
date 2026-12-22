@@ -38,7 +38,7 @@ SignFlow manages agreements for HireStack and LegalFlow. Both subscribe to `docu
 
 ## Release limits
 
-**Direct delivery.** A successful publication means the event and obligations committed. Remote errors remain discoverable. An interruption can strand committed work. The hosted demo uses synthetic data and destinations controlled by the operator.
+**Direct delivery.** A successful publication means the event and obligations committed. Remote errors remain discoverable. An interruption can strand committed work. The hosted demo uses synthetic data and public HTTPS destinations. An empty `SLUICE_WEBHOOK_DESTINATIONS` permits any public hostname; operators can restrict all workspaces with exact URLs or hostname entries.
 
 **Worker delivery.** The design adds durable scheduling, bounded attempts and operator recovery. Duplicate transmissions remain possible. Ordering, permanent receiver availability and exactly-once external effects are outside the contract.
 

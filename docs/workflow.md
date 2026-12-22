@@ -2,7 +2,7 @@
 
 [Documentation](README.md) / **Integration** · Direct API walkthrough
 
-SignFlow wants to notify HireStack whenever an offer is signed. Use a synthetic agreement and a controlled receiver for the first integration. The [hosted console](https://sluice.site/dashboard) accepts operator-approved destinations. Check approval before sending.
+SignFlow wants to notify HireStack whenever an offer is signed. Use a synthetic agreement and a controlled receiver for the first integration. The [hosted console](https://sluice.site/dashboard) accepts public HTTPS destinations by default. An optional operator allowlist can restrict destinations by exact URL or hostname. Use a receiver you control and synthetic payloads when testing.
 
 ## Prepare a destination
 

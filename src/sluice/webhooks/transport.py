@@ -1,15 +1,15 @@
-"""Resolve every approved URL once per send and connect only to that IP."""
+"""Validate public destinations and pin sends to the resolved IP."""
 
 import asyncio
 import ipaddress
 import math
-import re
 import socket
 import ssl
 from collections import deque
 from dataclasses import dataclass
 from datetime import datetime
 from time import monotonic
+from urllib.parse import urlsplit
 from uuid import UUID
 
 import httpx
@@ -42,18 +42,99 @@ def public(ip: str) -> bool:
         or address in ipaddress.ip_network("64:ff9b::/96")
     ):
         return False
-    return address.is_global and not (
-        address.is_multicast
-        or address.is_reserved
-        or address.is_loopback
-        or address.is_link_local
-        or address.is_unspecified
+    return address.is_global and not any(
+        (
+            address.is_private,
+            address.is_loopback,
+            address.is_link_local,
+            address.is_reserved,
+            address.is_multicast,
+            address.is_unspecified,
+        )
     )
 
 
 async def resolve(host: str, port: int) -> list[str]:
-    records = await asyncio.get_running_loop().getaddrinfo(host, port, type=socket.SOCK_STREAM)
+    records = await asyncio.to_thread(
+        socket.getaddrinfo,
+        host,
+        port,
+        family=socket.AF_UNSPEC,
+        type=socket.SOCK_STREAM,
+    )
     return [str(record[4][0]) for record in records]
+
+
+def normalized_host(host: str) -> str:
+    host = host.rstrip(".").lower()
+    try:
+        return ipaddress.ip_address(host).compressed
+    except ValueError:
+        return host.encode("idna").decode("ascii")
+
+
+def configured_host(value: str) -> str | None:
+    try:
+        if "://" not in value:
+            if any(char in value for char in "/?#@:") or any(ord(char) <= 32 for char in value):
+                return None
+            return normalized_host(value)
+        parsed = urlsplit(value)
+        if parsed.port == 0:
+            return None
+    except ValueError, UnicodeError:
+        return None
+    if (
+        parsed.scheme.lower() != "https"
+        or not parsed.hostname
+        or parsed.username is not None
+        or parsed.password is not None
+        or parsed.path not in ("", "/")
+        or parsed.query
+        or parsed.fragment
+    ):
+        return None
+    try:
+        return normalized_host(parsed.hostname)
+    except UnicodeError:
+        return None
+
+
+def destination_allowed(url: str, configured: tuple[str, ...]) -> bool:
+    if (
+        not url
+        or url != url.strip()
+        or "\\" in url
+        or "#" in url
+        or any(ord(char) <= 32 for char in url)
+    ):
+        return False
+    try:
+        parsed = urlsplit(url)
+        port = parsed.port
+        target = httpx.URL(url)
+    except ValueError, httpx.InvalidURL:
+        return False
+    if (
+        parsed.scheme.lower() not in ("https", "http")
+        or not parsed.hostname
+        or not target.host
+        or port == 0
+        or parsed.username is not None
+        or parsed.password is not None
+    ):
+        return False
+    if url in configured:
+        return True
+    if parsed.scheme.lower() != "https":
+        return False
+    if not configured:
+        return True
+    try:
+        hostname = normalized_host(parsed.hostname)
+    except UnicodeError:
+        return False
+    return any(configured_host(value) == hostname for value in configured)
 
 
 class Outbound:
@@ -86,31 +167,50 @@ class Outbound:
         return self.cipher
 
     async def pin(self, url: str) -> tuple[httpx.URL, str, str]:
+        if not self.cipher or not destination_allowed(url, self.settings.webhook_destinations):
+            raise Blocked
+        try:
+            parsed = urlsplit(url)
+            target = httpx.URL(url)
+        except ValueError, httpx.InvalidURL:
+            raise Blocked from None
+        host = target.host
+        if not host:
+            raise Blocked
+        normalized_host = host.rstrip(".").lower()
+        if parsed.scheme.lower() == "http":
+            if (
+                self.settings.environment == "test"
+                and normalized_host == "127.0.0.1"
+                and parsed.port
+                and parsed.port >= 1024
+                and url in self.settings.webhook_destinations
+            ):
+                return target, host, target.netloc.decode()
+            raise Blocked
+        if parsed.scheme.lower() != "https":
+            raise Blocked
         if (
-            not self.cipher
-            or url not in self.settings.webhook_destinations
-            or not re.fullmatch(r"https?://[a-zA-Z0-9.\[\]:-]+(?:/[a-zA-Z0-9._~/-]*)?", url)
+            normalized_host == "localhost"
+            or normalized_host.endswith((".localhost", ".local"))
+            or normalized_host == "local"
+            or "%" in normalized_host
         ):
             raise Blocked
         try:
-            target = httpx.URL(url)
-        except httpx.InvalidURL:
-            raise Blocked from None
-        host = target.host
-        if not host or ".." in target.path.split("/") or str(target) != url:
-            raise Blocked
-        if (
-            self.settings.environment == "test"
-            and host == "127.0.0.1"
-            and target.scheme == "http"
-            and target.port
-            and target.port >= 1024
-        ):
-            return target, host, target.netloc.decode()
-        if target.scheme != "https" or target.port not in (None, 443):
-            raise Blocked
-        ips = await resolve(host, 443)
-        if not ips or not all(public(ip) for ip in ips):
+            address = ipaddress.ip_address(normalized_host)
+        except ValueError:
+            if ":" in normalized_host:
+                raise Blocked from None
+        else:
+            if not public(str(address)):
+                raise Blocked
+        ips = await resolve(host, parsed.port or 443)
+        try:
+            safe = bool(ips) and all(public(ip) for ip in ips)
+        except ValueError:
+            safe = False
+        if not safe:
             raise Blocked
         return target.copy_with(host=ips[0]), host, target.netloc.decode()
 
@@ -137,14 +237,15 @@ class Outbound:
                     "webhook-timestamp": str(int(stamp.timestamp())),
                     "webhook-signature": Webhook(key).sign(str(delivery), stamp, body),
                 }
-                # A single raw transport has no cookie jar, proxy, redirect or retry policy.
                 request = httpx.Request(
                     "POST", target, headers=headers, content=body, extensions={"sni_hostname": host}
                 )
-                async with httpx.AsyncHTTPTransport(
-                    verify=self.tls, trust_env=False, retries=0
-                ) as transport:
-                    response = await transport.handle_async_request(request)
+                async with httpx.AsyncClient(
+                    transport=httpx.AsyncHTTPTransport(verify=self.tls, trust_env=False, retries=0),
+                    trust_env=False,
+                    follow_redirects=False,
+                ) as client:
+                    response = await client.send(request, stream=True)
                     code = response.status_code
                     try:
                         size = 0

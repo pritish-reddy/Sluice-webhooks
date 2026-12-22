@@ -286,6 +286,36 @@ async def test_bounds_and_destination_changes(
     assert portal.app.state.database.engine.pool.checkedout() == 0
 
 
+async def test_endpoint_creation_rejects_nonpublic_destinations(
+    portal: Portal, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    headers, _, aid = await setup(portal)
+    out = portal.app.state.outbound
+    monkeypatch.setattr(
+        out, "settings", out.settings.model_copy(update={"webhook_destinations": ()})
+    )
+
+    for url in (
+        "http://example.com/hook",
+        "https://localhost/hook",
+        "https://127.0.0.1/hook",
+        "https://10.0.0.1/hook",
+        "https://192.168.1.1/hook",
+        "https://169.254.169.254/latest/meta-data",
+        "https://receiver.local/hook",
+    ):
+        response = await portal.client.post(
+            f"{APPS}/{aid}/endpoints",
+            headers=headers,
+            json={"url": url, "subscriptions": []},
+        )
+        assert response.status_code == 422
+        assert response.json()["code"] == "destination_unavailable"
+
+    endpoints = await portal.client.get(f"{APPS}/{aid}/endpoints", headers=headers)
+    assert endpoints.json()["items"] == []
+
+
 async def test_cancel_after_commit_and_isolation(
     portal: Portal, monkeypatch: pytest.MonkeyPatch
 ) -> None:

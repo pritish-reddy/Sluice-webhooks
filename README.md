@@ -230,7 +230,7 @@ uv run --locked pytest -q
 
 Follow the [setup guide](docs/contributing.md#local-postgresql) to confirm the development database, apply the forward migration to `0002` and configure [your Clerk development instance](docs/authentication.md#local-browser-smoke-test). Start the API with `uv run --locked uvicorn sluice.main:build_app --factory --host localhost --port 8000 --no-access-log`. In a second terminal run `cd web`, `npm ci` and `npm run dev`. Open [localhost:3000](http://localhost:3000).
 
-Sign in, register HireStack and copy its application UUID. As the workspace owner, create a publisher key and save it when it is shown. Use an operator-approved destination you control or first try publishing with zero matching endpoints. In Bash, enter the local application ID and publisher key at the prompts. The key prompt hides input.
+Sign in, register HireStack and copy its application UUID. As the workspace owner, create a publisher key and save it when it is shown. Use a public HTTPS receiver you control or first try publishing with zero matching endpoints. In Bash, enter the local application ID and publisher key at the prompts. The key prompt hides input.
 
 ```bash
 read -rp 'Local application UUID: ' SLUICE_APPLICATION_ID

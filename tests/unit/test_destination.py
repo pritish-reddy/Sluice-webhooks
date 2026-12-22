@@ -8,6 +8,7 @@ from cryptography.fernet import Fernet
 from pydantic import SecretStr
 
 from sluice.core.config import Settings
+from sluice.core.errors import SluiceError
 from sluice.webhooks import transport
 from sluice.webhooks.transport import Blocked, Outbound, public
 
@@ -34,11 +35,11 @@ def test_reject_ip(ip: str) -> None:
     assert not public(ip)
 
 
-def configured(url: str) -> Outbound:
+def configured(*urls: str) -> Outbound:
     return Outbound(
         Settings(
             environment="production",
-            webhook_destinations=(url,),
+            webhook_destinations=urls,
             webhook_encryption_key=SecretStr(Fernet.generate_key().decode()),
             webhook_timeout=0.3,
         )
@@ -50,9 +51,10 @@ def configured(url: str) -> Outbound:
     [
         "http://127.0.0.1:9090/",
         "https://me:pwd@example.com/",
-        "https://example.com:8443/",
-        "https://example.com/?token=hidden",
         "https://example.com/#x",
+        "https://example.com:0/",
+        "https://example.com:65536/",
+        "https:///missing-host/",
         "http://example.com/",
     ],
 )
@@ -98,3 +100,108 @@ async def test_pin_and_revalidate(monkeypatch: pytest.MonkeyPatch) -> None:
 
     monkeypatch.setattr(httpx.AsyncHTTPTransport, "handle_async_request", slow)
     assert (await out.send(*args)).failure == "timeout"
+
+
+async def test_empty_allowlist_accepts_public_https_urls(monkeypatch: pytest.MonkeyPatch) -> None:
+    out = configured()
+    url = "https://webhook.site:8443/00000000-0000-4000-8000-000000000001?source=test"
+    calls = []
+
+    async def resolve(host: str, port: int) -> list[str]:
+        calls.append((host, port))
+        return ["1.1.1.1"]
+
+    async def send(self: object, request: httpx.Request) -> httpx.Response:
+        assert request.url.host == "1.1.1.1"
+        assert request.url.port == 8443
+        assert request.url.path.endswith("000000000001")
+        return httpx.Response(204, stream=httpx.ByteStream(b""))
+
+    monkeypatch.setattr(transport, "resolve", resolve)
+    monkeypatch.setattr(httpx.AsyncHTTPTransport, "handle_async_request", send)
+    await out.check(url)
+    result = await out.send(url, uuid4(), b"{}", b"x" * 32, datetime.now(UTC))
+
+    assert result.status == "delivered"
+    assert calls == [("webhook.site", 8443), ("webhook.site", 8443)]
+
+
+async def test_hostname_allowlist_accepts_paths_on_exact_host(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    out = configured("webhook.site")
+    calls = []
+
+    async def resolve(host: str, port: int) -> list[str]:
+        calls.append((host, port))
+        return ["1.1.1.1"]
+
+    monkeypatch.setattr(transport, "resolve", resolve)
+    for url in (
+        "https://webhook.site/00000000-0000-4000-8000-000000000001",
+        "https://webhook.site:8443/another/path?source=test",
+    ):
+        target, host, authority = await out.pin(url)
+        assert target.host == "1.1.1.1"
+        assert host == "webhook.site"
+        assert authority in ("webhook.site", "webhook.site:8443")
+
+    assert calls == [("webhook.site", 443), ("webhook.site", 8443)]
+    for url in (
+        "https://sub.webhook.site/id",
+        "https://webhook.site.example/id",
+    ):
+        with pytest.raises(Blocked):
+            await out.pin(url)
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "http://example.com/hook",
+        "https://localhost/hook",
+        "https://127.0.0.1/hook",
+        "https://10.0.0.1/hook",
+        "https://192.168.1.1/hook",
+        "https://169.254.169.254/latest/meta-data",
+        "https://receiver.local/hook",
+    ],
+)
+async def test_reject_unsafe_destinations_at_creation_and_delivery(url: str) -> None:
+    out = configured()
+    with pytest.raises(SluiceError) as rejected:
+        await out.check(url)
+    assert rejected.value.code == "destination_unavailable"
+
+    result = await out.send(url, uuid4(), b"{}", b"x" * 32, datetime.now(UTC))
+    assert result.failure == "destination_blocked"
+
+
+@pytest.mark.parametrize(
+    "address",
+    [
+        "127.0.0.1",
+        "::1",
+        "10.0.0.1",
+        "192.168.1.1",
+        "169.254.169.254",
+        "fc00::1",
+    ],
+)
+async def test_reject_private_dns_answers_at_creation_and_delivery(
+    monkeypatch: pytest.MonkeyPatch, address: str
+) -> None:
+    out = configured()
+    url = "https://receiver.example/hook"
+
+    async def resolve(host: str, port: int) -> list[str]:
+        assert host == "receiver.example" and port == 443
+        return ["1.1.1.1", address]
+
+    monkeypatch.setattr(transport, "resolve", resolve)
+    with pytest.raises(SluiceError) as rejected:
+        await out.check(url)
+    assert rejected.value.code == "destination_unavailable"
+
+    result = await out.send(url, uuid4(), b"{}", b"x" * 32, datetime.now(UTC))
+    assert result.failure == "destination_blocked"

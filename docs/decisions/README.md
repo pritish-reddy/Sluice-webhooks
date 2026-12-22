@@ -11,5 +11,6 @@ These records distinguish proposed designs from decisions implemented in the rep
 | [003](0003-optional-contact-email.md) | Allow a user without a contact email | Accepted in `0001` | A verified address becomes mandatory before provisioning |
 | [004](0004-managed-mvp.md) | Managed hosting and a single FastAPI authorization boundary | Accepted, deployment pending | Measured cost, recovery or latency warrants another host |
 | [005](0005-dashboard-publication.md) | Generate publisher requests for server-side execution | Accepted in the console | Narrow, short-lived publication capabilities become available |
+| [006](0006-public-https-destinations.md) | Allow public HTTPS destinations with DNS pinning | Accepted in direct delivery | Abuse, egress limits or production policy require a default host allowlist |
 
 For a new record, describe the problem, alternatives, decision, cost and a test that could change the decision. Link the implementation and evidence when available. Supersede old decisions with a new record to preserve the reasoning.

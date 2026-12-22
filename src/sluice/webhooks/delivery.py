@@ -38,7 +38,7 @@ from sluice.webhooks.models import (
     Subscription,
 )
 from sluice.webhooks.resources import application, endpoint
-from sluice.webhooks.transport import Outbound, Outcome
+from sluice.webhooks.transport import Outbound, Outcome, destination_allowed
 
 router = APIRouter(
     tags=["Direct delivery"], route_class=BoundedRoute, responses=problem_responses(429)
@@ -163,7 +163,7 @@ async def claim(
         active
         and ep.is_enabled
         and delivery.destination == ep.url
-        and ep.url in out.settings.webhook_destinations
+        and destination_allowed(ep.url, out.settings.webhook_destinations)
         and secret
         and out.cipher
     ):
