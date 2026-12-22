@@ -75,10 +75,9 @@ try {
       await page.goto(base + "/docs/replay", {
         waitUntil: "domcontentloaded",
       });
-      const target = page.getByRole("link", {
-        name: "Errors and request IDs",
-        exact: true,
-      });
+      const target = page
+        .locator(".docsNav")
+        .getByRole("link", { name: "Errors and request IDs", exact: true });
       await target.evaluate((link) => link.scrollIntoView({ block: "center" }));
       const before = await page.locator(".docsNav").evaluate((nav) => nav.scrollTop);
       assert.ok(before > 0, "test requires a scrolled documentation sidebar");
@@ -94,6 +93,7 @@ try {
       assert.equal(after, before);
       assert.equal(
         await page
+          .locator(".docsNav")
           .getByRole("link", { name: "Errors and request IDs", exact: true })
           .getAttribute("aria-current"),
         "page",

@@ -153,6 +153,11 @@
     gap: 12px;
     height: 62px;
   }
+  .docsSite > header .themeToggle {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+  }
   .docsSite > header img {
     width: 80px;
   }
