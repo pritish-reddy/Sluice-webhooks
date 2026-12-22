@@ -25,10 +25,10 @@ export function ClosingArt() {
       >
         <defs>
           <linearGradient id="close-ink">
-            <stop stopColor="#29abff" />
-            <stop offset="0.38" stopColor="#29abff" stopOpacity="0" />
-            <stop offset="0.62" stopColor="#5048fa" stopOpacity="0" />
-            <stop offset="1" stopColor="#5048fa" />
+            <stop stopColor="var(--blue)" />
+            <stop offset="0.38" stopColor="var(--blue)" stopOpacity="0" />
+            <stop offset="0.62" stopColor="var(--violet)" stopOpacity="0" />
+            <stop offset="1" stopColor="var(--violet)" />
           </linearGradient>
         </defs>
         <motion.g

@@ -41,11 +41,9 @@
   position: relative;
   border-radius: 12px;
   overflow: hidden;
-  border: 1px solid #ffffffaa;
-  background: #ffffffb8;
-  box-shadow:
-    0 18px 42px #171c8052,
-    0 2px 8px #190f7429;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  box-shadow: var(--float);
 }
 .chromeBar,
 .chromeBar > span,
@@ -63,7 +61,7 @@
   justify-content: center;
   gap: 6px;
   font-size: 0.85em;
-  color: #434674;
+  color: var(--muted);
   height: 42px;
   font-weight: 510;
 }
@@ -81,11 +79,11 @@
 .browserPage {
   display: grid;
   grid-template-columns: 23% minmax(0, 1fr);
-  background: white;
+  background: var(--paper);
 }
 .previewRail {
   border-right: 1px solid var(--line);
-  background: #f9faff;
+  background: var(--wash);
   padding: 22px 8%;
   display: flex;
   flex-direction: column;
@@ -105,7 +103,7 @@
   font-weight: 495;
 }
 .previewRail b {
-  color: var(--ink);
+  color: var(--text);
   font-weight: 610;
   margin-bottom: 6px;
   border-bottom: 1px solid var(--line);
@@ -169,11 +167,11 @@ button.deliveryCols {
   outline-offset: -3px;
 }
 button.deliveryCols:hover {
-  background: #fafaff;
+  background: var(--wash);
 }
 button.deliveryCols[aria-pressed="true"] {
-  color: #443ac9;
-  background: #f0f0ff;
+  color: var(--accent);
+  background: var(--tint);
   box-shadow: inset 3px 0 var(--violet);
 }
 .deliveryCols > span:nth-child(3) {
@@ -193,7 +191,7 @@ button.deliveryCols[aria-pressed="true"] {
 }
 .miniTimeline {
   font-size: 0.91em;
-  color: #454b6c;
+  color: var(--muted);
   flex-wrap: nowrap;
   gap: 0;
   margin: 20px 0 4px;
@@ -210,7 +208,7 @@ button.deliveryCols[aria-pressed="true"] {
   height: 8px;
   border-radius: 50%;
   background: var(--violet);
-  box-shadow: 0 0 0 3px #eeedff;
+  box-shadow: 0 0 0 3px var(--tint);
 }
 .miniTimeline span:not(:last-child) {
   flex: 1;
@@ -219,7 +217,7 @@ button.deliveryCols[aria-pressed="true"] {
   content: "";
   height: 1px;
   flex: 1;
-  background: #c8c8ef;
+  background: var(--line);
   margin: 0 10px;
 }
 .readouts {
@@ -234,7 +232,7 @@ button.deliveryCols[aria-pressed="true"] {
   background: var(--cloud);
   padding: clamp(24px, 2.3vw, 42px);
   border-radius: 12px;
-  border: 1px solid #e2e5f5;
+  border: 1px solid var(--line);
 }
 .readouts h3 {
   font-size: clamp(16px, 1.25vw, 20px);
@@ -262,7 +260,7 @@ button.deliveryCols[aria-pressed="true"] {
   margin-bottom: 20px;
 }
 .durationTrack {
-  background: #dcdff9;
+  background: color-mix(in srgb, var(--accent) 18%, var(--paper));
   width: 100%;
   height: 5px;
   margin: 14px 0 22px;

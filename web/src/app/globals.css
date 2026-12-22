@@ -1,9 +1,13 @@
 @import "tailwindcss";
 :root {
+  color-scheme: light;
   --ink: #14152e;
   --violet: #5048fa;
   --blue: #29abff;
   --cloud: #f7f8ff;
+  --hero-bg: #f9faff;
+  --hero-glow: #edeeff;
+  --grid-line: #dee3f77a;
   --text: var(--ink);
   --muted: #585e76;
   --subtle: #666d86;
@@ -18,20 +22,37 @@
   --mono: ui-monospace, SFMono-Regular, Consolas, monospace;
   --float: 0 16px 50px #10143c13, 0 3px 9px #10143c09;
 }
-[data-theme="dark"] {
+html[data-theme="dark"] {
   color-scheme: dark;
+  --ink: #f2f3ff;
+  --violet: #9389ff;
+  --blue: #70d2ff;
+  --cloud: #1b1d30;
+  --hero-bg: #101222;
+  --hero-glow: #26234d;
+  --grid-line: #ddd9ff18;
   --text: #f4f5ff;
   --muted: #bcc1da;
   --subtle: #a5accb;
   --accent: #afaaff;
   --line: #33354c;
-  --paper: #1c1e30;
+  --paper: #191b2d;
   --wash: #131524;
   --tint: #33315a;
   --ok: #71dfbc;
   --bad: #ff99a1;
   --warn: #f9c777;
   --float: 0 14px 42px #0003;
+}
+html,
+body {
+  background: var(--paper);
+  color: var(--text);
+}
+body {
+  transition:
+    background-color 0.24s ease,
+    color 0.24s ease;
 }
 @layer base {
   body {
@@ -79,6 +100,55 @@
     display: inline-flex;
     flex-shrink: 0;
     align-items: center;
+  }
+  .brandMarks {
+    display: inline-flex;
+    align-items: center;
+  }
+  .brandMarkDark {
+    display: none;
+  }
+  html[data-theme="dark"] .brandMarkColor {
+    display: none;
+  }
+  html[data-theme="dark"] .brandMarkDark {
+    display: block;
+  }
+  .themeToggle {
+    display: grid;
+    flex: 0 0 auto;
+    width: 40px;
+    height: 40px;
+    place-items: center;
+    border: 1px solid var(--line);
+    border-radius: 11px;
+    background: var(--paper);
+    color: var(--text);
+    box-shadow: 0 2px 8px color-mix(in srgb, var(--text) 10%, transparent);
+    perspective: 600px;
+    transform-style: preserve-3d;
+    transition:
+      background-color 0.22s ease,
+      border-color 0.22s ease,
+      color 0.22s ease,
+      box-shadow 0.22s ease;
+  }
+  .themeToggle:hover {
+    color: var(--accent);
+    box-shadow: var(--float);
+  }
+  .themeToggleCompact {
+    width: 32px;
+    height: 32px;
+    border-color: transparent;
+    border-radius: 8px;
+    background: transparent;
+    box-shadow: none;
+  }
+  .themeToggleIcon {
+    display: grid;
+    place-items: center;
+    transform-style: preserve-3d;
   }
   .btn,
   .iconBtn,
@@ -158,6 +228,7 @@
     color: var(--muted);
   }
   .authScreen {
+    position: relative;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -165,8 +236,13 @@
     padding: 8vh 12px;
     min-height: 100svh;
     background:
-      radial-gradient(ellipse at 50% 95%, #e9e8ff, transparent 60%),
+      radial-gradient(ellipse at 50% 95%, var(--hero-glow), transparent 60%),
       var(--cloud);
+  }
+  .authTheme {
+    position: absolute;
+    top: 20px;
+    right: 20px;
   }
   .codeBlock {
     min-width: 0;
@@ -262,6 +338,10 @@
     color: var(--muted);
     font-weight: 420;
     font-size: 13px;
+  }
+  .menuSeparator {
+    margin-block: 4px;
+    border-top: 1px solid var(--line);
   }
 }
 @media (prefers-reduced-motion: reduce) {

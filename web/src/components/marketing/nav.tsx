@@ -16,6 +16,7 @@ import {
   LayoutDashboard,
 } from "lucide-react";
 import { Brand, repo } from "../ui/brand";
+import { ThemeToggle } from "../ui/theme";
 const features = [
   {
     title: "Dashboard preview",
@@ -100,7 +101,7 @@ function Product({ mobile = false }: { mobile?: boolean }) {
           ))}
           {mobile && (
             <>
-              <Menu.Separator className="my-1 border-t border-slate-200" />
+              <Menu.Separator className="menuSeparator" />
               <Menu.Item asChild>
                 <Link className="menuItem" href="/docs">
                   <BookOpen size={19} />
@@ -132,6 +133,7 @@ export function Navigation({ signed }: { signed: boolean }) {
         </a>
       </div>
       <div className="ml-auto" />
+      <ThemeToggle />
       {!signed && <Link href="/sign-in">Sign in</Link>}
       <Link className="btn primary" href={signed ? "/dashboard" : "/sign-up"}>
         {signed ? "Dashboard" : "Get started"}

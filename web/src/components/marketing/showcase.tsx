@@ -1,6 +1,5 @@
 "use client";
 import { useState } from "react";
-import Image from "next/image";
 import {
   Boxes,
   ChevronRight,
@@ -12,6 +11,7 @@ import {
   LockKeyhole,
 } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
+import { BrandMark } from "../ui/brand";
 import {
   deliveries,
   Outcome,
@@ -24,13 +24,7 @@ import "./showcase.css";
 function Sidebar() {
   return (
     <div className="previewRail" aria-hidden="true">
-      <Image
-        src="/brand/sluice-horizontal-color.svg"
-        alt=""
-        width={98}
-        height={25}
-        unoptimized
-      />
+      <BrandMark />
       <b>SignFlow</b>
       <span>
         <LayoutDashboard />

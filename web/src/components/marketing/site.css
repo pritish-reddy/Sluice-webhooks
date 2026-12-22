@@ -1,12 +1,14 @@
 .marketing {
-  background: white;
+  background: var(--paper);
+  color: var(--text);
 }
 .hero {
   min-height: max(100svh, 640px);
   position: relative;
   overflow: hidden;
   background:
-    radial-gradient(ellipse at 90% 98%, #edeeff, transparent 62%), #f9faff;
+    radial-gradient(ellipse at 90% 98%, var(--hero-glow), transparent 62%),
+    var(--hero-bg);
 }
 .flow {
   position: absolute;
@@ -33,15 +35,13 @@
   width: 88%;
   top: 3%;
   padding: 12px 16px 12px 24px;
-  background: #fff;
-  border: 1px solid #19184418;
+  background: var(--paper);
+  border: 1px solid var(--line);
   border-radius: 17px;
   font-size: clamp(14px, 1.09vw, 19px);
   letter-spacing: -0.035em;
   font-weight: 540;
-  box-shadow:
-    0 4px 8px #16153706,
-    0 1px 2px #1615370a;
+  box-shadow: var(--float);
 }
 .floatNav img {
   width: clamp(106px, 8.4vw, 145px);
@@ -81,7 +81,7 @@
 .headline p {
   font-size: clamp(16px, 1.42vw, 28px);
   line-height: 1.48;
-  color: #525469;
+  color: var(--muted);
   letter-spacing: -0.027em;
   margin: 1.3em 0 1.65em;
   max-width: 25em;
@@ -167,7 +167,12 @@
     font-size: 13px;
   }
   .floatNav {
-    gap: 6px;
+    gap: 4px;
+  }
+  .floatNav .themeToggle {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
   }
 }
 
@@ -175,20 +180,20 @@
   --measure: min(91%, 1520px);
   --gutter: clamp(24px, 3.4vw, 64px);
   --space: clamp(76px, 7.25vw, 124px);
-  --rule: #e0e4ef;
-  --copy: #545b74;
+  --rule: var(--line);
+  --copy: var(--muted);
   --split-heading: clamp(34px, 2.75vw, 44px);
   --major-heading: clamp(40px, 3.6vw, 56px);
   --body-size: clamp(17px, 1.26vw, 20px);
 }
 .marketing [data-tone="green"] {
-  --tone: #057357;
+  --tone: var(--ok);
 }
 .marketing [data-tone="red"] {
-  --tone: #be354c;
+  --tone: var(--bad);
 }
 .marketing [data-tone="amber"] {
-  --tone: #9b5b05;
+  --tone: var(--warn);
 }
 .productStories,
 .publisherLayout,
@@ -213,8 +218,8 @@
   top: -6px;
   left: -6px;
   background:
-    linear-gradient(#bbc0d3, #bbc0d3) center/1px 100% no-repeat,
-    linear-gradient(#bbc0d3, #bbc0d3) center/100% 1px no-repeat;
+    linear-gradient(var(--line), var(--line)) center/1px 100% no-repeat,
+    linear-gradient(var(--line), var(--line)) center/100% 1px no-repeat;
 }
 .story:after {
   left: auto;
@@ -299,7 +304,7 @@
   padding: 4px;
   border: 1px solid var(--line);
   border-radius: 10px;
-  background: #f4f6fb;
+  background: var(--wash);
 }
 .segmented button {
   font-size: clamp(15px, 1.14vw, 17px);
@@ -310,14 +315,12 @@
 }
 .segmented button:hover {
   color: var(--ink);
-  background: #e7ebfc;
+  background: var(--tint);
 }
 .segmented [aria-pressed="true"],
 .segmented [aria-pressed="true"]:hover {
-  box-shadow:
-    0 1px 3px #20125b1a,
-    0 0 0 1px #dfe2f1;
-  background: white;
+  box-shadow: var(--float);
+  background: var(--paper);
   color: var(--accent);
 }
 @keyframes demoIn {
@@ -377,8 +380,8 @@
   height: 38px;
   border-radius: 10px;
   border: 1px solid var(--line);
-  background: white;
-  box-shadow: 0 2px 4px #18204b07;
+  background: var(--paper);
+  box-shadow: var(--float);
 }
 .productMenu .menuItem small {
   margin-top: 2px;
@@ -561,7 +564,7 @@
 .debugStory .retryDemo {
   border: 1px solid var(--rule);
   border-radius: 14px;
-  box-shadow: 0 10px 30px #1a23520c;
+  box-shadow: var(--float);
 }
 .retryTop,
 .retryTop button,
@@ -605,7 +608,7 @@
   left: 4px;
   top: 25%;
   bottom: 25%;
-  border-left: 1px dashed #bdc2d7;
+  border-left: 1px dashed var(--line);
 }
 .retryDemo li {
   position: relative;
@@ -624,15 +627,15 @@
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  box-shadow: 0 0 0 4px #fff0f3;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--bad) 14%, var(--paper));
 }
 .retryDemo li + li:before {
-  background: #abb2ca;
-  box-shadow: 0 0 0 4px #f1f2fa;
+  background: var(--subtle);
+  box-shadow: 0 0 0 4px var(--tint);
 }
 .retryDemo li.resolved:before {
   background: var(--ok);
-  box-shadow: 0 0 0 4px #e0f9ef;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--ok) 14%, var(--paper));
 }
 .retryDemo li code {
   font-size: 0.93em;

@@ -31,7 +31,7 @@
   color: var(--accent);
 }
 .featureList button > svg:last-of-type {
-  color: #9397ac;
+  color: var(--subtle);
   transition: transform 0.23s;
 }
 .featureList button[data-state="active"] > svg:last-of-type {
@@ -74,10 +74,10 @@
   flex-direction: column;
   justify-content: center;
   align-items: center;
-  background-color: #f5f7ff;
+  background-color: var(--wash);
   background-image:
-    linear-gradient(#dee3f77a 1px, transparent 1px),
-    linear-gradient(90deg, #dee3f77a 1px, transparent 1px);
+    linear-gradient(var(--grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
   background-size: 48px 48px;
   background-position: center;
   border-radius: 14px;
@@ -104,11 +104,9 @@
 }
 .settingsWindow {
   width: 100%;
-  background: white;
-  border: 1px solid #dadff2;
-  box-shadow:
-    0 20px 54px #283b9412,
-    0 2px 5px #333c8109;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  box-shadow: var(--float);
   padding: clamp(23px, 2.8vw, 46px);
   border-radius: 14px;
   min-height: 355px;
@@ -198,7 +196,8 @@ button.settingRow:is(:hover, [aria-pressed="true"]) {
   padding: 6px;
   border: 1px solid var(--rule);
   border-radius: 6px;
-  background: white;
+  background: var(--paper);
+  color: var(--text);
 }
 .settingsWindow:has(.retryDemo) {
   padding: 0;

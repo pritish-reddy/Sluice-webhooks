@@ -1,16 +1,16 @@
 "use client";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { ChevronDown, Search } from "lucide-react";
 export function DocsNavigation({
   rows,
-  current,
 }: {
   rows: { title: string; href: string; group: string; text: string }[];
-  current: string;
 }) {
   const [term, set] = useState("");
   const [expanded, toggle] = useState(false);
+  const current = usePathname();
   const results = rows.filter((r) =>
     r.text.includes(term.trim().toLowerCase()),
   );

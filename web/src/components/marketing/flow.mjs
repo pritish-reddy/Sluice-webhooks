@@ -1,19 +1,34 @@
 // One 12-second cycle. The second cubic reflects the preceding control point.
-export function drawFlow(canvas, seconds) {
+const lightColors = ["#61dcff", "#4793ff", "#4d3bff", "#682dff", "#ad81ff"];
+const darkColors = ["#82e5ff", "#80baff", "#9d91ff", "#b28cff", "#d0b1ff"];
+
+function mixColor(from, to, amount) {
+  const channel = (index) =>
+    Math.round(
+      parseInt(from.slice(index, index + 2), 16) * (1 - amount) +
+        parseInt(to.slice(index, index + 2), 16) * amount,
+    )
+      .toString(16)
+      .padStart(2, "0");
+  return `#${channel(1)}${channel(3)}${channel(5)}`;
+}
+
+export function drawFlow(canvas, seconds, themeMix = 0) {
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
+  const mix = Math.max(0, Math.min(1, themeMix));
   const p = (seconds * Math.PI) / 6;
   ctx.setTransform(canvas.width / 1200, 0, 0, canvas.height / 630, 0, 0);
   ctx.clearRect(0, 0, 1200, 630);
   const grad = ctx.createLinearGradient(0, 0, 1200, 0);
-  for (const [pos, col] of [
-    [0, "#61dcff"],
-    [0.37, "#4793ff"],
-    [0.65, "#4d3bff"],
-    [0.8, "#682dff"],
-    [1, "#ad81ff"],
+  for (const [pos, index] of [
+    [0, 0],
+    [0.37, 1],
+    [0.65, 2],
+    [0.8, 3],
+    [1, 4],
   ])
-    grad.addColorStop(pos, col);
+    grad.addColorStop(pos, mixColor(lightColors[index], darkColors[index], mix));
   ctx.strokeStyle = grad;
   const lights = [];
   for (let n = 0; n <= 180; n++) {
@@ -38,7 +53,7 @@ export function drawFlow(canvas, seconds) {
       -78 + 602 * t + 83 * Math.sin(p + 2 * t),
     ];
     const h = [1420, 210 + 364 * t + 65 * Math.sin(p)];
-    ctx.globalAlpha = 0.46 + 0.38 * t;
+    ctx.globalAlpha = (0.46 + 0.38 * t) * (1 - 0.2 * mix);
     ctx.lineWidth = n % 15 === 0 ? 1.65 : 1.09;
     ctx.beginPath();
     ctx.moveTo(...a);
@@ -62,21 +77,27 @@ export function drawFlow(canvas, seconds) {
   }
   ctx.globalAlpha = 1;
   for (const [x, y] of lights) {
-    for (const [size, color] of [
-      [10, "#ffffff23"],
-      [5, "#ffffff56"],
-      [2.4, "#fff"],
+    for (const [size, alpha] of [
+      [10, 0.14],
+      [5, 0.34],
+      [2.4, 1],
     ]) {
-      ctx.fillStyle = color;
+      ctx.globalAlpha = alpha * (1 - 0.2 * mix);
+      ctx.fillStyle = "#fff";
       ctx.beginPath();
       ctx.arc(x, y, size, 0, 2 * Math.PI);
       ctx.fill();
     }
   }
+  ctx.globalAlpha = 1;
 }
 
 export function mountFlow(canvas) {
   const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+  let themeMix = document.documentElement.dataset.theme === "dark" ? 1 : 0;
+  let themeFrom = themeMix;
+  let themeTarget = themeMix;
+  let themeStarted = null;
   let frame = 0,
     visible = false,
     elapsed = 0,
@@ -84,7 +105,13 @@ export function mountFlow(canvas) {
   function tick(now) {
     if (previous !== null) elapsed += Math.min(100, now - previous);
     previous = now;
-    drawFlow(canvas, elapsed / 1000);
+    if (themeStarted !== null) {
+      const progress = Math.min(1, (now - themeStarted) / 280);
+      const eased = progress * progress * (3 - 2 * progress);
+      themeMix = themeFrom + (themeTarget - themeFrom) * eased;
+      if (progress === 1) themeStarted = null;
+    }
+    drawFlow(canvas, elapsed / 1000, themeMix);
     frame = requestAnimationFrame(tick);
   }
   function sync() {
@@ -97,10 +124,26 @@ export function mountFlow(canvas) {
     );
     canvas.width = Math.max(1, Math.round(canvas.clientWidth * ratio));
     canvas.height = Math.max(1, Math.round(canvas.clientHeight * ratio));
-    drawFlow(canvas, elapsed / 1000);
+    if (reduce.matches || !visible || document.hidden) {
+      themeMix = themeTarget;
+      themeStarted = null;
+    }
+    drawFlow(canvas, elapsed / 1000, themeMix);
     if (!reduce.matches && visible && !document.hidden)
       frame = requestAnimationFrame(tick);
   }
+  const themeObserver = new MutationObserver(() => {
+    const next = document.documentElement.dataset.theme === "dark" ? 1 : 0;
+    if (next === themeTarget) return;
+    themeFrom = themeMix;
+    themeTarget = next;
+    themeStarted = performance.now();
+    sync();
+  });
+  themeObserver.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ["data-theme"],
+  });
   const io = new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting;
     sync();
@@ -115,6 +158,7 @@ export function mountFlow(canvas) {
     cancelAnimationFrame(frame);
     io.disconnect();
     ro.disconnect();
+    themeObserver.disconnect();
     reduce.removeEventListener("change", sync);
     document.removeEventListener("visibilitychange", sync);
   };

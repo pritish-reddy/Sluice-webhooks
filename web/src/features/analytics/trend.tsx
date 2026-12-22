@@ -55,7 +55,7 @@ export default function Trend({ data }: { data: Overview }) {
                 key={key}
                 dataKey={key}
                 name={["Total", "Successful", "Failed"][i]}
-                fill={["#7066fa", "#0d9c83", "#ec6376"][i]}
+                fill={["var(--accent)", "var(--ok)", "var(--bad)"][i]}
                 radius={[4, 4, 0, 0]}
                 maxBarSize={32}
                 isAnimationActive={false}

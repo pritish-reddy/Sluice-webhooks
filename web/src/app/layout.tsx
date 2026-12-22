@@ -2,6 +2,8 @@ import { siteUrl } from "@/lib/site";
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import { ClerkProvider } from "@clerk/nextjs";
+import Script from "next/script";
+import { ThemeProvider } from "@/components/ui/theme";
 import { clerkConfigured } from "@/lib/clerk-config";
 import "./globals.css";
 const inter = localFont({
@@ -27,32 +29,63 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={inter.variable}>
+    <html lang="en" className={inter.variable} suppressHydrationWarning>
       <body>
-        {clerkConfigured() ? (
-          <ClerkProvider
-            signInUrl="/sign-in"
-            signUpUrl="/sign-up"
-            afterSignOutUrl="/"
-            signInFallbackRedirectUrl="/dashboard"
-            signUpFallbackRedirectUrl="/dashboard"
-            appearance={{
-              variables: {
-                colorPrimary: "#5048FA",
-                fontFamily: "var(--font-inter),sans-serif",
-                borderRadius: "0.65rem",
-              },
-              elements: {
-                cardBox: "shadow-lg border border-slate-200",
-                formButtonPrimary: "font-semibold",
-              },
-            }}
-          >
-            {children}
-          </ClerkProvider>
-        ) : (
-          children
-        )}
+        <Script id="theme-init" strategy="beforeInteractive">
+          {`(() => {
+            let stored = null;
+            try {
+              stored = localStorage.getItem("sluice:theme");
+            } catch (error) {
+              console.error("Could not read the saved theme preference.", error);
+            }
+            const theme =
+              stored === "dark" || stored === "light"
+                ? stored
+                : window.matchMedia("(prefers-color-scheme: dark)").matches
+                  ? "dark"
+                  : "light";
+            document.documentElement.dataset.theme = theme;
+          })();`}
+        </Script>
+        <ThemeProvider>
+          {clerkConfigured() ? (
+            <ClerkProvider
+              signInUrl="/sign-in"
+              signUpUrl="/sign-up"
+              afterSignOutUrl="/"
+              signInFallbackRedirectUrl="/dashboard"
+              signUpFallbackRedirectUrl="/dashboard"
+              appearance={{
+                variables: {
+                  colorBackground: "var(--paper)",
+                  colorForeground: "var(--text)",
+                  colorMuted: "var(--wash)",
+                  colorMutedForeground: "var(--muted)",
+                  colorNeutral: "var(--text)",
+                  colorInput: "var(--wash)",
+                  colorInputForeground: "var(--text)",
+                  colorBorder: "var(--line)",
+                  colorRing: "var(--blue)",
+                  colorPrimary: "#5048fa",
+                  colorDanger: "var(--bad)",
+                  colorSuccess: "var(--ok)",
+                  colorWarning: "var(--warn)",
+                  fontFamily: "var(--font-inter),sans-serif",
+                  borderRadius: "0.65rem",
+                },
+                elements: {
+                  cardBox: "shadow-lg border border-[var(--line)]",
+                  formButtonPrimary: "font-semibold",
+                },
+              }}
+            >
+              {children}
+            </ClerkProvider>
+          ) : (
+            children
+          )}
+        </ThemeProvider>
       </body>
     </html>
   );

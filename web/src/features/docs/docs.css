@@ -6,7 +6,7 @@
   height: 72px;
   position: sticky;
   top: 0;
-  background: white;
+  background: var(--paper);
   z-index: 3;
   border-bottom: 1px solid var(--line);
   font-size: 14px;
@@ -203,6 +203,9 @@
   height: auto;
   border-radius: 8px;
   border: 1px solid var(--line);
+}
+html[data-theme="dark"] .docFigure img {
+  filter: brightness(0.84) contrast(1.08);
 }
 .docFigure figcaption {
   margin-top: 8px;

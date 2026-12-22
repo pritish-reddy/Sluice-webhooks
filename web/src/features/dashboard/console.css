@@ -6,17 +6,6 @@
   line-height: 1.55;
   overflow-wrap: anywhere;
 }
-body:has(.console[data-theme="dark"]) .consoleForm {
-  color-scheme: dark;
-  --text: #f4f5ff;
-  --muted: #bcc1da;
-  --accent: #afaaff;
-  --line: #383a54;
-  --paper: #1c1e30;
-  --wash: #131524;
-  --tint: #33315a;
-  --bad: #ff99a1;
-}
 .dialog.consoleForm {
   background: var(--paper);
 }

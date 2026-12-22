@@ -1,7 +1,7 @@
 .beamBox {
   border: 1px solid var(--rule);
   border-radius: 14px;
-  background: linear-gradient(#fff, #f8f9ff);
+  background: linear-gradient(var(--paper), var(--wash));
   overflow: hidden;
 }
 .beamControls,
@@ -16,7 +16,7 @@
 .beamNote {
   border-top: 1px solid var(--rule);
   justify-content: flex-start;
-  background: white;
+  background: var(--paper);
   font-size: clamp(16px, 1.25vw, 20px);
 }
 .beamNote p {
@@ -27,7 +27,7 @@
 .beamMap {
   height: clamp(350px, 31vw, 480px);
   position: relative;
-  background-image: radial-gradient(#d6daf0 0.9px, transparent 0.9px);
+  background-image: radial-gradient(var(--grid-line) 0.9px, transparent 0.9px);
   background-size: 17px 17px;
   isolation: isolate;
   font-size: clamp(15px, 1.18vw, 18px);
@@ -49,17 +49,17 @@
   stroke-linecap: round;
 }
 .wire {
-  stroke: #c7cce3;
+  stroke: var(--line);
 }
 .liveWire {
-  stroke: #b3b3ff;
+  stroke: var(--accent);
 }
 .packet {
   stroke: var(--violet);
   stroke-dasharray: 0.13 1.2;
   stroke-dashoffset: 0.14;
   animation: travel 4.4s infinite linear paused;
-  filter: drop-shadow(0 0 4px #9b9cff);
+  filter: drop-shadow(0 0 4px var(--accent));
 }
 .hop1 {
   animation-delay: 1.04s;
@@ -100,17 +100,15 @@
   color: var(--accent);
   width: clamp(68px, 6.1vw, 92px);
   aspect-ratio: 1;
-  background: white;
-  border: 1px solid #d4d7ee;
+  background: var(--paper);
+  border: 1px solid var(--line);
   border-radius: 20px;
-  box-shadow:
-    0 6px 16px #252a7e10,
-    0 1px 3px #27235a10;
+  box-shadow: var(--float);
 }
 .beamStart li:nth-child(2) > span {
   box-shadow:
-    0 0 0 9px #e9eaff99,
-    0 8px 20px #3934eb1f;
+    0 0 0 9px color-mix(in srgb, var(--accent) 14%, var(--paper)),
+    var(--float);
 }
 .beamStart b,
 .beamStart small {
@@ -148,8 +146,8 @@
   border-radius: 12px;
   border: 1px solid var(--rule);
   width: 100%;
-  background: white;
-  box-shadow: 0 4px 9px #1b215708;
+  background: var(--paper);
+  box-shadow: var(--float);
 }
 .beamEnds button > span:first-of-type {
   display: grid;
@@ -160,10 +158,8 @@
 }
 .beamEnds button:hover,
 .beamEnds button[aria-pressed="true"] {
-  box-shadow:
-    0 0 0 4px #e7e7ff,
-    0 6px 24px #25278011;
-  border-color: #8983ff;
+  box-shadow: 0 0 0 4px var(--tint), var(--float);
+  border-color: var(--accent);
 }
 .beamEnds .demoOutcome {
   margin-left: auto;
@@ -240,7 +236,7 @@
   .beamStart b {
     top: auto;
     bottom: calc(100% + 9px);
-    background: #fcfcff;
+    background: var(--paper);
     padding: 2px;
   }
 }

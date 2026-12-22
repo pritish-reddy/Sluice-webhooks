@@ -11,6 +11,14 @@ try {
     await page.setViewportSize({ width, height });
     await page.goto(base, { waitUntil: "domcontentloaded" });
     await page.locator(".headline").waitFor();
+    const navRight = await page.locator(".floatNav").evaluate((nav) =>
+      Math.max(
+        ...[...nav.children]
+          .filter((child) => getComputedStyle(child).display !== "none")
+          .map((child) => child.getBoundingClientRect().right),
+      ),
+    );
+    assert.ok(navRight <= width, `navigation overflows at ${width}px`);
     await page.evaluate(() => document.fonts.ready);
     await page.waitForTimeout(400);
     await shot(page, "hero");
@@ -44,6 +52,16 @@ try {
       waitUntil: "domcontentloaded",
     });
     await page.locator("h1").waitFor();
+    const docsHeaderRight = await page
+      .locator(".docsSite > header")
+      .evaluate((header) =>
+        Math.max(
+          ...[...header.children].map((child) =>
+            child.getBoundingClientRect().right,
+          ),
+        ),
+      );
+    assert.ok(docsHeaderRight <= width, `docs header overflows at ${width}px`);
     await page.evaluate(() => document.fonts.ready);
     await shot(page, "docs");
     await page.getByRole("searchbox").fill("webhook-timestamp");
@@ -53,8 +71,139 @@ try {
       .click();
     await page.waitForURL("**/docs/signatures");
     await page.locator("article,main h1").first().waitFor();
+    if (width === 1440) {
+      await page.goto(base + "/docs/replay", {
+        waitUntil: "domcontentloaded",
+      });
+      const target = page.getByRole("link", {
+        name: "Errors and request IDs",
+        exact: true,
+      });
+      await target.evaluate((link) => link.scrollIntoView({ block: "center" }));
+      const before = await page.locator(".docsNav").evaluate((nav) => nav.scrollTop);
+      assert.ok(before > 0, "test requires a scrolled documentation sidebar");
+      await target.click();
+      await page.waitForURL("**/docs/errors");
+      await page
+        .getByRole("heading", {
+          name: "Errors and request IDs",
+          exact: true,
+        })
+        .waitFor();
+      const after = await page.locator(".docsNav").evaluate((nav) => nav.scrollTop);
+      assert.equal(after, before);
+      assert.equal(
+        await page
+          .getByRole("link", { name: "Errors and request IDs", exact: true })
+          .getAttribute("aria-current"),
+        "page",
+      );
+      await page.emulateMedia({
+        colorScheme: "dark",
+        reducedMotion: "reduce",
+      });
+      await page.evaluate(() => localStorage.removeItem("sluice:theme"));
+      await page.goto(base);
+      await page.waitForFunction(
+        () => document.documentElement.dataset.theme === "dark",
+      );
+      await page.waitForFunction(
+        () => document.querySelector(".themeToggleIcon") !== null,
+      );
+      await page.waitForFunction(
+        () => document.querySelector("canvas.flow")?.width > 0,
+      );
+      assert.equal(
+        await page.locator(".brandMarkDark").first().evaluate((logo) =>
+          getComputedStyle(logo).display,
+        ),
+        "block",
+      );
+      const darkFlow = await page
+        .locator("canvas.flow")
+        .evaluate((canvas) => canvas.toDataURL());
+      const homeToggle = page.getByRole("button", { name: "Toggle theme" });
+      await homeToggle.click();
+      await page.waitForFunction(
+        () => document.documentElement.dataset.theme === "light",
+      );
+      await page.waitForFunction(
+        (initial) => document.querySelector("canvas.flow")?.toDataURL() !== initial,
+        darkFlow,
+      );
+      const lightFlow = await page
+        .locator("canvas.flow")
+        .evaluate((canvas) => canvas.toDataURL());
+      assert.notEqual(lightFlow, darkFlow);
+      assert.equal(
+        await page.evaluate(() => localStorage.getItem("sluice:theme")),
+        "light",
+      );
+      await page.reload();
+      await page.waitForFunction(
+        () => document.documentElement.dataset.theme === "light",
+      );
+      await page.emulateMedia({ colorScheme: "dark" });
+      await page.waitForTimeout(100);
+      assert.equal(
+        await page.locator("html").getAttribute("data-theme"),
+        "light",
+      );
+      await page.goto(base + "/docs/quickstart");
+      await page.waitForFunction(
+        () => document.documentElement.dataset.theme === "light",
+      );
+      const docsToggle = page.getByRole("button", { name: "Toggle theme" });
+      await docsToggle.click();
+      await page.waitForFunction(
+        () => document.documentElement.dataset.theme === "dark",
+      );
+      await page.waitForFunction(
+        () =>
+          getComputedStyle(document.querySelector(".docsSite > header"))
+            .backgroundColor === "rgb(25, 27, 45)",
+      );
+      assert.equal(
+        await page
+          .locator(".docsSite > header")
+          .evaluate((header) => getComputedStyle(header).backgroundColor),
+        "rgb(25, 27, 45)",
+      );
+      await page.evaluate(() => localStorage.removeItem("sluice:theme"));
+      await page.emulateMedia({ colorScheme: "light" });
+      await page.goto(base);
+      await page.waitForFunction(
+        () => document.documentElement.dataset.theme === "light",
+      );
+      await page.goto(base + "/sign-in");
+      const authToggle = page.getByRole("button", { name: "Toggle theme" });
+      await authToggle.waitFor();
+      assert.equal(await authToggle.getAttribute("aria-label"), "Toggle theme");
+      await page.goto(base);
+    }
     console.log("Public route checks", width, problems.length);
   }
+  await page.setViewportSize({ width: 320, height: 720 });
+  await page.goto(base);
+  const narrowNavRight = await page.locator(".floatNav").evaluate((nav) =>
+    Math.max(
+      ...[...nav.children]
+        .filter((child) => getComputedStyle(child).display !== "none")
+        .map((child) => child.getBoundingClientRect().right),
+    ),
+  );
+  assert.ok(narrowNavRight <= 320, "home navigation overflows at 320px");
+  await page.goto(base + "/docs/quickstart");
+  const narrowDocsHeaderRight = await page
+    .locator(".docsSite > header")
+    .evaluate((header) =>
+      Math.max(
+        ...[...header.children].map((child) =>
+          child.getBoundingClientRect().right,
+        ),
+      ),
+    );
+  assert.ok(narrowDocsHeaderRight <= 320, "docs header overflows at 320px");
   const origin = process.env.SITE_URL || "https://sluice.site";
   const sitemap = await (await page.request.get(base + "/sitemap.xml")).text();
   const locations = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);

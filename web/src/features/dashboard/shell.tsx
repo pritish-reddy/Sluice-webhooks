@@ -17,8 +17,6 @@ import {
   KeyRound,
   Settings,
   Menu,
-  Sun,
-  Moon,
   Search,
   ChevronDown,
   Check,
@@ -26,6 +24,7 @@ import {
   Plus,
 } from "lucide-react";
 import { Brand } from "@/components/ui/brand";
+import { ThemeToggle, useTheme } from "@/components/ui/theme";
 import type { dashboardApi, Workspace } from "@/lib/api";
 import { uuid, validSlug } from "@/lib/resources";
 import {
@@ -69,22 +68,12 @@ export function Cache({ children }: { children: ReactNode }) {
   return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
 }
 export function Console(props: Props) {
-  const [dark, setDark] = useState(() => {
-    if (typeof window === "undefined") return false;
-    const stored = localStorage.getItem("sluice:theme");
-    return stored
-      ? stored === "dark"
-      : matchMedia("(prefers-color-scheme: dark)").matches;
-  });
+  const { theme } = useTheme();
   const workspaceId = usePathname().split("/")[2];
-  function toggle() {
-    localStorage.setItem("sluice:theme", dark ? "light" : "dark");
-    setDark(!dark);
-  }
   return (
     <Cache key={workspaceId}>
-      <div className="console" data-theme={dark ? "dark" : "light"}>
-        <Shell {...props} dark={dark} toggle={toggle} />
+      <div className="console" data-theme={theme}>
+        <Shell {...props} />
       </div>
     </Cache>
   );
@@ -93,10 +82,8 @@ function Shell({
   api,
   account,
   name,
-  dark,
-  toggle,
   children,
-}: Props & { dark: boolean; toggle: () => void }) {
+}: Props) {
   const path = usePathname();
   const router = useRouter();
   const [id = "", section = "", detail] = path.split("/").slice(2);
@@ -196,9 +183,7 @@ function Shell({
   );
   const controls = (
     <div className="flex gap-2 items-center">
-      <button className="iconBtn" aria-label="Toggle theme" onClick={toggle}>
-        {dark ? <Sun size={18} /> : <Moon size={18} />}
-      </button>
+      <ThemeToggle compact />
       {account}
     </div>
   );
@@ -233,7 +218,7 @@ function Shell({
       {ready && me.data && ws ? (
         <div className="consoleGrid">
           <aside className="rail">
-            <Brand dark={dark} />
+            <Brand />
             {switcher}
             <button
               className="find"
@@ -263,7 +248,7 @@ function Shell({
                 >
                   <Menu size={20} />
                 </button>
-                <Brand icon dark={dark} />
+                <Brand icon />
                 {switcher}
                 {controls}
               </div>
@@ -307,7 +292,7 @@ function Shell({
       ) : (
         <main className="mx-auto max-w-lg px-5 py-16 grid gap-7">
           <div className="flex justify-between">
-            <Brand dark={dark} />
+            <Brand />
             {controls}
           </div>
           {error || (id && !scope) ? (

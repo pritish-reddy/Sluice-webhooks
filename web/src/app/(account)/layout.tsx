@@ -1,6 +1,7 @@
 import { ClerkFailed, ClerkLoaded, ClerkLoading } from "@clerk/nextjs";
 import { clerkConfigured } from "@/lib/clerk-config";
 import { Brand } from "@/components/ui/brand";
+import { ThemeToggle } from "@/components/ui/theme";
 export const metadata = { robots: { index: false, follow: false } };
 function Notice({
   message,
@@ -12,6 +13,7 @@ function Notice({
   return (
     <main className="authScreen">
       <Brand />
+      <ThemeToggle className="authTheme" />
       <p className="panel" role={error ? "alert" : "status"}>
         {message}
       </p>
