@@ -130,6 +130,11 @@
   .floatNav .iconBtn {
     padding: 4px;
   }
+  .floatNav .themeToggle {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+  }
   .hero {
     display: grid;
     grid-template-rows: auto max(275px, 43svh);
@@ -168,11 +173,6 @@
   }
   .floatNav {
     gap: 4px;
-  }
-  .floatNav .themeToggle {
-    width: 32px;
-    height: 32px;
-    border-radius: 8px;
   }
 }
 
