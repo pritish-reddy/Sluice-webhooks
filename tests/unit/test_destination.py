@@ -205,3 +205,107 @@ async def test_reject_private_dns_answers_at_creation_and_delivery(
 
     result = await out.send(url, uuid4(), b"{}", b"x" * 32, datetime.now(UTC))
     assert result.failure == "destination_blocked"
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "",
+        " https://receiver.example/hook",
+        "https://receiver.example/hook ",
+        "https://receiver.example/hook#fragment",
+        "https://receiver.example\\hook",
+        "https://receiver.example/hook\n",
+        "ftp://receiver.example/hook",
+        "https:///hook",
+        "https://receiver.example:0/hook",
+        "******receiver.example/hook",
+        "https://[invalid]/hook",
+    ],
+)
+def test_destination_allowed_rejects_malformed_urls(url: str) -> None:
+    assert not transport.destination_allowed(url, ())
+
+
+@pytest.mark.parametrize(
+    "entry",
+    [
+        "receiver.example/path",
+        "receiver.example host",
+        "http://receiver.example/",
+        "https://user@receiver.example/",
+        "https://receiver.example/path",
+        "https://receiver.example/?query=1",
+        "https://receiver.example/#fragment",
+        "https://receiver.example:0/",
+        "https://[invalid]/",
+    ],
+)
+def test_allowlist_requires_hostname_or_origin(entry: str) -> None:
+    assert not transport.destination_allowed("https://receiver.example/hook", (entry,))
+
+
+def test_destination_allowlist_matches_exact_hosts_and_urls() -> None:
+    assert transport.destination_allowed("https://receiver.example/hook", ("RECEIVER.EXAMPLE.",))
+    assert transport.destination_allowed(
+        "https://receiver.example/hook", ("https://receiver.example/",)
+    )
+    assert transport.destination_allowed(
+        "https://receiver.example/hook", ("https://receiver.example/hook",)
+    )
+    assert not transport.destination_allowed(
+        "https://sub.receiver.example/hook", ("receiver.example",)
+    )
+    assert not transport.destination_allowed("http://receiver.example/hook", ("receiver.example",))
+
+
+async def test_dns_failures_map_to_safe_outcomes(monkeypatch: pytest.MonkeyPatch) -> None:
+    out = configured()
+    url = "https://receiver.example/hook"
+
+    async def failed_resolve(host: str, port: int) -> list[str]:
+        raise OSError("synthetic DNS failure")
+
+    monkeypatch.setattr(transport, "resolve", failed_resolve)
+    with pytest.raises(SluiceError) as rejected:
+        await out.check(url)
+    assert rejected.value.code == "destination_unavailable"
+    result = await out.send(url, uuid4(), b"{}", b"x" * 32, datetime.now(UTC))
+    assert result.status == "unknown" and result.failure == "transport_error"
+
+    async def malformed_resolve(host: str, port: int) -> list[str]:
+        return ["not-an-ip"]
+
+    monkeypatch.setattr(transport, "resolve", malformed_resolve)
+    with pytest.raises(SluiceError) as rejected:
+        await out.check(url)
+    assert rejected.value.code == "destination_unavailable"
+    result = await out.send(url, uuid4(), b"{}", b"x" * 32, datetime.now(UTC))
+    assert result.status == "failed" and result.failure == "destination_blocked"
+
+
+@pytest.mark.parametrize(
+    ("environment", "url", "allowed"),
+    [
+        ("test", "http://127.0.0.1:9090/hook", True),
+        ("production", "http://127.0.0.1:9090/hook", False),
+        ("test", "http://127.0.0.1:80/hook", False),
+        ("test", "http://127.0.0.2:9090/hook", False),
+    ],
+)
+async def test_http_destination_is_test_loopback_only(
+    environment: str, url: str, allowed: bool
+) -> None:
+    out = Outbound(
+        Settings(
+            environment=environment,
+            webhook_destinations=(url,),
+            webhook_encryption_key=SecretStr(Fernet.generate_key().decode()),
+        )
+    )
+    if allowed:
+        target, host, authority = await out.pin(url)
+        assert target.host == host == "127.0.0.1" and authority == "127.0.0.1:9090"
+    else:
+        with pytest.raises(Blocked):
+            await out.pin(url)
