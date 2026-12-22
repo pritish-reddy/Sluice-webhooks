@@ -16,6 +16,7 @@ const bundle = await build({
   stdin: {
     contents: `
  import {createRoot} from "react-dom/client";
+ import {ThemeProvider} from "./src/components/ui/theme";
  import {Session} from "./src/features/dashboard/session";
  import Page from "./src/app/(account)/dashboard/[workspace]/[[...view]]/page";
  const root=createRoot(document.getElementById("root"));
@@ -24,7 +25,7 @@ const bundle = await build({
  history.replaceState({}, "",path);
  const [, , workspace,...view]=location.pathname.split("/");
  const content=workspace?await Page({params:Promise.resolve({workspace,view})}):null;
- root.render(<Session>{content}</Session>);
+ root.render(<ThemeProvider><Session>{content}</Session></ThemeProvider>);
  };
  `,
     loader: "tsx",
