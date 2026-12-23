@@ -51,7 +51,13 @@ Sluice helps applications send updates to one another. When someone signs a docu
 
 ![Sluice landing page with the product introduction and links to the dashboard and docs](docs/assets/screenshots/landing-page.webp)
 
-*Demo coming soon.*
+## Demo
+
+> **End-to-end webhook delivery in 35 seconds:** Creating a destination endpoint, firing a `payment.succeeded` event, and inspecting live HMAC-signed payloads and delivery logs in real time.
+
+https://github.com/user-attachments/assets/bdc01810-0176-4bbd-b7f2-68c44e79368f
+
+---
 
 ## About Me
 
