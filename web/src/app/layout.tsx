@@ -87,7 +87,7 @@ export default function RootLayout({
             children
           )}
         </ThemeProvider>
-        <Analytics />
+        {process.env.VERCEL === "1" && <Analytics />}
       </body>
     </html>
   );
