@@ -1,4 +1,5 @@
 import asyncio
+import socket
 from datetime import UTC, datetime
 from uuid import uuid4
 
@@ -10,7 +11,7 @@ from pydantic import SecretStr
 from sluice.core.config import Settings
 from sluice.core.errors import SluiceError
 from sluice.webhooks import transport
-from sluice.webhooks.transport import Blocked, Outbound, public
+from sluice.webhooks.transport import Blocked, Outbound, destination_allowed, public
 
 pytestmark = pytest.mark.unit
 
@@ -44,6 +45,58 @@ def configured(*urls: str) -> Outbound:
             webhook_timeout=0.3,
         )
     )
+
+
+@pytest.mark.parametrize(
+    ("url", "configured_urls", "allowed"),
+    [
+        ("https://receiver.example/hook", ("https://Receiver.Example./",), True),
+        ("https://receiver.example/hook", ("receiver.example.",), True),
+        ("https://receiver.example/hook", ("http://receiver.example",), False),
+        ("https://receiver.example/hook", ("receiver.example/path",), False),
+        ("https://receiver.example/hook", ("receiver.example:443",), False),
+        ("https://receiver.example/hook", ("https://receiver.example:0/",), False),
+        ("https://receiver.example/hook", ("https://receiver.example:invalid/",), False),
+        ("https://receiver.example/hook", ("https://receiver.example/other",), False),
+        ("https://receiver.example/hook", ("https://receiver.example/?query=1",), False),
+        ("https://receiver.example/hook", ("https://receiver.example/#fragment",), False),
+        ("https://receiver.example/hook", ("https://user@receiver.example/",), False),
+        ("https://receiver.example/hook", ("https://\ud800.example/",), False),
+        ("https://receiver.example/hook", ("receiver.example ",), False),
+        ("https://receiver.example/hook", ("\ud800",), False),
+        ("", (), False),
+        (" https://receiver.example/hook", (), False),
+        ("https://receiver.example/hook\\other", (), False),
+        ("https://receiver.example/hook#fragment", (), False),
+        ("https://receiver.example:invalid/hook", (), False),
+        ("ftp://receiver.example/hook", (), False),
+        ("******receiver.example/hook", (), False),
+        ("http://receiver.example/hook", ("receiver.example",), False),
+    ],
+)
+def test_destination_allowlist_validation(
+    url: str, configured_urls: tuple[str, ...], allowed: bool
+) -> None:
+    assert destination_allowed(url, configured_urls) is allowed
+
+
+async def test_resolve_returns_socket_addresses(monkeypatch: pytest.MonkeyPatch) -> None:
+    calls = []
+
+    def getaddrinfo(
+        host: str,
+        port: int,
+        *,
+        family: int,
+        type: int,
+    ) -> list[tuple[int, int, int, str, tuple[str, int]]]:
+        calls.append((host, port, family, type))
+        return [(family, type, 6, "", ("1.1.1.1", port))]
+
+    monkeypatch.setattr(transport.socket, "getaddrinfo", getaddrinfo)
+
+    assert await transport.resolve("receiver.example", 8443) == ["1.1.1.1"]
+    assert calls == [("receiver.example", 8443, socket.AF_UNSPEC, socket.SOCK_STREAM)]
 
 
 @pytest.mark.parametrize(
@@ -124,6 +177,48 @@ async def test_empty_allowlist_accepts_public_https_urls(monkeypatch: pytest.Mon
 
     assert result.status == "delivered"
     assert calls == [("webhook.site", 8443), ("webhook.site", 8443)]
+
+
+@pytest.mark.parametrize(("status_code", "status"), [(204, "delivered"), (503, "failed")])
+async def test_response_size_limit_closes_response(
+    monkeypatch: pytest.MonkeyPatch, status_code: int, status: str
+) -> None:
+    settings = configured().settings.model_copy(update={"webhook_response_limit": 1})
+    out = Outbound(settings)
+    url = "https://receiver.example/hook"
+
+    async def resolve(host: str, port: int) -> list[str]:
+        return ["1.1.1.1"]
+
+    async def send(self: object, request: httpx.Request) -> httpx.Response:
+        return httpx.Response(status_code, stream=httpx.ByteStream(b"too large"))
+
+    monkeypatch.setattr(transport, "resolve", resolve)
+    monkeypatch.setattr(httpx.AsyncHTTPTransport, "handle_async_request", send)
+    result = await out.send(url, uuid4(), b"{}", b"x" * 32, datetime.now(UTC))
+
+    assert result.status == status
+    assert result.failure == "response_too_large"
+    assert result.code == status_code
+
+
+@pytest.mark.parametrize("failure", [OSError("offline"), ValueError("invalid response")])
+async def test_transport_errors_leave_delivery_unknown(
+    monkeypatch: pytest.MonkeyPatch, failure: Exception
+) -> None:
+    out = configured()
+
+    async def pin(self: Outbound, url: str) -> tuple[httpx.URL, str, str]:
+        raise failure
+
+    monkeypatch.setattr(Outbound, "pin", pin)
+    result = await out.send(
+        "https://receiver.example/hook", uuid4(), b"{}", b"x" * 32, datetime.now(UTC)
+    )
+
+    assert result.status == "unknown"
+    assert result.failure == "transport_error"
+    assert result.code is None
 
 
 async def test_hostname_allowlist_accepts_paths_on_exact_host(
