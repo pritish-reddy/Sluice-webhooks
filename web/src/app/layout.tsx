@@ -2,6 +2,7 @@ import { siteUrl } from "@/lib/site";
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import { ClerkProvider } from "@clerk/nextjs";
+import { Analytics } from "@vercel/analytics/next";
 import Script from "next/script";
 import { ThemeProvider } from "@/components/ui/theme";
 import { clerkConfigured } from "@/lib/clerk-config";
@@ -86,6 +87,7 @@ export default function RootLayout({
             children
           )}
         </ThemeProvider>
+        <Analytics />
       </body>
     </html>
   );
