@@ -46,7 +46,10 @@ html[data-theme="dark"] {
 }
 html[data-holiday="true"] {
   --holiday-ice: #a6f2ff;
-  --holiday-glow: rgb(99 229 255 / 22%);
+  --holiday-aurora: #60f5b8;
+  --holiday-gold: #ffd478;
+  --holiday-berry: #ff6b81;
+  --holiday-glow: rgb(99 229 255 / 26%);
 }
 html,
 body {

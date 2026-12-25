@@ -4,6 +4,7 @@ import { motion, useReducedMotion } from "motion/react";
 import { RotateCcw, RefreshCw, LoaderCircle } from "lucide-react";
 import { deliveries, ExampleLabel, Outcome } from "./examples";
 import { useHolidayMode } from "./holiday-mode";
+import { HolidayActionBurst } from "./holiday-ui";
 
 export function Replay() {
   const [phase, change] = useState<"ready" | "sending" | "complete">("ready");
@@ -72,22 +73,24 @@ export function Replay() {
         </motion.li>
       </ol>
       <div className="retryBottom">
-        <button
-          className="btn primary"
-          onClick={() => change("sending")}
-          disabled={sending || done}
-        >
-          {sending ? (
-            <LoaderCircle className="motion-safe:animate-spin" size={17} />
-          ) : (
-            <RefreshCw size={17} />
-          )}
-          {done
-            ? "Replay complete"
-            : sending
-              ? "Replaying…"
-              : "Replay delivery"}
-        </button>
+        <HolidayActionBurst>
+          <button
+            className="btn primary"
+            onClick={() => change("sending")}
+            disabled={sending || done}
+          >
+            {sending ? (
+              <LoaderCircle className="motion-safe:animate-spin" size={17} />
+            ) : (
+              <RefreshCw size={17} />
+            )}
+            {done
+              ? "Replay complete"
+              : sending
+                ? "Replaying…"
+                : "Replay delivery"}
+          </button>
+        </HolidayActionBurst>
         <small>
           {done
             ? "Same delivery ID, new attempt."

@@ -13,6 +13,7 @@ import { Navigation } from "@/components/marketing/nav";
 import { Trace } from "@/components/marketing/trace";
 import SluiceFlow from "@/components/marketing/SluiceFlow";
 import { HolidayScene } from "@/components/marketing/holiday-scene";
+import { HolidayActionBurst } from "@/components/marketing/holiday-ui";
 
 import "@/components/marketing/site.css";
 export const metadata = {
@@ -45,9 +46,11 @@ const faq = [
 export default async function Home() {
   const signed = clerkConfigured() && (await auth()).isAuthenticated;
   const action = (
-    <Link className="btn primary" href={signed ? "/dashboard" : "/sign-up"}>
-      {signed ? "Open dashboard" : "Get started"} <ArrowRight size={18} />
-    </Link>
+    <HolidayActionBurst>
+      <Link className="btn primary" href={signed ? "/dashboard" : "/sign-up"}>
+        {signed ? "Open dashboard" : "Get started"} <ArrowRight size={18} />
+      </Link>
+    </HolidayActionBurst>
   );
   return (
     <div className="marketing">
@@ -68,9 +71,11 @@ export default async function Home() {
             </p>
             <div className="heroActions">
               {action}
-              <Link href="/docs">
-                Read the docs <ArrowUpRight size={18} />
-              </Link>
+              <HolidayActionBurst snowCap={false}>
+                <Link className="holidaySecondaryLink" href="/docs">
+                  Read the docs <ArrowUpRight size={18} />
+                </Link>
+              </HolidayActionBurst>
             </div>
           </div>
         </section>
@@ -170,9 +175,11 @@ export default async function Home() {
           <h2>Trace your first webhook.</h2>
           <div className="heroActions">
             {action}
-            <Link href="/docs/quickstart">
-              Read the quickstart <ArrowUpRight size={18} />
-            </Link>
+            <HolidayActionBurst snowCap={false}>
+              <Link className="holidaySecondaryLink" href="/docs/quickstart">
+                Read the quickstart <ArrowUpRight size={18} />
+              </Link>
+            </HolidayActionBurst>
           </div>
         </section>
       </main>
