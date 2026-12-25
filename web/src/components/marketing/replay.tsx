@@ -3,10 +3,12 @@ import { useEffect, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { RotateCcw, RefreshCw, LoaderCircle } from "lucide-react";
 import { deliveries, ExampleLabel, Outcome } from "./examples";
+import { useHolidayMode } from "./holiday-mode";
 
 export function Replay() {
   const [phase, change] = useState<"ready" | "sending" | "complete">("ready");
   const reduce = useReducedMotion();
+  const { enabled: holiday } = useHolidayMode();
   const sending = phase === "sending",
     done = phase === "complete";
   useEffect(() => {
@@ -18,7 +20,21 @@ export function Replay() {
     return () => window.clearTimeout(timer);
   }, [sending, reduce]);
   return (
-    <div className="retryDemo">
+    <motion.div
+      className="retryDemo"
+      initial={holiday && !reduce ? { opacity: 0.84, y: 12 } : false}
+      whileInView={
+        holiday && !reduce
+          ? {
+              opacity: 1,
+              y: 0,
+              boxShadow: "0 0 24px var(--holiday-glow)",
+            }
+          : undefined
+      }
+      viewport={{ once: true, amount: 0.2 }}
+      transition={{ duration: 0.5, ease: "easeOut" }}
+    >
       <div className="retryTop">
         <ExampleLabel>Manual replay demo</ExampleLabel>
         <button disabled={phase === "ready"} onClick={() => change("ready")}>
@@ -78,6 +94,6 @@ export function Replay() {
             : "Simulation only. No request is sent."}
         </small>
       </div>
-    </div>
+    </motion.div>
   );
 }

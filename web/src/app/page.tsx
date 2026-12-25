@@ -12,6 +12,7 @@ import { Brand, repo } from "@/components/ui/brand";
 import { Navigation } from "@/components/marketing/nav";
 import { Trace } from "@/components/marketing/trace";
 import SluiceFlow from "@/components/marketing/SluiceFlow";
+import { HolidayScene } from "@/components/marketing/holiday-scene";
 
 import "@/components/marketing/site.css";
 export const metadata = {
@@ -50,6 +51,7 @@ export default async function Home() {
   );
   return (
     <div className="marketing">
+      <HolidayScene />
       <main>
         <section className="hero">
           <SluiceFlow className="flow" />

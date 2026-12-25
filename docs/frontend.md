@@ -31,6 +31,8 @@ The overview uses one to ninety UTC days supported by FastAPI. The UI offers tod
 
 The owner-supplied Sluice kit is the source for [production brand variants](../web/public/brand), app icons, sharing preview and [marketing motion](../web/src/components/marketing/). The original 12-second canvas renderer pauses on reduced motion, visibility changes and intersection loss. It cleans up observers and frame handles. Keep private captures and design studies outside the repository. Use the [reviewed documentation assets](evidence.md) for the public guides. Keep the public site's marketing examples explicitly illustrative.
 
+The public home page also has an optional, locally persisted Holiday mode. Its isolated provider synchronizes `data-holiday` on the document root without changing the light/dark theme; the full-screen Three.js scene is loaded only while enabled and unmounts after its exit fade. Marketing sections become translucent only in this mode, and the scene honors reduced motion.
+
 ### Marketing page
 
 Keep the [home page](../web/src/app/page.tsx) in normal document flow. Use [marketing styles](../web/src/components/marketing/site.css) for the 1520 px content limit, section rules, fluid gutters and headline scale. Pair a short heading with a lead, then give the product illustration room. Stack the preview and its supporting data on smaller screens. Leave guide typography and console density independent.
@@ -47,7 +49,7 @@ Website guides stage the allowlisted figures from `docs/assets/` into the web bu
 
 Use the [web checks](../web/README.md#verification). The public suite runs against a built local Next.js server in an anonymous browser. It checks menus, outcome switching, examples, documentation search, reduced motion and protected redirects. The console suite bundles actual components with synthetic identity, navigation and intercepted API responses in an isolated browser. It consumes production CSS. No test seam is exposed by the app. These checks are separate from [interactive verification](authentication.md#local-browser-smoke-test).
 
-The [marketing suite](../web/tests/marketing.browser.mjs) covers 375, 390, 768, 1024, 1280, 1440 and 1920 px. It checks section focus, native scrolling, dashboard framing, delivery results, keyboard and pointer controls, clipboard output, replay and reset, FAQ expansion, reduced motion and absence of requests to the local API. Review screenshots at these widths and separately check browser zoom at 125% and 150%. Compare line breaks, diagram labels, code readability and the full dashboard frame after selecting a row.
+The [marketing suite](../web/tests/marketing.browser.mjs) covers 375, 390, 768, 1024, 1280, 1440 and 1920 px. It checks section focus, native scrolling, dashboard framing, delivery results, keyboard and pointer controls, clipboard output, replay and reset, FAQ expansion, reduced motion, Holiday mode and absence of requests to the local API. Review screenshots at these widths and separately check browser zoom at 125% and 150%. Compare line breaks, diagram labels, code readability and the full dashboard frame after selecting a row.
 
 For the public and console suites review 375, 390, 768, 1024, 1440 and 1920 pixel widths. Inspect keyboard focus, all ribbon phases, the mobile article picker, status labels, chart tooltips, form overflow, dialog closure and both themes. Run with `SLUICE_SCREENSHOTS` pointing outside the checkout for temporary review captures. Never capture a real secret, user session or private event.
 

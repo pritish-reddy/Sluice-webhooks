@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { ExampleLabel, deliveries, Outcome } from "./examples";
 import { Replay } from "./replay";
+import { useHolidayMode } from "./holiday-mode";
 import "./explorer.css";
 
 function Keys() {
@@ -231,6 +232,7 @@ const features = [
 export function Explorer() {
   const [active, set] = useState(features[0].key);
   const reduce = useReducedMotion();
+  const { enabled: holiday } = useHolidayMode();
   const feature = features.find((f) => f.key === active)!;
   return (
     <Tabs.Root
@@ -284,7 +286,21 @@ export function Explorer() {
           ))}
         </Tabs.List>
       </div>
-      <div className="featureStage">
+      <motion.div
+        className="featureStage"
+        initial={holiday && !reduce ? { opacity: 0.84, y: 14 } : false}
+        whileInView={
+          holiday && !reduce
+            ? {
+                opacity: 1,
+                y: 0,
+                boxShadow: "0 0 28px var(--holiday-glow)",
+              }
+            : undefined
+        }
+        viewport={{ once: true, amount: 0.2 }}
+        transition={{ duration: 0.55, ease: "easeOut" }}
+      >
         <ExampleLabel>Interactive example</ExampleLabel>
         <AnimatePresence initial={false} mode="popLayout">
           <Tabs.Content asChild key={active} value={active} forceMount>
@@ -306,7 +322,7 @@ export function Explorer() {
             </motion.div>
           </Tabs.Content>
         </AnimatePresence>
-      </div>
+      </motion.div>
     </Tabs.Root>
   );
 }

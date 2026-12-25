@@ -250,6 +250,92 @@ try {
     }
     console.log(width, "passed");
   }
+  await page.evaluate(() => window.scrollTo(0, 0));
+  const holidayToggle = button("Toggle Holiday Mode");
+  const publishBackground = await select("#publish").evaluate(
+    (node) => getComputedStyle(node).backgroundImage,
+  );
+  const initialTheme = await page.locator("html").getAttribute("data-theme");
+  assert.equal(await holidayToggle.getAttribute("aria-pressed"), "false");
+  assert.equal(
+    await page.locator("html").getAttribute("data-holiday"),
+    "false",
+  );
+  await holidayToggle.click();
+  assert.equal(await holidayToggle.getAttribute("aria-pressed"), "true");
+  await page.waitForFunction(
+    () => document.documentElement.dataset.holiday === "true",
+  );
+  await select(".holidayScene canvas").waitFor();
+  const sceneBounds = await select(".holidayScene").evaluate((node) => {
+    const bounds = node.getBoundingClientRect();
+    return {
+      position: getComputedStyle(node).position,
+      width: Math.round(bounds.width),
+      height: Math.round(bounds.height),
+      viewportWidth: innerWidth,
+      viewportHeight: innerHeight,
+    };
+  });
+  assert.equal(sceneBounds.position, "fixed");
+  assert.equal(sceneBounds.width, sceneBounds.viewportWidth);
+  assert.equal(sceneBounds.height, sceneBounds.viewportHeight);
+  assert.equal(
+    await select(".holidayScene").evaluate(
+      (node) => getComputedStyle(node).pointerEvents,
+    ),
+    "none",
+  );
+  assert.equal(
+    await select("#publish").evaluate(
+      (node) => getComputedStyle(node).backgroundColor,
+    ),
+    "rgba(0, 0, 0, 0)",
+  );
+  await button("Toggle theme").click();
+  await page.waitForFunction(
+    (theme) => document.documentElement.dataset.theme !== theme,
+    initialTheme,
+  );
+  assert.equal(
+    await page.locator("html").getAttribute("data-holiday"),
+    "true",
+  );
+  await button("Toggle theme").click();
+  await page.waitForFunction(
+    (theme) => document.documentElement.dataset.theme === theme,
+    initialTheme,
+  );
+  assert.equal(
+    await page.evaluate(() => localStorage.getItem("sluice:holiday")),
+    "true",
+  );
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await page.waitForFunction(
+    () => document.documentElement.dataset.holiday === "true",
+  );
+  await button("Toggle Holiday Mode").waitFor({ state: "visible" });
+  assert.equal(
+    await button("Toggle Holiday Mode").getAttribute("aria-pressed"),
+    "true",
+  );
+  await select(".holidayScene canvas").waitFor();
+  await button("Toggle Holiday Mode").click();
+  await page.waitForFunction(
+    () => document.documentElement.dataset.holiday === "false",
+  );
+  await page.waitForFunction(
+    () => document.querySelector(".holidayScene") === null,
+  );
+  assert.equal(
+    await select("#publish").evaluate(
+      (node) => getComputedStyle(node).backgroundImage,
+    ),
+    publishBackground,
+  );
+  console.log(
+    "Holiday mode toggle, persistence, layering, and theme coexistence passed",
+  );
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.reload({ waitUntil: "domcontentloaded" });
   await position("#trace");
@@ -263,6 +349,16 @@ try {
   await button("Failed response").click();
   await button("Replay delivery", select("#inspect")).click();
   await select("#inspect").getByText("Attempt 02").waitFor();
+  await button("Toggle Holiday Mode").click();
+  await select(".holidayScene canvas").waitFor();
+  assert.equal(
+    await page.locator("html").getAttribute("data-holiday"),
+    "true",
+  );
+  await button("Toggle Holiday Mode").click();
+  await page.waitForFunction(
+    () => document.documentElement.dataset.holiday === "false",
+  );
   assert.equal(apiRequests, 0);
   assert.deepEqual(errors, []);
   console.log(

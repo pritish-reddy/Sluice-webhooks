@@ -5,6 +5,7 @@ import { ClerkProvider } from "@clerk/nextjs";
 import { Analytics } from "@vercel/analytics/next";
 import Script from "next/script";
 import { ThemeProvider } from "@/components/ui/theme";
+import { HolidayModeProvider } from "@/components/marketing/holiday-mode";
 import { clerkConfigured } from "@/lib/clerk-config";
 import "./globals.css";
 const inter = localFont({
@@ -47,45 +48,54 @@ export default function RootLayout({
                   ? "dark"
                   : "light";
             document.documentElement.dataset.theme = theme;
+            let holiday = false;
+            try {
+              holiday = localStorage.getItem("sluice:holiday") === "true";
+            } catch (error) {
+              console.error("Could not read the holiday mode preference.", error);
+            }
+            document.documentElement.dataset.holiday = String(holiday);
           })();`}
         </Script>
         <ThemeProvider>
-          {clerkConfigured() ? (
-            <ClerkProvider
-              signInUrl="/sign-in"
-              signUpUrl="/sign-up"
-              afterSignOutUrl="/"
-              signInFallbackRedirectUrl="/dashboard"
-              signUpFallbackRedirectUrl="/dashboard"
-              appearance={{
-                variables: {
-                  colorBackground: "var(--paper)",
-                  colorForeground: "var(--text)",
-                  colorMuted: "var(--wash)",
-                  colorMutedForeground: "var(--muted)",
-                  colorNeutral: "var(--text)",
-                  colorInput: "var(--wash)",
-                  colorInputForeground: "var(--text)",
-                  colorBorder: "var(--line)",
-                  colorRing: "var(--blue)",
-                  colorPrimary: "#5048fa",
-                  colorDanger: "var(--bad)",
-                  colorSuccess: "var(--ok)",
-                  colorWarning: "var(--warn)",
-                  fontFamily: "var(--font-inter),sans-serif",
-                  borderRadius: "0.65rem",
-                },
-                elements: {
-                  cardBox: "shadow-lg border border-[var(--line)]",
-                  formButtonPrimary: "font-semibold",
-                },
-              }}
-            >
-              {children}
-            </ClerkProvider>
-          ) : (
-            children
-          )}
+          <HolidayModeProvider>
+            {clerkConfigured() ? (
+              <ClerkProvider
+                signInUrl="/sign-in"
+                signUpUrl="/sign-up"
+                afterSignOutUrl="/"
+                signInFallbackRedirectUrl="/dashboard"
+                signUpFallbackRedirectUrl="/dashboard"
+                appearance={{
+                  variables: {
+                    colorBackground: "var(--paper)",
+                    colorForeground: "var(--text)",
+                    colorMuted: "var(--wash)",
+                    colorMutedForeground: "var(--muted)",
+                    colorNeutral: "var(--text)",
+                    colorInput: "var(--wash)",
+                    colorInputForeground: "var(--text)",
+                    colorBorder: "var(--line)",
+                    colorRing: "var(--blue)",
+                    colorPrimary: "#5048fa",
+                    colorDanger: "var(--bad)",
+                    colorSuccess: "var(--ok)",
+                    colorWarning: "var(--warn)",
+                    fontFamily: "var(--font-inter),sans-serif",
+                    borderRadius: "0.65rem",
+                  },
+                  elements: {
+                    cardBox: "shadow-lg border border-[var(--line)]",
+                    formButtonPrimary: "font-semibold",
+                  },
+                }}
+              >
+                {children}
+              </ClerkProvider>
+            ) : (
+              children
+            )}
+          </HolidayModeProvider>
         </ThemeProvider>
         {process.env.VERCEL === "1" && <Analytics />}
       </body>

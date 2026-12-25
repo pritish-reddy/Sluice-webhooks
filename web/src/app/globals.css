@@ -44,6 +44,10 @@ html[data-theme="dark"] {
   --warn: #f9c777;
   --float: 0 14px 42px #0003;
 }
+html[data-holiday="true"] {
+  --holiday-ice: #a6f2ff;
+  --holiday-glow: rgb(99 229 255 / 22%);
+}
 html,
 body {
   background: var(--paper);
@@ -144,6 +148,24 @@ body {
     border-radius: 8px;
     background: transparent;
     box-shadow: none;
+  }
+  .holidayToggle {
+    display: grid;
+    flex: 0 0 36px;
+    width: 36px;
+    height: 34px;
+    place-items: center;
+    border: 1px solid color-mix(in srgb, var(--blue) 32%, var(--line));
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--paper) 72%, transparent);
+    color: var(--accent);
+    box-shadow: 0 3px 12px color-mix(in srgb, var(--blue) 12%, transparent);
+    backdrop-filter: blur(12px);
+  }
+  .holidayToggle:hover {
+    border-color: color-mix(in srgb, var(--blue) 62%, var(--line));
+    color: var(--accent);
+    box-shadow: 0 0 18px color-mix(in srgb, var(--blue) 24%, transparent);
   }
   .themeToggleIcon {
     display: grid;

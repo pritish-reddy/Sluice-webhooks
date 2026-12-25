@@ -11,6 +11,7 @@ import {
   LockKeyhole,
 } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
+import { useHolidayMode } from "./holiday-mode";
 import { BrandMark } from "../ui/brand";
 import {
   deliveries,
@@ -114,9 +115,24 @@ export function Showcase() {
   const [current, select] = useState(1);
   const item = deliveries[current];
   const reduced = useReducedMotion();
+  const { enabled: holiday } = useHolidayMode();
   return (
     <div className="showcase">
-      <div className="consoleBackdrop">
+      <motion.div
+        className="consoleBackdrop"
+        initial={holiday && !reduced ? { opacity: 0.82, y: 14 } : false}
+        whileInView={
+          holiday && !reduced
+            ? {
+                opacity: 1,
+                y: 0,
+                boxShadow: "0 0 28px var(--holiday-glow)",
+              }
+            : undefined
+        }
+        viewport={{ once: true, amount: 0.2 }}
+        transition={{ duration: 0.55, ease: "easeOut" }}
+      >
         <div className="browserFrame">
           <div className="chromeBar">
             <span aria-hidden="true">
@@ -182,7 +198,7 @@ export function Showcase() {
             </div>
           </div>
         </div>
-      </div>
+      </motion.div>
       <Readout item={item} />
     </div>
   );
