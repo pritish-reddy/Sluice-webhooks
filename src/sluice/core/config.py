@@ -82,6 +82,7 @@ class Settings(BaseSettings):
     )
 
     webhook_encryption_key: SecretStr | None = Field(default=None, repr=False)
+    webhook_delivery_mode: Literal["direct", "worker"] = "direct"
     webhook_destinations: tuple[str, ...] = Field(default=(), max_length=100)
     webhook_max_endpoints: int = Field(default=10, ge=1, le=50)
     webhook_requests_per_minute: int = Field(default=30, ge=1, le=600)
@@ -89,6 +90,8 @@ class Settings(BaseSettings):
     webhook_timeout: float = Field(default=5, gt=0, le=15)
     webhook_body_limit: int = Field(default=65536, ge=1024, le=524288)
     webhook_response_limit: int = Field(default=8192, ge=1, le=65536)
+    webhook_max_attempts: int = Field(default=6, ge=1, le=20)
+    webhook_max_age_seconds: int = Field(default=86400, ge=60, le=604800)
 
     database_url: SecretStr = Field(validation_alias="DATABASE_URL", repr=False)
     database_pool_size: int = Field(5, ge=1, le=100, validation_alias="DATABASE_POOL_SIZE")

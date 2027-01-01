@@ -3,7 +3,7 @@
 import asyncio
 import json
 import time
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4
 
 import structlog
@@ -32,6 +32,7 @@ from sluice.webhooks.models import (
     Application,
     Attempt,
     Delivery,
+    DeliveryJob,
     Endpoint,
     EndpointSecret,
     Event,
@@ -120,6 +121,23 @@ async def persist(
     ]
     session.add_all(deliveries)
     await session.flush()
+    if test is None and settings.webhook_delivery_mode == "worker" and deliveries:
+        db_now = await session.scalar(select(func.now()))
+        assert db_now is not None
+        expires_at = db_now + timedelta(seconds=settings.webhook_max_age_seconds)
+        session.add_all(
+            DeliveryJob(
+                workspace_id=app.workspace_id,
+                application_id=app.id,
+                delivery_id=d.id,
+                endpoint_id=d.endpoint_id,
+                attempt_limit=settings.webhook_max_attempts,
+                next_run_at=db_now,
+                expires_at=expires_at,
+            )
+            for d in deliveries
+        )
+        await session.flush()
     return {
         "id": eid,
         "application_id": app.public_id,
@@ -148,6 +166,13 @@ async def claim(
         .with_for_update(of=Delivery)
     )
     delivery, ep, raw, active = required((await session.execute(query)).one_or_none())
+    job: DeliveryJob | None = await session.scalar(
+        select(DeliveryJob)
+        .where(DeliveryJob.workspace_id == wid, DeliveryJob.delivery_id == delivery.id)
+        .with_for_update()
+    )
+    if job is not None and job.status in {"queued", "leased"}:
+        raise error(409, "delivery_ineligible")
     allowed = {"failed", "unknown"} if actor else {"pending"}
     if delivery.status not in allowed:
         raise error(409, "delivery_ineligible")
@@ -181,6 +206,16 @@ async def claim(
     delivery.status = "delivering"
     delivery.attempt_count += 1
     delivery.last_attempt_at = delivery.updated_at = now
+    if actor is not None and job is not None:
+        job.status = "leased"
+        job.generation += 1
+        job.attempts_used += 1
+        job.lease_owner = "manual-replay"
+        job.lease_token = uuid4()
+        job.lease_expires_at = now + timedelta(seconds=60)
+        job.quarantined_at = None
+        job.quarantine_reason = None
+        job.updated_at = now
     attempt = Attempt(
         delivery_id=delivery.id,
         attempt_number=delivery.attempt_count,
@@ -227,6 +262,33 @@ async def transmit(
         row.finished_at = current.updated_at = finish
         if result.status == "delivered":
             current.delivered_at = finish
+            current.next_retry_at = None
+        job = await session.scalar(
+            select(DeliveryJob)
+            .where(
+                DeliveryJob.workspace_id == d.workspace_id,
+                DeliveryJob.delivery_id == d.id,
+                DeliveryJob.status == "leased",
+                DeliveryJob.lease_owner == "manual-replay",
+            )
+            .with_for_update()
+        )
+        if job is not None:
+            job.lease_owner = None
+            job.lease_token = None
+            job.lease_expires_at = None
+            job.updated_at = finish
+            if result.status == "delivered":
+                job.status = "succeeded"
+                job.last_error_code = None
+                job.quarantined_at = None
+                job.quarantine_reason = None
+            else:
+                reason = result.failure or "manual_replay_failed"
+                job.status = "quarantined"
+                job.last_error_code = f"http_{result.code}" if result.code else reason
+                job.quarantined_at = finish
+                job.quarantine_reason = reason
     return {"id": d.public_id, "status": result.status, "attempt_number": attempt.attempt_number}
 
 
@@ -270,7 +332,8 @@ async def publish(
         app = await application(session, key.workspace_id, body.application_id)
         view, ids = await persist(session, app, body, request.app.state.outbound)
     response.headers["Location"] = f"{request.url.path}/{view['id']}"
-    await dispatch(request, key.workspace_id, ids)
+    if request.app.state.outbound.settings.webhook_delivery_mode == "direct":
+        await dispatch(request, key.workspace_id, ids)
     return view
 
 
@@ -315,6 +378,13 @@ async def replay(
             ).one_or_none()
         )
         if status not in {"failed", "unknown"}:
+            raise error(409, "delivery_ineligible")
+        job_status = await session.scalar(
+            select(DeliveryJob.status).where(
+                DeliveryJob.workspace_id == ws.id, DeliveryJob.delivery_id == delivery_id
+            )
+        )
+        if job_status in {"queued", "leased"}:
             raise error(409, "delivery_ineligible")
         previous = await session.scalar(
             select(Attempt.signed_at).where(
