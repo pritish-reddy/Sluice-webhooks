@@ -231,6 +231,77 @@ async def test_publication_rollback(portal: Portal, monkeypatch: pytest.MonkeyPa
     assert not called
 
 
+@pytest.mark.parametrize("secret_state", ["missing", "corrupt"])
+async def test_publication_without_usable_secret_is_not_sent(
+    portal: Portal,
+    monkeypatch: pytest.MonkeyPatch,
+    secret_state: str,
+) -> None:
+    h, m, aid = await setup(portal)
+    endpoint = await register(portal, h, aid, 0)
+    called: list[bool] = []
+
+    async def forbidden(*args: Any, **kwargs: Any) -> None:
+        called.append(True)
+        raise AssertionError("delivery must not send without a usable secret")
+
+    monkeypatch.setattr(portal.app.state.outbound, "send", forbidden)
+    async with portal.db.engine.begin() as conn:
+        if secret_state == "missing":
+            await conn.execute(
+                text(
+                    "DELETE FROM endpoint_secrets WHERE endpoint_id = "
+                    "(SELECT id FROM endpoints WHERE public_id = :id)"
+                ),
+                {"id": endpoint["id"]},
+            )
+        else:
+            await conn.execute(
+                text(
+                    "UPDATE endpoint_secrets SET encrypted_secret = :invalid WHERE endpoint_id = "
+                    "(SELECT id FROM endpoints WHERE public_id = :id)"
+                ),
+                {"invalid": b"not-a-fernet-token", "id": endpoint["id"]},
+            )
+
+    result = await portal.client.post(EVENTS, headers=m, json=payload(aid))
+    assert result.status_code == 201
+    async with portal.db.engine.connect() as conn:
+        assert (await conn.execute(text("SELECT status, attempt_count FROM deliveries"))).one() == (
+            "failed",
+            0,
+        )
+        assert await conn.scalar(text("SELECT count(*) FROM delivery_attempts")) == 0
+    assert not called
+
+
+@pytest.mark.parametrize("failure_point", ["claim", "send"])
+async def test_committed_publication_survives_dispatch_errors(
+    portal: Portal,
+    monkeypatch: pytest.MonkeyPatch,
+    failure_point: str,
+) -> None:
+    from sluice.webhooks import delivery
+
+    h, m, aid = await setup(portal)
+    await register(portal, h, aid, 0)
+
+    async def fail(*args: Any, **kwargs: Any) -> None:
+        raise RuntimeError(failure_point)
+
+    if failure_point == "claim":
+        monkeypatch.setattr(delivery, "claim", fail)
+    else:
+        monkeypatch.setattr(portal.app.state.outbound, "send", fail)
+
+    result = await portal.client.post(EVENTS, headers=m, json=payload(aid))
+    assert result.status_code == 201
+    async with portal.db.engine.connect() as conn:
+        assert (await conn.execute(text("SELECT status, attempt_count FROM deliveries"))).one() == (
+            ("pending", 0) if failure_point == "claim" else ("unknown", 1)
+        )
+
+
 async def test_bounds_and_destination_changes(
     portal: Portal, monkeypatch: pytest.MonkeyPatch
 ) -> None:

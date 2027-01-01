@@ -177,3 +177,145 @@ async def test_timeout_quarantines_conservatively_by_default(
         ).one() == ("quarantined", "timeout", "timeout")
         assert await conn.scalar(text("SELECT status FROM deliveries")) == "unknown"
         assert await conn.scalar(text("SELECT response_status_code FROM delivery_attempts")) is None
+
+
+@pytest.mark.parametrize(
+    ("replay_status", "job_status", "last_error"),
+    [(204, "succeeded", None), (400, "quarantined", "http_400")],
+)
+async def test_manual_replay_updates_quarantined_worker_job(
+    worker_portal: Portal,
+    monkeypatch: pytest.MonkeyPatch,
+    replay_status: int,
+    job_status: str,
+    last_error: str | None,
+) -> None:
+    h, m, aid = await setup(worker_portal)
+    await register(worker_portal, h, aid, 0)
+    await worker_portal.client.post(EVENTS, headers=m, json=payload(aid))
+    responses = [
+        httpx.Response(400, stream=Stream()),
+        httpx.Response(replay_status, stream=Stream()),
+    ]
+
+    async def handle(self: object, request: httpx.Request) -> httpx.Response:
+        return responses.pop(0)
+
+    monkeypatch.setattr(httpx.AsyncHTTPTransport, "handle_async_request", handle)
+    worker = DeliveryWorker(
+        worker_portal.app.state.settings,
+        worker_portal.db,
+        worker_portal.app.state.outbound,
+        worker_id="w-manual",
+    )
+    assert await worker.run_once() == 1
+    await worker.drain()
+    delivery = (await worker_portal.client.get(DEL, headers=h)).json()["items"][0]
+
+    replay = await worker_portal.client.post(
+        f"{DEL}/{delivery['id']}/replay",
+        headers=h,
+        json={"reason": "receiver checked"},
+    )
+
+    assert replay.status_code == 200
+    assert replay.json()["status"] == ("delivered" if replay_status == 204 else "failed")
+    async with worker_portal.db.engine.connect() as conn:
+        assert (
+            await conn.execute(
+                text("SELECT status, last_error_code, lease_owner FROM delivery_jobs")
+            )
+        ).one() == (job_status, last_error, None)
+        assert await conn.scalar(text("SELECT count(*) FROM delivery_attempts")) == 2
+
+
+async def test_redrive_rejects_missing_and_ineligible_jobs(worker_portal: Portal) -> None:
+    h, m, aid = await setup(worker_portal)
+    workspace_id = UUID(h["X-Workspace-Id"])
+    for index in range(3):
+        await register(worker_portal, h, aid, index)
+    await worker_portal.client.post(EVENTS, headers=m, json=payload(aid))
+    async with worker_portal.db.engine.connect() as conn:
+        rows = (
+            await conn.execute(
+                text(
+                    "SELECT d.public_id, j.id FROM deliveries d JOIN delivery_jobs j "
+                    "ON j.delivery_id = d.id ORDER BY j.id"
+                )
+            )
+        ).all()
+    delivery_ids = [row.public_id for row in rows]
+
+    with pytest.raises(RedriveError, match="workspace_not_found"):
+        await redrive_job(
+            worker_portal.db,
+            worker_portal.app.state.outbound,
+            workspace_public_id=UUID(int=0),
+            delivery_public_id=delivery_ids[0],
+            reason="operator retry",
+        )
+    with pytest.raises(RedriveError, match="delivery_not_found"):
+        await redrive_job(
+            worker_portal.db,
+            worker_portal.app.state.outbound,
+            workspace_public_id=workspace_id,
+            delivery_public_id=UUID(int=0),
+            reason="operator retry",
+        )
+
+    async with worker_portal.db.engine.begin() as conn:
+        await conn.execute(text("DELETE FROM delivery_jobs WHERE id = :id"), {"id": rows[0].id})
+        await conn.execute(
+            text(
+                "UPDATE delivery_jobs SET status = 'quarantined', quarantined_at = now(), "
+                "quarantine_reason = 'test' WHERE id = :id"
+            ),
+            {"id": rows[1].id},
+        )
+    with pytest.raises(RedriveError, match="job_not_found"):
+        await redrive_job(
+            worker_portal.db,
+            worker_portal.app.state.outbound,
+            workspace_public_id=workspace_id,
+            delivery_public_id=delivery_ids[0],
+            reason="operator retry",
+        )
+    with pytest.raises(RedriveError, match="delivery_ineligible"):
+        await redrive_job(
+            worker_portal.db,
+            worker_portal.app.state.outbound,
+            workspace_public_id=workspace_id,
+            delivery_public_id=delivery_ids[1],
+            reason="operator retry",
+        )
+
+    async with worker_portal.db.engine.begin() as conn:
+        await conn.execute(
+            text(
+                "UPDATE delivery_jobs SET status = 'quarantined', quarantined_at = now(), "
+                "quarantine_reason = 'test' WHERE id = :id"
+            ),
+            {"id": rows[2].id},
+        )
+        await conn.execute(
+            text(
+                "UPDATE deliveries SET status = 'failed' WHERE id = "
+                "(SELECT delivery_id FROM delivery_jobs WHERE id = :id)"
+            ),
+            {"id": rows[2].id},
+        )
+        await conn.execute(
+            text(
+                "UPDATE endpoints SET is_enabled = false WHERE id = "
+                "(SELECT endpoint_id FROM delivery_jobs WHERE id = :id)"
+            ),
+            {"id": rows[2].id},
+        )
+    with pytest.raises(RedriveError, match="endpoint_disabled"):
+        await redrive_job(
+            worker_portal.db,
+            worker_portal.app.state.outbound,
+            workspace_public_id=workspace_id,
+            delivery_public_id=delivery_ids[2],
+            reason="operator retry",
+        )

@@ -67,6 +67,32 @@ async def test_worker_mode_zero_match_creates_no_jobs(
         assert await conn.scalar(text("SELECT count(*) FROM delivery_jobs")) == 0
 
 
+async def test_worker_publication_enforces_fanout_and_serialized_body_limits(
+    worker_portal: Portal,
+) -> None:
+    h, m, aid = await setup(worker_portal)
+    await register(worker_portal, h, aid, 0)
+    await register(worker_portal, h, aid, 1)
+    outbound = worker_portal.app.state.outbound
+    settings = outbound.settings
+
+    outbound.settings = settings.model_copy(update={"webhook_max_endpoints": 1})
+    fanout = await worker_portal.client.post(EVENTS, headers=m, json=payload(aid))
+    assert fanout.status_code == 409
+    assert fanout.json()["code"] == "fanout_limit"
+
+    outbound.settings = settings.model_copy(
+        update={"webhook_max_endpoints": 10, "webhook_body_limit": 64}
+    )
+    oversized = await worker_portal.client.post(
+        EVENTS,
+        headers=m,
+        json={**payload(aid), "data": {"large": "x" * 100}},
+    )
+    assert oversized.status_code == 413
+    assert oversized.json()["code"] == "payload_too_large"
+
+
 async def test_worker_mode_rollback_leaves_no_orphans(
     worker_portal: Portal, monkeypatch: pytest.MonkeyPatch
 ) -> None:
