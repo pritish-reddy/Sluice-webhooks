@@ -76,20 +76,9 @@ export default async function Home() {
         </section>
 
         <div className="productStories">
-          <section tabIndex={-1} id="showcase" className="story">
-            <div className="editorial">
-              <h2>Know what happened to every webhook.</h2>
-              <p className="lead">
-                Follow one event to three destinations. Select an example
-                delivery to see how long it took, what came back and what to do
-                next.
-              </p>
-            </div>
-            <Showcase />
-          </section>
           <section tabIndex={-1} id="trace" className="story">
-            <div className="diagramIntro">
-              <h2>One event. Three different outcomes.</h2>
+            <div className="editorial">
+              <h2>One event. Three delivery records.</h2>
               <p className="lead">
                 A <code>201</code> means Sluice accepted your event. Each
                 subscribed endpoint gets a separate signed request and its own
@@ -97,6 +86,15 @@ export default async function Home() {
               </p>
             </div>
             <Trace />
+          </section>
+          <section tabIndex={-1} id="showcase" className="story">
+            <div className="editorial">
+              <h2>Inspect the selected delivery.</h2>
+              <p className="lead">
+                Compare response codes and timings. Select any destination to follow its signed request and attempt history.
+              </p>
+            </div>
+            <Showcase />
           </section>
           <section tabIndex={-1} id="features" className="story">
             <Explorer />

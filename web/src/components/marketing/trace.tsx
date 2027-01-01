@@ -12,11 +12,16 @@ function subscribe(onChange: () => void) {
 }
 
 function Wires({ mobile, current }: { mobile: boolean; current: number }) {
+  const { pending, deliveries } = useSimulation();
+  const replay = pending || deliveries[1].attempts.length > 1;
   const start = mobile
-    ? ["M165 80 H500", "M500 80 H835"]
+    ? ["M165 49 H500", "M500 49 H835"]
     : ["M110 180 H333", "M333 180 H556"];
   const branches = mobile
-    ? [165, 500, 835].map((x) => `M835 80 C835 237 ${x} 148 ${x} 285`)
+    ? [156, 236, 316].map(
+        (y) =>
+          `M835 49 H925 Q965 49 965 65 V82 Q965 101 920 101 H120 Q75 101 75 119 V${y - 15} Q75 ${y} 120 ${y} H220`,
+      )
     : [60, 180, 300].map((y) => `M556 180 C700 180 646 ${y} 822 ${y}`);
   return (
     <svg
@@ -30,11 +35,13 @@ function Wires({ mobile, current }: { mobile: boolean; current: number }) {
         return (
           <g key={i}>
             <path d={d} className={active ? "liveWire" : "wire"} />
-            {active && (
+            {(!replay || i === 3) && (
               <path
                 d={d}
                 pathLength="1"
-                className={"packet hop" + Math.min(i, 2)}
+                className={
+                  replay ? "packet retryPacket" : "packet hop" + Math.min(i, 2)
+                }
               />
             )}
           </g>
@@ -44,7 +51,14 @@ function Wires({ mobile, current }: { mobile: boolean; current: number }) {
   );
 }
 export function Trace() {
-  const { selected: index, select: set, deliveries } = useSimulation();
+  const {
+    selected: index,
+    select: set,
+    deliveries,
+    eventId,
+    dispatch,
+    pending,
+  } = useSimulation();
   const ref = useRef<HTMLDivElement>(null);
   const visible = useInView(ref);
   const foreground = useSyncExternalStore(
@@ -61,8 +75,8 @@ export function Trace() {
       data-running={visible && foreground && !reduce}
     >
       <div className="beamControls">
-        <ExampleLabel>Illustrative event flow</ExampleLabel>
-        <div className="segmented" role="group" aria-label="Simulate outcome">
+        <ExampleLabel>Simulation · No requests sent</ExampleLabel>
+        <div className="segmented" role="group" aria-label="Select outcome">
           {deliveries.map((d, i) => (
             <button
               key={d.id}
@@ -74,15 +88,28 @@ export function Trace() {
           ))}
         </div>
       </div>
+      <div className="traceIdentity">
+        <code>document.completed</code>
+        <span>
+          Event <code title={eventId}>{eventId.slice(0, 8)}</code>
+        </span>
+        <button onClick={() => dispatch({ type: "publish" })}>
+          Send another event
+        </button>
+      </div>
       <div className="beamMap">
-        <Wires key={"wide" + index} current={index} mobile={false} />
-        <Wires key={"small" + index} current={index} mobile />
+        <Wires
+          key={"wide" + eventId + pending}
+          current={index}
+          mobile={false}
+        />
+        <Wires key={"small" + eventId + pending} current={index} mobile />
         <ol className="beamStart">
           <li>
             <span>
               <Braces size={32} />
             </span>
-            <b>Customer app</b>
+            <b>Publisher</b>
             <small>POST /events</small>
           </li>
           <li>
@@ -128,6 +155,9 @@ export function Trace() {
       <div className="beamNote" aria-live="polite">
         <Outcome item={item} />
         <p key={index}>{item.result}</p>
+        <a className="link" href="#showcase">
+          Inspect {item.name} →
+        </a>
       </div>
     </div>
   );

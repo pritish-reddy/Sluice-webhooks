@@ -6,7 +6,7 @@
 }
 .beamControls,
 .beamNote {
-  padding: clamp(20px, 2.3vw, 40px);
+  padding: clamp(16px, 1.5vw, 24px);
   display: flex;
   align-items: center;
   gap: 24px;
@@ -25,7 +25,7 @@
   color: var(--muted);
 }
 .beamMap {
-  height: clamp(350px, 31vw, 480px);
+  height: clamp(325px, 25vw, 395px);
   position: relative;
   background-image: radial-gradient(var(--grid-line) 0.9px, transparent 0.9px);
   background-size: 17px 17px;
@@ -49,23 +49,24 @@
   stroke-linecap: round;
 }
 .wire {
-  stroke: var(--line);
+  stroke: var(--edge);
 }
 .liveWire {
   stroke: var(--accent);
+  stroke-width: 2.5;
 }
 .packet {
   stroke: var(--violet);
   stroke-dasharray: 0.13 1.2;
   stroke-dashoffset: 0.14;
-  animation: travel 4.4s infinite linear paused;
+  animation: travel 3s linear paused;
   filter: drop-shadow(0 0 4px var(--accent));
 }
 .hop1 {
-  animation-delay: 1.04s;
+  animation-delay: 0.72s;
 }
 .hop2 {
-  animation-delay: 2.08s;
+  animation-delay: 1.44s;
 }
 .beamBox[data-running="true"] .packet {
   animation-play-state: running;
@@ -158,7 +159,9 @@
 }
 .beamEnds button:hover,
 .beamEnds button[aria-pressed="true"] {
-  box-shadow: 0 0 0 4px var(--tint), var(--float);
+  box-shadow:
+    0 0 0 4px var(--tint),
+    var(--float);
   border-color: var(--accent);
 }
 .beamEnds .demoOutcome {
@@ -191,12 +194,13 @@
     display: block;
   }
   .beamMap {
-    height: 350px;
+    height: 390px;
+    font-size: 14px;
   }
   .beamStart li {
-    top: 22.222%;
+    top: 13.61%;
   }
-  .beamStart li:nth-child(1) {
+  .beamStart li:first-child {
     left: 16.5%;
   }
   .beamStart li:nth-child(2) {
@@ -205,49 +209,32 @@
   .beamStart li:nth-child(3) {
     left: 83.5%;
   }
-  .beamEnds {
-    inset: auto 0 0;
-    width: 100%;
-    height: 42%;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    grid-template-rows: auto;
-    justify-items: center;
-  }
-  .beamEnds li {
-    width: min(92%, 200px);
-  }
-  .beamEnds button {
-    text-align: center;
-    display: grid;
-    gap: 8px;
-    padding: 14px 4px;
-  }
-  .beamEnds .demoOutcome {
-    margin: auto;
-  }
   .beamStart li > span {
-    width: 55px;
-    border-radius: 14px;
+    width: 48px;
+    border-radius: 12px;
   }
   .beamStart svg,
   .beamStart img {
-    width: 27px;
+    width: 26px;
   }
   .beamStart b {
-    top: auto;
-    bottom: calc(100% + 9px);
-    background: var(--paper);
-    padding: 2px;
+    top: calc(100% + 5px);
+    font-size: 12px;
   }
-}
-@media (max-width: 560px) {
-  .beamMap {
-    font-size: 13px;
-    height: 304px;
-    margin-top: 20px;
+  .beamEnds {
+    inset: 32.22% 4% auto auto;
+    width: 81%;
+    height: 66.67%;
+  }
+  .beamEnds button {
+    padding: 10px 14px;
+  }
+  .beamNote {
+    display: grid;
+    gap: 8px;
   }
   .beamControls {
-    padding: 18px 12px 0;
+    padding: 14px;
   }
   .beamControls .segmented {
     width: 100%;
@@ -255,21 +242,65 @@
   .beamControls .segmented button {
     flex: auto;
     font-size: 13px;
-    padding: 10px 3px;
+    padding: 10px 2px;
+  }
+}
+.traceIdentity {
+  padding: 10px clamp(14px, 1.5vw, 24px);
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 22px;
+  border-block: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 14px;
+  background: var(--paper);
+}
+.traceIdentity > code {
+  color: var(--text);
+}
+.traceIdentity button {
+  margin-left: auto;
+  min-height: 32px;
+  color: var(--accent);
+  font-weight: 550;
+}
+.traceIdentity button:hover {
+  text-decoration: underline;
+}
+.beamNote {
+  font-size: 16px;
+}
+.marketing .beamNote a {
+  font-size: 15px;
+}
+.beamEnds button {
+  box-shadow: 0 2px 6px #19134c09;
+}
+.beamEnds button[aria-pressed="true"] {
+  border-left: 4px solid var(--accent);
+}
+.retryPacket {
+  animation-duration: 1.4s;
+}
+@media (max-width: 470px) {
+  .beamEnds button {
+    padding: 10px 8px;
+    gap: 4px;
   }
   .beamEnds .demoOutcome {
-    gap: 3px;
+    gap: 4px;
     font-size: 12px;
   }
-  .beamEnds small {
-    font-size: 11px;
+  .traceIdentity {
+    font-size: 12px;
+    gap: 4px 8px;
   }
-  .beamNote {
-    display: grid;
-    padding: 17px;
-    gap: 7px;
-    min-height: 159px;
-    align-content: start;
+  .traceIdentity button {
+    margin-left: 0;
+  }
+  .beamControls .exampleLabel {
+    font-size: 13px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

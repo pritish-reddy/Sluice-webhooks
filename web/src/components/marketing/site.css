@@ -263,8 +263,7 @@
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.07fr);
   gap: clamp(44px, 6.5vw, 110px);
 }
-.editorial,
-.diagramIntro {
+.editorial {
   margin-bottom: clamp(34px, 3.75vw, 62px);
 }
 .editorial h2 {
@@ -272,13 +271,6 @@
 }
 .editorial p {
   max-width: 30em;
-}
-.diagramIntro {
-  text-align: center;
-}
-.diagramIntro .lead {
-  max-width: 36em;
-  margin: 20px auto 0;
 }
 .demoOutcome,
 .exampleLabel {
@@ -859,12 +851,6 @@
   }
   .marketing .lead {
     font-size: 18px;
-  }
-  .diagramIntro {
-    text-align: left;
-  }
-  .diagramIntro .lead {
-    margin-left: 0;
   }
   .editorViews span {
     display: none;
