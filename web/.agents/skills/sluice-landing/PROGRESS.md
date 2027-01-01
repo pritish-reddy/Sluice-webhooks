@@ -2,13 +2,13 @@
 
 Baseline cd16fa4 on feat/frontend-redesign, clean. [Inventory and decisions](references/inventory.md) · [Gates](references/verification.md)
 
-**Next action** — Resolve root inference warning and finish clean browser gates.
+**Next action** — Refine tokens, then remove narrow menu overflow.
 
 | ID | State | Work and acceptance | Files | Evidence, commit or limitation |
 |---|---|---|---|---|
 | M0 Audit | VERIFIED | Record routes, initial states and production captures | inventory, tests | ee9fb9a · production and fixture captures |
-| M1 Cleanup | IMPLEMENTED | Remove optional scene and packages. Verify saved preference ignored | app, marketing, models, npm | Full suite running in clean/ |
-| M2 Foundation | PENDING | Unify surfaces, states, interaction and focus | globals.css, ui | — |
+| M1 Cleanup | VERIFIED | Remove optional scene and packages. Verify saved preference ignored | app, marketing, models, npm | a123d79 · clean/ all checks passed, see build note |
+| M2 Foundation | IN PROGRESS | Unify surfaces, states, interaction and focus | globals.css, ui | Review focus and surface contrast |
 | M3 Navigation | PENDING | Reach every section with pointer and keyboard | nav, site.css | — |
 | M4 Hero | PENDING | Compare two compositions and exercise fallback, pause and theme | flow, mark, page | — |
 | M5 Simulation | PENDING | Guard run identity, selection, replay and reset | simulation, tests | — |
@@ -28,3 +28,5 @@ Baseline cd16fa4 on feat/frontend-redesign, clean. [Inventory and decisions](ref
 - Default local build stopped at production SITE_URL validation. Use process-only empty Clerk pair and site override, local API and CI mode as in a clean anonymous build. Leave private files untouched. Real sessions, webhooks and deployment outside local evidence.
 
 - M1 removed all eight seasonal models, their register and five components. npm uninstall restored both manifests to ad06ded. Only regression tests reference retired preferences. The flow lights array is ordinary ribbon artwork. At 1440 light, 741208 resource bytes, LCP 104 ms and CLS 0. No change in heading or CTA coordinates across five samples. Lighthouse desktop 100 performance and 99 accessibility, heading order and tab label need attention in explorer.
+
+- M1 npm ci, lint, typecheck, 13 unit tests, build, tsc and all three Chromium suites passed. Theme switch stable. Pre-existing multiple-lockfile warning led to 5f7dff2, typegen and dev passed with explicit web root. Confirm next production build. 0d42157 checked all guides against baseline. npm reports ESLint 9 deprecation and blocked esbuild postinstall, esbuild fixture works.
