@@ -17,8 +17,6 @@ import {
 } from "lucide-react";
 import { Brand, repo } from "../ui/brand";
 import { ThemeToggle } from "../ui/theme";
-import { HolidayToggle } from "./holiday-mode";
-import { HolidayStringLights } from "./holiday-ui";
 const features = [
   {
     title: "Dashboard preview",
@@ -136,7 +134,6 @@ export function Navigation({ signed }: { signed: boolean }) {
       </div>
       <div className="ml-auto" />
       <ThemeToggle />
-      <HolidayToggle />
       {!signed && <Link href="/sign-in">Sign in</Link>}
       <Link className="btn primary" href={signed ? "/dashboard" : "/sign-up"}>
         {signed ? "Dashboard" : "Get started"}
@@ -145,7 +142,6 @@ export function Navigation({ signed }: { signed: boolean }) {
       <div className="mobileLinks">
         <Product mobile />
       </div>
-      <HolidayStringLights />
     </nav>
   );
 }

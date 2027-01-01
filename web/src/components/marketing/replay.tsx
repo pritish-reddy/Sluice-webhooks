@@ -3,13 +3,10 @@ import { useEffect, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { RotateCcw, RefreshCw, LoaderCircle } from "lucide-react";
 import { deliveries, ExampleLabel, Outcome } from "./examples";
-import { useHolidayMode } from "./holiday-mode";
-import { HolidayActionBurst } from "./holiday-ui";
 
 export function Replay() {
   const [phase, change] = useState<"ready" | "sending" | "complete">("ready");
   const reduce = useReducedMotion();
-  const { enabled: holiday } = useHolidayMode();
   const sending = phase === "sending",
     done = phase === "complete";
   useEffect(() => {
@@ -21,21 +18,7 @@ export function Replay() {
     return () => window.clearTimeout(timer);
   }, [sending, reduce]);
   return (
-    <motion.div
-      className="retryDemo"
-      initial={holiday && !reduce ? { opacity: 0.84, y: 12 } : false}
-      whileInView={
-        holiday && !reduce
-          ? {
-              opacity: 1,
-              y: 0,
-              boxShadow: "0 0 24px var(--holiday-glow)",
-            }
-          : undefined
-      }
-      viewport={{ once: true, amount: 0.2 }}
-      transition={{ duration: 0.5, ease: "easeOut" }}
-    >
+    <div className="retryDemo">
       <div className="retryTop">
         <ExampleLabel>Manual replay demo</ExampleLabel>
         <button disabled={phase === "ready"} onClick={() => change("ready")}>
@@ -73,30 +56,28 @@ export function Replay() {
         </motion.li>
       </ol>
       <div className="retryBottom">
-        <HolidayActionBurst>
-          <button
-            className="btn primary"
-            onClick={() => change("sending")}
-            disabled={sending || done}
-          >
-            {sending ? (
-              <LoaderCircle className="motion-safe:animate-spin" size={17} />
-            ) : (
-              <RefreshCw size={17} />
-            )}
-            {done
-              ? "Replay complete"
-              : sending
-                ? "Replaying…"
-                : "Replay delivery"}
-          </button>
-        </HolidayActionBurst>
+        <button
+          className="btn primary"
+          onClick={() => change("sending")}
+          disabled={sending || done}
+        >
+          {sending ? (
+            <LoaderCircle className="motion-safe:animate-spin" size={17} />
+          ) : (
+            <RefreshCw size={17} />
+          )}
+          {done
+            ? "Replay complete"
+            : sending
+              ? "Replaying…"
+              : "Replay delivery"}
+        </button>
         <small>
           {done
             ? "Same delivery ID, new attempt."
             : "Simulation only. No request is sent."}
         </small>
       </div>
-    </motion.div>
+    </div>
   );
 }

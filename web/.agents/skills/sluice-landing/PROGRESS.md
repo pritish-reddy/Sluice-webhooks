@@ -2,12 +2,12 @@
 
 Baseline cd16fa4 on feat/frontend-redesign, clean. [Inventory and decisions](references/inventory.md) · [Gates](references/verification.md)
 
-**Next action** — Remove the seasonal diff and test both preferences.
+**Next action** — Resolve root inference warning and finish clean browser gates.
 
 | ID | State | Work and acceptance | Files | Evidence, commit or limitation |
 |---|---|---|---|---|
-| M0 Audit | VERIFIED | Record routes, initial states and production captures | inventory, tests | Production and fixture captures, see inventory |
-| M1 Cleanup | IN PROGRESS | Remove optional scene and packages. Verify saved preference ignored | app, marketing, models, npm | Compare pre-scene files with ad06ded |
+| M0 Audit | VERIFIED | Record routes, initial states and production captures | inventory, tests | ee9fb9a · production and fixture captures |
+| M1 Cleanup | IMPLEMENTED | Remove optional scene and packages. Verify saved preference ignored | app, marketing, models, npm | Full suite running in clean/ |
 | M2 Foundation | PENDING | Unify surfaces, states, interaction and focus | globals.css, ui | — |
 | M3 Navigation | PENDING | Reach every section with pointer and keyboard | nav, site.css | — |
 | M4 Hero | PENDING | Compare two compositions and exercise fallback, pause and theme | flow, mark, page | — |
@@ -26,3 +26,5 @@ Baseline cd16fa4 on feat/frontend-redesign, clean. [Inventory and decisions](ref
 
 - Captures and logs under /tmp/sluice-review. Baseline base/ used Playwright Chromium, cold localhost, no throttling. At 1440 light, LCP 204 ms, CLS 0, 749272 resource transfer bytes excluding HTML. Heading and actions stable after font load. Console suite passed.
 - Default local build stopped at production SITE_URL validation. Use process-only empty Clerk pair and site override, local API and CI mode as in a clean anonymous build. Leave private files untouched. Real sessions, webhooks and deployment outside local evidence.
+
+- M1 removed all eight seasonal models, their register and five components. npm uninstall restored both manifests to ad06ded. Only regression tests reference retired preferences. The flow lights array is ordinary ribbon artwork. At 1440 light, 741208 resource bytes, LCP 104 ms and CLS 0. No change in heading or CTA coordinates across five samples. Lighthouse desktop 100 performance and 99 accessibility, heading order and tab label need attention in explorer.
