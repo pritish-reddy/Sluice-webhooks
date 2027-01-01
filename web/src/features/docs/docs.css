@@ -218,3 +218,223 @@ html[data-theme="dark"] .docFigure img {
   font-size: 13px;
   line-height: 1.5;
 }
+
+.docsSite > header > a:nth-child(2) {
+  border-left: 1px solid var(--edge);
+  padding-left: 18px;
+}
+.referenceLink {
+  color: var(--muted);
+}
+.docsNav label {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  box-shadow: 0 -26px 0 12px var(--paper);
+}
+.docsNav label:focus-within {
+  border-color: var(--focus);
+}
+.docsNav kbd {
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  padding: 1px 6px;
+  font-size: 12px;
+}
+.docsResults strong,
+.toc strong {
+  font-size: 12px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.docsResults a[aria-current] {
+  box-shadow: inset 3px 0 var(--accent);
+}
+.docsResults p {
+  color: var(--muted);
+  margin-top: 14px;
+  font-size: 13px;
+}
+.docsResults .operationHit {
+  font: 12px/1.65 var(--mono);
+  overflow-wrap: anywhere;
+}
+.docsLayout .guideCrumb {
+  font-size: 14px;
+  font-weight: 550;
+}
+.guideCrumb a,
+.docsLayout h2 a:is(:hover, :focus-visible) {
+  color: var(--accent);
+}
+.docsLayout main > section {
+  margin-top: 42px;
+}
+.docsLayout h2 span {
+  color: var(--subtle);
+  font: 18px var(--mono);
+}
+.docsLayout h2 {
+  line-height: 1.4;
+}
+.docsLayout section:target h2 span {
+  color: var(--accent);
+}
+.docsLayout main p code,
+.operation dd code {
+  padding: 2px 5px;
+  background: var(--wash);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  font-size: 0.87em;
+}
+.docsLayout main section > p {
+  color: color-mix(in srgb, var(--text) 84%, var(--muted));
+}
+.docsPager a {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 14px;
+  flex: 1;
+  justify-content: space-between;
+}
+.docsPager a:hover {
+  background: var(--wash);
+}
+.docsPager small {
+  display: block;
+  color: var(--muted);
+}
+.docsPager .ml-auto {
+  text-align: right;
+}
+.docsLayout .toc {
+  border-left: 1px solid var(--line);
+  padding-left: 12px;
+}
+.mobileOutline {
+  display: none;
+}
+.operation {
+  scroll-margin-top: 92px;
+}
+.operation summary {
+  display: grid;
+  grid-template-columns: 52px 1fr auto;
+  align-items: baseline;
+  gap: 8px;
+}
+.operation summary code {
+  min-width: 0;
+}
+.operation summary span::after {
+  content: " ＋";
+  color: var(--muted);
+}
+.operation[open] summary span::after {
+  content: " −";
+}
+.operation[open] {
+  border-color: var(--edge);
+  box-shadow: 0 5px 15px #22238509;
+}
+.operation[data-method="POST"] b {
+  color: var(--ok);
+}
+.operation[data-method="DELETE"] b {
+  color: var(--bad);
+}
+.operation[data-method="PATCH"] b {
+  color: var(--warn);
+}
+.operation dl {
+  margin: 12px 0;
+}
+.operation dl > div {
+  display: flex;
+  gap: 12px;
+  padding-block: 12px;
+  border-top: 1px solid var(--line);
+}
+.operation dt {
+  flex: 0 0 80px;
+  font-weight: 560;
+}
+.operation dd {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+@media (max-width: 1160px) {
+  .mobileOutline {
+    display: block;
+    padding: 12px 16px;
+    background: var(--wash);
+    border-radius: 8px;
+    font-size: 14px;
+  }
+  .mobileOutline a {
+    display: block;
+    margin-top: 12px;
+    color: var(--accent);
+  }
+}
+@media (max-width: 800px) {
+  .referenceLink {
+    display: none;
+  }
+  .docsNav label {
+    position: static;
+    box-shadow: none;
+  }
+  .docsPager {
+    flex-direction: column;
+    gap: 10px;
+  }
+  .docsPager .ml-auto {
+    margin: 0;
+  }
+  .docsLayout main > section {
+    margin-top: 28px;
+  }
+  .operation summary {
+    font-size: 12px;
+    gap: 4px;
+  }
+  .operation {
+    padding: 12px 9px;
+  }
+}
+@media (max-width: 360px) {
+  .docsSite > header {
+    gap: 7px;
+    padding: 0 3%;
+  }
+  .docsSite > header .btn svg {
+    display: none;
+  }
+}
+.guideNote {
+  padding: 16px 18px;
+  border-left: 3px solid var(--accent);
+  background:var(--wash);
+}
+.guideStep {
+  font: 600 15px var(--mono);
+  color:var(--accent);
+  display:inline-grid;
+  place-items:center;
+  width:30px;
+  height:30px;
+  border:1px solid var(--line);
+  border-radius:50%;
+  background:var(--tint);
+  vertical-align:middle;
+  margin-right:5px;
+}
+@media(min-width:801px) {
+  .docsLayout [data-guide="quickstart"] section { padding-left:44px; }
+  .guideStep { margin-left:-44px; }
+}

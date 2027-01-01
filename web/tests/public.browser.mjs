@@ -258,6 +258,20 @@ try {
   }
   await page.goto(base + "/docs/reference");
   assert.equal(await page.locator(".operation").count(), 29);
+  await page.keyboard.press("Control+k");
+  const search = page.getByRole("searchbox");
+  assert.ok(await search.evaluate(n => n === document.activeElement));
+  await search.fill("missing-guide-xyz");
+  await page.getByText(/No matching guides/).waitFor();
+  await search.press("Escape");
+  assert.equal(await search.inputValue(), "");
+  await search.fill("POST /v1/events");
+  await search.press("Enter");
+  await page.waitForURL("**/reference#post-v1-events");
+  await page.locator("#post-v1-events[open]").waitFor();
+  await page.reload();
+  await page.locator("#post-v1-events[open]").waitFor();
+  await shot(page,"operation");
   await page.goto(base + "/dashboard", { waitUntil: "domcontentloaded" });
   await page.waitForURL("**/sign-in**");
   for (const width of [1440, 390]) {

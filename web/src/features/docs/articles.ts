@@ -402,3 +402,7 @@ export const articles: Article[] = [
 export function docUrl(slug: string) {
   return slug ? "/docs/" + slug : "/docs";
 }
+
+export function operationId(method:string, path:string){
+ return (method+path).toLowerCase().replace(/[{}]/g,"").replaceAll("/","-");
+}

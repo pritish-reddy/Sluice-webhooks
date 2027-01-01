@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowRight } from "lucide-react";
-import { articles, docUrl } from "@/features/docs/articles";
+import { articles, docUrl, operationId } from "@/features/docs/articles";
 import figures from "@/features/docs/figures.json";
 import operations from "@/features/docs/reference.json";
 import { Code, PublisherCode } from "@/components/ui/code";
@@ -37,7 +37,12 @@ export async function generateMetadata(props: Props) {
 function Reference() {
   return operations.map(
     ({ method, path, status, workspace, input, output, query }) => (
-      <details className="operation" key={method + path}>
+      <details
+        className="operation"
+        id={operationId(method, path)}
+        data-method={method}
+        key={method + path}
+      >
         <summary>
           <b>{method}</b> <code>{path}</code> <span>{status}</span>
         </summary>
@@ -49,17 +54,27 @@ function Reference() {
               : "Session bearer"}
           {workspace ? " + X-Workspace-Id" : ""}
         </p>
-        {[
-          ["Query", query],
-          ["JSON body", input],
-          ["Response", output],
-        ].map(([label, fields]) =>
-          Array.isArray(fields) && fields.length > 0 ? (
-            <p key={String(label)}>
-              {label} · <code>{fields.join(", ")}</code>
-            </p>
-          ) : null,
-        )}
+        <dl>
+          {[
+            ["Query", query],
+            ["JSON body", input],
+            ["Response", output],
+          ].map(([label, fields]) =>
+            Array.isArray(fields) && fields.length > 0 ? (
+              <div key={String(label)}>
+                <dt>{label}</dt>
+                <dd>
+                  {fields.map((field) => (
+                    <code key={field}>{field}</code>
+                  ))}
+                </dd>
+              </div>
+            ) : null,
+          )}
+        </dl>
+        <a className="link" href={"#" + operationId(method, path)}>
+          Link to operation
+        </a>
       </details>
     ),
   );
@@ -76,10 +91,20 @@ export default async function Docs(props: Props) {
   const images = figures[a.slug as keyof typeof figures] ?? [];
   return (
     <>
-      <main>
-        <p className="eyebrow">{a.group}</p>
+      <main data-guide={a.slug}>
+        <p className="guideCrumb">
+          <Link href="/docs">Docs</Link> / {a.group}
+        </p>
         <h1>{a.title}</h1>
         <p className="intro">{a.intro}</p>
+        <details className="mobileOutline">
+          <summary>On this page</summary>
+          {a.sections.map(([title], j) => (
+            <a key={title} href={"#section-" + j}>
+              {title}
+            </a>
+          ))}
+        </details>
         {a.slug === "reference" && (
           <p>
             API base <code>{apiBase()}</code>
@@ -87,8 +112,19 @@ export default async function Docs(props: Props) {
         )}
         {a.sections.map(([title, body, special], j) => (
           <section key={title} id={"section-" + j}>
-            <h2>{title}</h2>
-            <p>{body}</p>
+            <h2>
+              <a href={"#section-" + j}>
+                {a.slug==="quickstart" ? <><b className="guideStep">{j+1}</b> {title.replace(/^\d+\. /,"")}</> : title}
+                <span aria-hidden> #</span>
+              </a>
+            </h2>
+            <p className={["Reconcile first","If the request times out","Outcome unknown","Store the one-time value","Preserve the original bytes"].includes(title) ? "guideNote" : undefined}>
+              {body
+                .split(
+                  /(SLUICE_API_KEY|X-Workspace-Id|document\.completed|(?:GET|POST|PATCH|DELETE) \/[\w/{}-]+)/g,
+                )
+                .map((part, k) => (k % 2 ? <code key={k}>{part}</code> : part))}
+            </p>
             {special === "publish" ? (
               <PublisherCode />
             ) : special === "verify" ? (
@@ -116,12 +152,18 @@ export default async function Docs(props: Props) {
           {i > 0 && (
             <Link href={docUrl(articles[i - 1].slug)}>
               <ArrowLeft size={16} />
-              {articles[i - 1].title}
+              <span>
+                <small>Previous</small>
+                {articles[i - 1].title}
+              </span>
             </Link>
           )}
           {i + 1 < articles.length && (
             <Link className="ml-auto" href={docUrl(articles[i + 1].slug)}>
-              {articles[i + 1].title}
+              <span>
+                <small>Next</small>
+                {articles[i + 1].title}
+              </span>
               <ArrowRight size={16} />
             </Link>
           )}
