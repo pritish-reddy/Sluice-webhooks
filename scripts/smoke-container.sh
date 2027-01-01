@@ -141,8 +141,8 @@ ALTER DEFAULT PRIVILEGES REVOKE ALL ON TABLES FROM PUBLIC, anon, authenticated, 
 ALTER DEFAULT PRIVILEGES REVOKE ALL ON SEQUENCES FROM PUBLIC, anon, authenticated, service_role;
 SQL
 migrate sh -ec 'alembic upgrade head && alembic current --check-heads && alembic check'
-[[ $(sql <<<"SELECT version_num FROM sluice.alembic_version") == 0002 ]]
-[[ $(sql <<<"SELECT count(*) FROM pg_tables WHERE schemaname='sluice'") == 13 ]]
+[[ $(sql <<<"SELECT version_num FROM sluice.alembic_version") == 0003 ]]
+[[ $(sql <<<"SELECT count(*) FROM pg_tables WHERE schemaname='sluice'") == 14 ]]
 [[ $(sql <<<"SELECT count(*) FROM pg_tables WHERE schemaname='public'") == 0 ]]
 sql <<'SQL'
 SET ROLE sluice_migrate;
