@@ -1,0 +1,15 @@
+# Verification and handoff
+
+Follow actual repository commands and src/sluice/AGENTS.md. In the backend worktree root use uv lock --check, uv sync --locked, uv run --locked ruff check ., uv run --locked ruff format --check ., uv run --locked mypy src, uv run --locked pytest -q, coverage and pre-commit. Run integration suite against verified disposable PostgreSQL. Test PostgreSQL 17 and 18 using repository CI scripts when safe in the isolated worktree; inspect scripts for ports and environment assumptions and adapt invocations to avoid contention. Verify the migration from previous head and fresh database, alembic check, backward compatibility and safely scoped reverse/reapply in disposable targets only. Document downgrade data consequences and never downgrade live data.
+
+Test actual failure windows:
+- rollback before commit; commit before API response; crash before claim; crash after claim before send; receiver commits then loses response; crash after network success before result commit; crash after result commit.
+- concurrent claims, duplicate messages/jobs, expired leases, stale completion, concurrent replay, duplicate publisher key, wrong tenant, key revoked, endpoint URL/secret changed.
+- retryable HTTP status, Retry-After, permanent errors, unknown timeout, exhausting count/age, redrive, shutdown, database outage and recovery.
+- direct default remains unchanged: API schemas, status codes, membership/key restrictions, endpoint test, manual replay, history/analytics, existing frontend assumptions. Compare OpenAPI and actual HTTP responses; no web writes. Run relevant existing contract tests unchanged where possible, add independent tests and do not weaken assertions.
+- no held database transaction during HTTP, no leaked sessions, no unbounded gather, no automatic retry of arbitrary URLs, no private payload logs.
+- verify /health and /ready semantics; worker readiness and drain separately.
+
+Benchmark against a controlled synthetic local receiver under comparable conditions and commit only scripts/configs with no secrets, plus reproducible documented results. Compare direct vs opt-in worker mode acceptance p50/p95/p99, completed delivery throughput, queue age/drain time, failure rate, retries, hardware, pool connections, concurrency and workload. Include slow and failing receiver, burst, multiple workers and noisy neighbor. Report measured values only. Separate acceptance from execution. No public load testing.
+
+Before push inspect explicit staged paths and Git diff relative to baseline. Check no web/ diff, no credentials or production changes. Preserve unrelated staged files. At handoff report branch/base/head/remote, changed files, migrations, settings and defaults, worker invocation, retry and recovery policy, security constraints, exact verified and skipped tests, benchmark evidence, residual risks, frontend integration decisions and remaining roadmap. No claim of deployed readiness without coordinated frontend review and production promotion.

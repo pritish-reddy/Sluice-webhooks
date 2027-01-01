@@ -82,6 +82,7 @@ class Settings(BaseSettings):
     )
 
     webhook_encryption_key: SecretStr | None = Field(default=None, repr=False)
+    webhook_delivery_mode: Literal["direct", "worker"] = "direct"
     webhook_destinations: tuple[str, ...] = Field(default=(), max_length=100)
     webhook_max_endpoints: int = Field(default=10, ge=1, le=50)
     webhook_requests_per_minute: int = Field(default=30, ge=1, le=600)
@@ -89,6 +90,18 @@ class Settings(BaseSettings):
     webhook_timeout: float = Field(default=5, gt=0, le=15)
     webhook_body_limit: int = Field(default=65536, ge=1024, le=524288)
     webhook_response_limit: int = Field(default=8192, ge=1, le=65536)
+    webhook_max_attempts: int = Field(default=6, ge=1, le=20)
+    webhook_max_age_seconds: int = Field(default=86400, ge=60, le=604800)
+    webhook_retry_base_seconds: float = Field(default=2.0, gt=0, le=300)
+    webhook_retry_max_seconds: float = Field(default=3600.0, gt=0, le=86400)
+    webhook_retry_unknown_outcomes: bool = False
+    webhook_worker_batch_size: int = Field(default=10, ge=1, le=100)
+    webhook_worker_concurrency: int = Field(default=4, ge=1, le=32)
+    webhook_worker_poll_interval: float = Field(default=0.5, ge=0.05, le=30)
+    webhook_worker_poll_max_interval: float = Field(default=5.0, ge=0.1, le=60)
+    webhook_worker_lease_seconds: float = Field(default=30.0, ge=5, le=300)
+    webhook_worker_recovery_interval: float = Field(default=5.0, ge=0.5, le=60)
+    webhook_worker_shutdown_timeout: float = Field(default=20.0, ge=1, le=120)
 
     database_url: SecretStr = Field(validation_alias="DATABASE_URL", repr=False)
     database_pool_size: int = Field(5, ge=1, le=100, validation_alias="DATABASE_POOL_SIZE")
@@ -139,6 +152,18 @@ class Settings(BaseSettings):
     def validate_debug(self) -> Self:
         if self.environment == "production" and self.debug:
             raise ValueError("Debug mode is forbidden in production")
+        return self
+
+    @model_validator(mode="after")
+    def validate_worker(self) -> Self:
+        if self.webhook_worker_poll_max_interval < self.webhook_worker_poll_interval:
+            raise ValueError(
+                "webhook_worker_poll_max_interval must be >= webhook_worker_poll_interval"
+            )
+        if self.webhook_worker_lease_seconds < self.webhook_timeout + 5:
+            raise ValueError("webhook_worker_lease_seconds must be >= webhook_timeout + 5")
+        if self.webhook_retry_max_seconds < self.webhook_retry_base_seconds:
+            raise ValueError("webhook_retry_max_seconds must be >= webhook_retry_base_seconds")
         return self
 
     @field_validator("cors_allowed_origins", "clerk_authorized_parties", mode="before")

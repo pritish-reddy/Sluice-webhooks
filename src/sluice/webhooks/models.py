@@ -160,6 +160,7 @@ class Delivery(Base):
         Index(None, "workspace_id", "application_id", "endpoint_id"),
         Index(None, "workspace_id", "created_at", "public_id"),
         UniqueConstraint("event_id", "endpoint_id", name="uq_event_endpoint_delivery"),
+        UniqueConstraint("workspace_id", "application_id", "id", name="uq_delivery_application"),
     )
     id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
     public_id: Mapped[UUID] = mapped_column(unique=True, server_default=func.gen_random_uuid())
@@ -202,3 +203,74 @@ class Attempt(Base):
     replayed_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("users.id"))
     reason: Mapped[str | None] = mapped_column(String(255))
     signed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class DeliveryJob(Base):
+    __tablename__ = "delivery_jobs"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["workspace_id", "application_id", "delivery_id"],
+            ["deliveries.workspace_id", "deliveries.application_id", "deliveries.id"],
+        ),
+        ForeignKeyConstraint(
+            ["workspace_id", "application_id", "endpoint_id"],
+            ["endpoints.workspace_id", "endpoints.application_id", "endpoints.id"],
+        ),
+        CheckConstraint(
+            "status IN ('queued','leased','succeeded','quarantined','cancelled')",
+            name="state",
+        ),
+        CheckConstraint(
+            "attempt_limit >= 1 AND attempts_used >= 0 AND generation >= 0 AND redrive_count >= 0",
+            name="counts",
+        ),
+        CheckConstraint(
+            "(status = 'leased' AND lease_owner IS NOT NULL AND lease_token IS NOT NULL "
+            "AND lease_expires_at IS NOT NULL) OR "
+            "(status <> 'leased' AND lease_owner IS NULL AND lease_token IS NULL "
+            "AND lease_expires_at IS NULL)",
+            name="lease",
+        ),
+        Index(
+            "ix_delivery_jobs_due",
+            "next_run_at",
+            "workspace_id",
+            "endpoint_id",
+            "id",
+            postgresql_where=text("status = 'queued'"),
+        ),
+        Index(
+            "ix_delivery_jobs_lease_expiry",
+            "lease_expires_at",
+            "id",
+            postgresql_where=text("status = 'leased'"),
+        ),
+        Index("ix_delivery_jobs_workspace_status", "workspace_id", "status", "next_run_at"),
+        Index("ix_delivery_jobs_endpoint_status", "endpoint_id", "status"),
+    )
+    id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
+    public_id: Mapped[UUID] = mapped_column(unique=True, server_default=func.gen_random_uuid())
+    workspace_id: Mapped[int] = mapped_column(BigInteger)
+    application_id: Mapped[int] = mapped_column(BigInteger)
+    delivery_id: Mapped[int] = mapped_column(BigInteger, unique=True)
+    endpoint_id: Mapped[int] = mapped_column(BigInteger)
+    status: Mapped[str] = mapped_column(String(30), server_default="queued")
+    attempt_limit: Mapped[int] = mapped_column(Integer, server_default="6")
+    attempts_used: Mapped[int] = mapped_column(Integer, server_default="0")
+    generation: Mapped[int] = mapped_column(Integer, server_default="0")
+    next_run_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    lease_owner: Mapped[str | None] = mapped_column(String(128))
+    lease_token: Mapped[UUID | None] = mapped_column()
+    lease_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_error_code: Mapped[str | None] = mapped_column(String(100))
+    quarantined_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    quarantine_reason: Mapped[str | None] = mapped_column(String(100))
+    redrive_count: Mapped[int] = mapped_column(Integer, server_default="0")
+    last_redriven_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_redriven_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("users.id"))
+    last_redrive_reason: Mapped[str | None] = mapped_column(String(255))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
