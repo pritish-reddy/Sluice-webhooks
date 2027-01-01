@@ -92,6 +92,9 @@ class Settings(BaseSettings):
     webhook_response_limit: int = Field(default=8192, ge=1, le=65536)
     webhook_max_attempts: int = Field(default=6, ge=1, le=20)
     webhook_max_age_seconds: int = Field(default=86400, ge=60, le=604800)
+    webhook_retry_base_seconds: float = Field(default=2.0, gt=0, le=300)
+    webhook_retry_max_seconds: float = Field(default=3600.0, gt=0, le=86400)
+    webhook_retry_unknown_outcomes: bool = False
     webhook_worker_batch_size: int = Field(default=10, ge=1, le=100)
     webhook_worker_concurrency: int = Field(default=4, ge=1, le=32)
     webhook_worker_poll_interval: float = Field(default=0.5, ge=0.05, le=30)
@@ -159,6 +162,8 @@ class Settings(BaseSettings):
             )
         if self.webhook_worker_lease_seconds < self.webhook_timeout + 5:
             raise ValueError("webhook_worker_lease_seconds must be >= webhook_timeout + 5")
+        if self.webhook_retry_max_seconds < self.webhook_retry_base_seconds:
+            raise ValueError("webhook_retry_max_seconds must be >= webhook_retry_base_seconds")
         return self
 
     @field_validator("cors_allowed_origins", "clerk_authorized_parties", mode="before")

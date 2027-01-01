@@ -7,11 +7,12 @@ Invoke with: ``python -m sluice.webhooks.worker run``
 import argparse
 import asyncio
 import os
+import random
 import signal
 import socket
 import time
 from datetime import UTC, datetime
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import structlog
 
@@ -21,10 +22,13 @@ from sluice.db.engine import Database
 from sluice.webhooks.queue import (
     ClaimedJob,
     FinalizeDecision,
+    RedriveError,
     claim_due_jobs,
     finalize_job,
     recover_expired_leases,
+    redrive_job,
 )
+from sluice.webhooks.retry import RetryPolicy, classify_outcome
 from sluice.webhooks.transport import Outbound, Outcome
 
 logger = structlog.get_logger("sluice.worker")
@@ -45,11 +49,15 @@ class DeliveryWorker:
         outbound: Outbound,
         *,
         worker_id: str | None = None,
+        retry_policy: RetryPolicy | None = None,
+        rng: random.Random | None = None,
     ) -> None:
         self.settings = settings
         self.database = database
         self.outbound = outbound
         self.worker_id = worker_id or default_worker_id()
+        self.retry_policy = retry_policy or RetryPolicy.from_settings(settings)
+        self._rng = rng
         self._stop_event = asyncio.Event()
         self._sem = asyncio.Semaphore(settings.webhook_worker_concurrency)
         self._inflight: set[asyncio.Task[None]] = set()
@@ -64,8 +72,15 @@ class DeliveryWorker:
         self._stop_event.set()
 
     def _decide(self, claimed: ClaimedJob, outcome: Outcome) -> FinalizeDecision | None:
-        del claimed, outcome
-        return None
+        return classify_outcome(
+            outcome,
+            attempt_number=claimed.attempt_number,
+            attempt_limit=claimed.attempt_limit,
+            now=datetime.now(UTC),
+            expires_at=claimed.expires_at,
+            policy=self.retry_policy,
+            rng=self._rng,
+        )
 
     async def _execute(self, claimed: ClaimedJob) -> None:
         try:
@@ -220,15 +235,60 @@ async def _run_cli(settings: Settings) -> None:
         await database.engine.dispose()
 
 
+async def _redrive_cli(
+    settings: Settings,
+    *,
+    workspace_id: UUID,
+    delivery_id: UUID,
+    reason: str,
+    extra_attempts: int,
+) -> int:
+    configure_structlog(settings)
+    database = await asyncio.to_thread(Database, settings)
+    outbound = await asyncio.to_thread(Outbound, settings)
+    try:
+        uid = await redrive_job(
+            database,
+            outbound,
+            workspace_public_id=workspace_id,
+            delivery_public_id=delivery_id,
+            reason=reason,
+            extra_attempts=extra_attempts,
+            max_age_seconds=settings.webhook_max_age_seconds,
+        )
+        print(f"Redriven delivery {uid}")
+        return 0
+    except RedriveError as exc:
+        print(f"Redrive refused: {exc}")
+        return 1
+    finally:
+        await database.engine.dispose()
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="sluice-worker", description="Sluice delivery worker")
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("run", help="Start the independent delivery worker loop")
+    redrive = sub.add_parser("redrive", help="Re-queue a quarantined delivery job")
+    redrive.add_argument("--workspace-id", type=UUID, required=True)
+    redrive.add_argument("--delivery-id", type=UUID, required=True)
+    redrive.add_argument("--reason", required=True)
+    redrive.add_argument("--extra-attempts", type=int, default=1)
     args = parser.parse_args(argv)
+    settings = Settings()
     if args.command == "run":
-        settings = Settings()
         asyncio.run(_run_cli(settings))
         return 0
+    if args.command == "redrive":
+        return asyncio.run(
+            _redrive_cli(
+                settings,
+                workspace_id=args.workspace_id,
+                delivery_id=args.delivery_id,
+                reason=args.reason,
+                extra_attempts=args.extra_attempts,
+            )
+        )
     return 2
 
 

@@ -446,3 +446,112 @@ async def recover_expired_leases(db: Database, *, batch_size: int = 50) -> int:
                 generation=job.generation,
             )
     return recovered
+
+
+class RedriveError(Exception):
+    """Safe domain error raised when a job cannot be redriven."""
+
+
+async def redrive_job(
+    db: Database,
+    out: Outbound,
+    *,
+    workspace_public_id: UUID,
+    delivery_public_id: UUID,
+    reason: str,
+    actor_user_id: int | None = None,
+    extra_attempts: int = 1,
+    max_age_seconds: int = 86400,
+) -> UUID:
+    """Re-queue a quarantined delivery job with fresh execution ownership and history intact.
+
+    Preserves the same delivery UUID and all prior attempts. Rejects queued, leased,
+    succeeded or policy-ineligible destinations.
+    """
+    clean_reason = reason.strip()
+    if not clean_reason or len(clean_reason) > 255:
+        raise RedriveError("invalid_reason")
+    if extra_attempts < 1 or extra_attempts > 10:
+        raise RedriveError("invalid_extra_attempts")
+
+    from sluice.workspaces.models import Workspace
+
+    async with db.sessions.begin() as session:
+        db_now = await session.scalar(select(func.now()))
+        assert db_now is not None
+        workspace_id = await session.scalar(
+            select(Workspace.id).where(Workspace.public_id == workspace_public_id)
+        )
+        if workspace_id is None:
+            raise RedriveError("workspace_not_found")
+        delivery_id = await session.scalar(
+            select(Delivery.id).where(
+                Delivery.workspace_id == workspace_id,
+                Delivery.public_id == delivery_public_id,
+            )
+        )
+        if delivery_id is None:
+            raise RedriveError("delivery_not_found")
+
+        # Shared lock order: DeliveryJob first, then Delivery.
+        job = await session.scalar(
+            select(DeliveryJob)
+            .where(
+                DeliveryJob.workspace_id == workspace_id,
+                DeliveryJob.delivery_id == delivery_id,
+            )
+            .with_for_update()
+        )
+        if job is None:
+            raise RedriveError("job_not_found")
+        if job.status != "quarantined":
+            raise RedriveError("job_not_quarantined")
+
+        row = (
+            await session.execute(
+                select(Delivery, Endpoint, Application.is_active)
+                .select_from(Delivery)
+                .join(Endpoint, Endpoint.id == Delivery.endpoint_id)
+                .join(Application, Application.id == Delivery.application_id)
+                .where(
+                    Delivery.workspace_id == workspace_id,
+                    Delivery.id == delivery_id,
+                )
+                .with_for_update(of=Delivery)
+            )
+        ).one_or_none()
+        if row is None:
+            raise RedriveError("delivery_not_found")
+        delivery, ep, active = row
+        if delivery.status not in {"failed", "unknown"}:
+            raise RedriveError("delivery_ineligible")
+        key, refusal = await _load_signing_key(session, delivery, ep, active, out)
+        if key is None:
+            raise RedriveError(refusal or "destination_ineligible")
+
+        job.status = "queued"
+        job.generation += 1
+        job.attempt_limit = job.attempts_used + extra_attempts
+        job.next_run_at = db_now
+        job.expires_at = db_now + timedelta(seconds=max_age_seconds)
+        job.quarantined_at = None
+        job.quarantine_reason = None
+        job.last_error_code = None
+        job.redrive_count += 1
+        job.last_redriven_at = db_now
+        job.last_redriven_by = actor_user_id
+        job.last_redrive_reason = clean_reason
+        job.updated_at = db_now
+
+        delivery.next_retry_at = db_now
+        delivery.updated_at = db_now
+
+        logger.info(
+            "job.redriven",
+            delivery_id=str(delivery.public_id),
+            generation=job.generation,
+            redrive_count=job.redrive_count,
+            extra_attempts=extra_attempts,
+            actor_user_id=actor_user_id,
+        )
+        return delivery.public_id

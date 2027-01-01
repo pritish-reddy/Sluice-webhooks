@@ -30,6 +30,7 @@ class Outcome:
     status: str
     code: int | None = None
     failure: str | None = None
+    retry_after: str | None = None
 
 
 def public(ip: str) -> bool:
@@ -247,6 +248,12 @@ class Outbound:
                 ) as client:
                     response = await client.send(request, stream=True)
                     code = response.status_code
+                    raw_retry_after = response.headers.get("retry-after")
+                    retry_after = (
+                        raw_retry_after[:128]
+                        if raw_retry_after and len(raw_retry_after) <= 128
+                        else None
+                    )
                     try:
                         size = 0
                         async for chunk in response.aiter_raw():
@@ -256,13 +263,14 @@ class Outbound:
                                     "delivered" if 200 <= code < 300 else "failed",
                                     code,
                                     "response_too_large",
+                                    retry_after if not (200 <= code < 300) else None,
                                 )
                     finally:
                         await response.aclose()
                     return (
                         Outcome("delivered", code)
                         if 200 <= code < 300
-                        else Outcome("failed", code, "http_error")
+                        else Outcome("failed", code, "http_error", retry_after)
                     )
         except Blocked:
             return Outcome("failed", failure="destination_blocked")
