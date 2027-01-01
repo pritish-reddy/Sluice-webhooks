@@ -14,9 +14,10 @@ import {
   date,
   Validation,
 } from "../dashboard/shared";
+import Link from "next/link";
 import { keyState } from "@/lib/resources";
 export default function Keys() {
-  const { api, owner } = useWorkspace();
+  const { api, owner, workspace } = useWorkspace();
   const q = usePages(["keys"], api.keys, owner);
   if (!owner)
     return (
@@ -48,6 +49,10 @@ export default function Keys() {
             };
           }}
         >
+          <p>
+            Issue a publisher credential for <strong>{workspace.name}</strong>.
+            This key can publish to applications in this workspace.
+          </p>
           <label>
             Name
             <input
@@ -66,6 +71,12 @@ export default function Keys() {
           </p>
         </Action>
       </Heading>
+      <div className="hint row">
+        <span>Only prefixes are available after the first reveal.</span>
+        <Link className="link" href="/docs/keys">
+          Key rotation guide →
+        </Link>
+      </div>
       <Result q={q}>
         {q.items.length ? (
           <Grid
@@ -103,8 +114,12 @@ export default function Keys() {
                         return { message: "Publisher key revoked." };
                       }}
                     >
-                      Revoke {k.name}? Subsequent requests using this key will
-                      fail immediately. This cannot be undone.
+                      <p>
+                        Revoke <strong>{k.name}</strong> (
+                        <code>{k.key_prefix}…</code>) in {workspace.name}?
+                        Subsequent requests using this key will fail
+                        immediately. This cannot be undone.
+                      </p>
                     </Action>
                   ) : (
                     "—"

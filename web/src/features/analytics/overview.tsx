@@ -77,7 +77,12 @@ function Guide() {
   ] as const;
   return (
     <details className="panel" open={!test}>
-      <summary className="font-semibold">First webhook checklist</summary>
+      <summary className="font-semibold">
+        First webhook checklist{" "}
+        <span className="checklistCount">
+          {steps.filter(([, , done]) => done).length} of {steps.length} checked
+        </span>
+      </summary>
       <p className="muted my-3">
         Based on loaded records and the newest enabled endpoint in the selected
         application. Open the final step to review the outcome.
@@ -97,7 +102,12 @@ function Guide() {
         </label>
       )}
       {steps.map(([label, path, done]) => (
-        <Link className="todo" key={label} href={base + "/" + path}>
+        <Link
+          className="todo"
+          data-complete={done}
+          key={label}
+          href={base + "/" + path}
+        >
           {done ? (
             <CheckCircle2 aria-label="Complete" size={17} />
           ) : (
@@ -179,7 +189,11 @@ export default function Overview() {
                 ["Avg. duration", duration(d.average_duration_ms)],
                 ["Max. duration", duration(d.max_duration_ms)],
               ].map(([title, value]) => (
-                <div className="metric" key={title}>
+                <div
+                  className="metric"
+                  data-metric={value === 0 ? undefined : title}
+                  key={title}
+                >
                   <dt>{title}</dt>
                   <dd>
                     <b>{value.toLocaleString("en")}</b>
@@ -188,7 +202,12 @@ export default function Overview() {
               ))}
             </dl>
             <section className="panel">
-              <h2>Delivery trends</h2>
+              <div className="row">
+                <h2>Delivery trends</h2>
+                <span className="muted">
+                  UTC · {days === 1 ? "Today" : "Last " + days + " days"}
+                </span>
+              </div>
               {d.series.length ? (
                 <Trend data={d} />
               ) : (
@@ -215,7 +234,11 @@ export default function Overview() {
                   <section key={path} className="panel">
                     <div className="row mb-3">
                       <h2>{events ? "Recent events" : "Recent failures"}</h2>
-                      <Link className="link" href={base + "/" + path}>
+                      <Link
+                        className="link"
+                        aria-label={"View all " + path}
+                        href={base + "/" + path}
+                      >
                         View all
                       </Link>
                     </div>
@@ -232,6 +255,12 @@ export default function Overview() {
                               {date(e.created_at)}
                             </small>
                           </div>
+                          {"attempt_count" in e && (
+                            <span className="failureCount">
+                              {e.attempt_count}{" "}
+                              {e.attempt_count === 1 ? "attempt" : "attempts"}
+                            </span>
+                          )}
                           <ArrowRight size={15} className="ml-auto" />
                         </Link>
                       ))

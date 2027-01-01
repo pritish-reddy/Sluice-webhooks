@@ -583,3 +583,19 @@
 @media(max-width:360px){
   .mobileRow .brand { display:none; }
 }
+.metrics { overflow:clip; }
+.metric { padding:14px 18px; gap:4px; }
+.metric[data-metric="Failed"] b, .failureCount { color:var(--bad); }
+.metric[data-metric="Successful"] b,.todo[data-complete=true] svg:first-child { color:var(--ok); }
+.metric[data-metric="Incomplete"] b { color:var(--unknown); }
+.metric[data-metric="Success rate"] { background:color-mix(in srgb,var(--tint) 50%,var(--paper)); }
+.console figure figcaption,.checklistCount,.failureCount { font-size:12px; }
+.checklistCount { color:var(--accent); margin-left:12px; }
+.console details > summary { padding-block:6px; color:var(--accent); }
+.console details[open] > summary { margin-bottom:6px; }
+.console figure table { margin:12px 0; }
+.roleLabel { font-weight:600; text-transform:capitalize; color:var(--accent); }
+.workspaceDetails .panel { padding:20px; }
+.workspaceDetails .facts { grid-template-columns:minmax(0,1fr); gap:4px; }
+.workspaceDetails dt { margin-top:4px; }
+@media(max-width:480px){ .metric { padding:12px; } }

@@ -155,6 +155,7 @@ const empty = {
 try {
   const page = await browser.newPage();
   const issues = observe(page);
+  const windows=[];
   let noWorkspace = true,
     bad = false,
     slow = false,
@@ -197,12 +198,16 @@ try {
           return send({ key: "one-time-fixture" });
         }
         keysRead++;
-        return send(pageOf());
+        return send(pageOf({id:id(30),name:"Example publisher",key_prefix:"fixture",created_at:now,revoked_at:null,expires_at:null,last_used_at:null}));
       }
+      if (path.endsWith("/members")) return send(pageOf({id:id(9),full_name:"Demo user",role:"owner",joined_at:now}));
       return send(ws.find((w) => path.endsWith(w.id)));
     }
     assert.ok([alpha, beta].includes(scoped));
-    if (path === "/overview") return send(scoped === alpha ? summary : empty);
+    if (path === "/overview") {
+      windows.push(url.searchParams.get("days"));
+      return send(scoped === alpha ? summary : empty);
+    }
     if (path === "/applications") {
       if (bad)
         return route.fulfill({
@@ -269,6 +274,12 @@ try {
   await click("Toggle theme");
   await page.waitForTimeout(250);
   await shot(page, "dark");
+  await page.getByLabel("Date range").selectOption("30");
+  await page.locator(".recharts-surface").first().waitFor();
+  assert.equal(windows.at(-1),"30");
+  await page.getByText("View trend data by date").click();
+  assert.equal(await page.locator("figure tbody tr").count(),series.length);
+  await shot(page,"trendData");
   await page.keyboard.press("Control+k");
   await page.getByRole("dialog").waitFor();
   const find=page.getByLabel("Find a page");
@@ -349,7 +360,15 @@ try {
   await click("Generate examples");
   await page.locator(".codeBlock").waitFor();
   await shot(page, "playground");
+  await go(root+"/workspace");
+  await see("Members");
+  await see("Demo user (you)");
+  await shot(page,"workspace");
   await go(root + "/api-keys");
+  await click("Revoke key");
+  await page.getByRole("dialog").getByText(/cannot be undone/).waitFor();
+  await shot(page,"revoke");
+  await page.keyboard.press("Escape");
   await click("Create key");
   await page.locator('[name="name"]').fill("Fixture");
   await page.locator('button[type="submit"]').click();
@@ -383,6 +402,7 @@ try {
   await page.getByRole("button", { name: /Studio.*member/i }).click();
   await see("No deliveries in this period");
   await shot(page, "empty");
+  assert.equal(await page.locator(".metric b").filter({hasText:"—"}).count(),3);
   slow = true;
   await go(root + "/applications");
   await page.waitForTimeout(120);
