@@ -4,7 +4,7 @@
 
 Check the working tree, targeted tests, changed behavior, failure case and staged diff. Review the page in a real browser for visible changes. Check the console and failed requests. Preserve unrelated tests. Avoid snapshots as the sole evidence for behavior. Store review captures outside the repository with names identifying milestone, viewport, theme and state.
 
-## Full suite at M1, M4, M6 and M8
+## Full suite at M1, M4, M9 and M14
 
 Confirm the commands against the current web README and package scripts. Use npm in web/. Run `npm ci` for a clean baseline and when validating lockfile changes. Preserve local configuration. Stop only project servers you started before building. Run these checks individually and record actual outcomes.
 
@@ -36,4 +36,4 @@ Report missing dependencies or configuration precisely. Keep local synthetic che
 
 ## Final report
 
-Identify the starting revision and last local commit. Compare the branch changes to that baseline with Git name-status including renames. Account for uncommitted changes separately. List every deleted path, every modified component and other changed files. Include dependency decisions, external asset credits, exact command results, build warnings, visual findings, accessibility checks, screenshot locations and unresolved limitations. Verify the implementation diff is confined to web/. Distinguish original working-tree edits from this work. No push or deployment.
+Identify the starting revision and last local commit. Compare the branch changes to that baseline with Git name-status including renames. Account for uncommitted changes separately. List every deleted path, every modified component and other changed files. Include dependency decisions, external asset credits, exact command results, build warnings, visual findings, accessibility checks, screenshot locations and unresolved limitations. Verify the implementation diff is confined to web/. Distinguish original working-tree edits from this work. Follow the authorized batch push cadence. No deployment.

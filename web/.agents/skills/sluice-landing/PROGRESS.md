@@ -1,21 +1,28 @@
-# Sluice landing checkpoint
+# Sluice frontend checkpoint
 
-**Status** — Ready for baseline inspection. No implementation or tests have been run by this package.
+Baseline cd16fa4 on feat/frontend-redesign, clean. [Inventory and decisions](references/inventory.md) · [Gates](references/verification.md)
 
-**Next action** — M0. Confirm branch, scope, current instructions and npm scripts. Record baseline failures and inspect the homepage in both themes.
+**Next action** — Remove the seasonal diff and test both preferences.
 
-| Milestone | State | Evidence or remaining work |
-| --- | --- | --- |
-| M0 · Baseline | Pending | Current checkout and browser captures |
-| M1 · Seasonal removal | Pending | Full cleanup audit and clean build |
-| M2 · Shared demo state | Pending | Deterministic transition tests |
-| M3 · Trace and inspector | Pending | Shared destination selection |
-| M4 · Publish and replay | Pending | Full scenario and reset |
-| M5 · Brand and navigation | Pending | Preserve existing routes and light/dark mode |
-| M6 · Hero | Pending | Bespoke 3D, fallback and performance |
-| M7 · Page composition | Pending | Feature explorer, closing sections and motion |
-| M8 · Release review | Pending | Evidence, diff, residual risks |
+| ID | State | Work and acceptance | Files | Evidence, commit or limitation |
+|---|---|---|---|---|
+| M0 Audit | VERIFIED | Record routes, initial states and production captures | inventory, tests | Production and fixture captures, see inventory |
+| M1 Cleanup | IN PROGRESS | Remove optional scene and packages. Verify saved preference ignored | app, marketing, models, npm | Compare pre-scene files with ad06ded |
+| M2 Foundation | PENDING | Unify surfaces, states, interaction and focus | globals.css, ui | — |
+| M3 Navigation | PENDING | Reach every section with pointer and keyboard | nav, site.css | — |
+| M4 Hero | PENDING | Compare two compositions and exercise fallback, pause and theme | flow, mark, page | — |
+| M5 Simulation | PENDING | Guard run identity, selection, replay and reset | simulation, tests | — |
+| M6 Routing | PENDING | Connect destination buttons with signed branches and acceptance | trace | — |
+| M7 Inspection | PENDING | Link the table, attempts, readouts and six features | showcase, explorer | — |
+| M8 Publisher | PENDING | Run local examples and match response ID to trace | publisher, snippets | — |
+| M9 Recovery and close | PENDING | Preserve ID and history. Verify FAQ, source and CTA | replay, page, faq | — |
+| M10 Guides | PENDING | Search, deep links, operations and mobile navigation work | app/docs, features/docs | — |
+| M11 Account | PENDING | Keep Clerk routing, unavailable state and noindex | (account), layout | — |
+| M12 Shell | PENDING | Navigate scoped views, dialogs, errors and mobile drawer | dashboard | — |
+| M13 Operations | PENDING | Inspect each feature with synthetic data and role checks | features, console tests | — |
+| M14 Final | PENDING | Complete production matrix, scope, performance and remote check | verification, progress | — |
 
-## Handoff
+## Evidence and open gates
 
-After each meaningful change update the active row and next action. At boundaries include command results, screenshot locations outside production assets, known failures and any material decisions. Identify changes by commit subject or an already existing hash. Never record credentials or private payloads. Replace this guidance with the first real handoff.
+- Captures and logs under /tmp/sluice-review. Baseline base/ used Playwright Chromium, cold localhost, no throttling. At 1440 light, LCP 204 ms, CLS 0, 749272 resource transfer bytes excluding HTML. Heading and actions stable after font load. Console suite passed.
+- Default local build stopped at production SITE_URL validation. Use process-only empty Clerk pair and site override, local API and CI mode as in a clean anonymous build. Leave private files untouched. Real sessions, webhooks and deployment outside local evidence.

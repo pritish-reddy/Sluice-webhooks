@@ -1,4 +1,4 @@
-# M5–M7 · Design direction
+# M2–M9 · Design direction
 
 ## What belongs to Sluice
 

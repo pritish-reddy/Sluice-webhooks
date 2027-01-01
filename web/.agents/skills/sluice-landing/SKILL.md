@@ -1,18 +1,18 @@
 ---
 name: sluice-landing
-description: Implement or resume Sluice’s public landing page redesign in web/, including holiday removal, its ribbon and 3D brand mark, and the connected webhook simulation. Use for this project’s landing page milestones only.
+description: Implement or resume Sluice’s public landing page redesign in web/, including holiday removal, its ribbon and 3D brand mark, and the connected webhook simulation. Also use for guides, authentication and console milestones when authorized.
 ---
 
 # Sluice landing page
 
 ## Scope
 
-Work on the public homepage only. Keep all writes inside `web/`, including tests and the progress log. Preserve sign-in, sign-up, dashboard links, existing app functionality, documentation routes, theme behavior and the product’s actual guarantees. No changes to backend files, secrets, deployment, protected pages or API behavior. Shared layout edits are limited to necessary holiday cleanup and regression prevention. Keep changes to landing styles scoped. No videos.
+Use the scope in the active request. Keep all writes inside `web/`, including tests and the progress log. Preserve sign-in, sign-up, dashboard links, existing app functionality, documentation routes, theme behavior and the product’s actual guarantees. No changes to backend files, secrets, deployment or API behavior. Preserve protected route and session boundaries. Keep changes to landing styles scoped. No videos.
 
 ## Start or resume
 
 1. Identify the Git root and confirm this is the Sluice checkout. Read root and web AGENTS.md, the repo checkpoint, frontend boundaries and verification instructions. Use the installed Next.js docs where required. Root engineering docs are read-only for this assignment. Report proposed out-of-scope documentation updates at handoff.
-2. Inspect branch, local changes, recent commits, package scripts and relevant code. Preserve unrelated edits, including staged changes. Work on a dedicated local feature branch. Resume existing work where possible. Do not push, deploy, merge, rewrite history or discard user work.
+2. Inspect branch, local changes, recent commits, package scripts and relevant code. Preserve unrelated edits, including staged changes. Work on a dedicated local feature branch. Resume existing work where possible. Push only as explicitly authorized to the dedicated branch. Never deploy, merge, rewrite history or discard user work.
 3. Read [progress](PROGRESS.md) and [milestones](references/milestones.md). Reconcile the log with actual code, tests and Git history. Start at the earliest unmet dependency. If directed to a limited portion, stay within that scope.
 4. Read only the active milestone’s brief plus [verification](references/verification.md). Treat discovered source behavior as authoritative. An outdated file hint is a reason to locate the live equivalent.
 
