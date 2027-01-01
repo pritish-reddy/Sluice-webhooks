@@ -223,6 +223,7 @@ try {
           : { items: [one], has_more: true, next_cursor: "next" },
       );
     }
+    if(path==="/applications/"+app)return send(one);
     if (path.endsWith("/endpoints"))
       return send(scoped === beta ? pageOf() : pageOf(target));
     if (path.startsWith("/endpoints/")) return send(target);
@@ -313,8 +314,21 @@ try {
   await shot(page, "form");
   await page.locator('[name="name"]:focus').waitFor();
   await page.keyboard.press("Escape");
+  await go(root+"/applications/"+app);
+  await see("Destinations for HireStack");
+  await page.getByRole("link",{name:target.url}).waitFor();
+  await shot(page,"application");
+  await click("Create endpoint");
+  await page.locator('input[name="url"]').fill("http://receiver.example/hook");
+  await page.locator('button[type="submit"]').click();
+  await page.getByRole("alert").filter({hasText:/valid public HTTPS/}).waitFor();
+  await page.keyboard.press("Escape");
+  await go(root+"/endpoints");
+  await page.getByRole("link",{name:target.url}).waitFor();
+  await shot(page,"destinations");
   await go(root + "/endpoints/" + endpoint);
   await see("Edit endpoint");
+  await shot(page,"destination");
   await click("Edit endpoint");
   await page.setViewportSize({ width: 390, height: 844 });
   await shot(page, "endpoint");
@@ -393,6 +407,11 @@ try {
   await see("Owner access required");
   assert.equal(await page.locator(".secret").count(), 0);
   assert.equal(before, keysRead);
+  await go("/dashboard/"+beta+"/endpoints/"+endpoint);
+  await click("Edit endpoint");
+  assert.ok(await page.locator('input[name="url"]').isDisabled());
+  await page.keyboard.press("Escape");
+  assert.equal(await page.getByText("Rotate secret").count(),0);
   await go("/dashboard/" + beta + "/deliveries/" + delivery);
   await see("Attempt 1");
   assert.equal(await page.getByText("Replay delivery").count(), 0);

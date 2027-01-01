@@ -52,6 +52,12 @@ function Form({ app }: { app?: Application }) {
         };
       }}
     >
+      {!app && (
+        <p className="muted">
+          Add one recipient. After saving, register the endpoints that should
+          receive its events.
+        </p>
+      )}
       <label>
         Name
         <input
@@ -72,7 +78,7 @@ function Form({ app }: { app?: Application }) {
         />
       </label>
       <label>
-        Metadata
+        Metadata · JSON object
         <textarea
           name="metadata"
           required
@@ -99,7 +105,10 @@ export function Applications() {
             {q.items.map((a) => (
               <tr key={a.id}>
                 <td>
-                  <Ref path="applications" id={a.id} label={a.name} />
+                  <div className="resourceName">
+                    <Ref path="applications" id={a.id} label={a.name} />
+                    <code title={a.id}>{a.id.slice(0, 8)}…</code>
+                  </div>
                 </td>
                 <td>
                   <Status value={a.is_active ? "active" : "disabled"} />
@@ -143,9 +152,12 @@ export function ApplicationView({ id }: { id: string }) {
                   return { message: "Application status changed." };
                 }}
               >
-                {app.is_active
-                  ? "New publications and replay will be blocked. Existing history stays available."
-                  : "Allow publication to this application again?"}
+                <p>
+                  <strong>{app.name}</strong> ·{" "}
+                  {app.is_active
+                    ? "New publications and replay will be blocked. Existing history stays available."
+                    : "Allow publication to this application again?"}
+                </p>
               </Action>
             </div>
           </Heading>

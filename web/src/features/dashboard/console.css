@@ -599,3 +599,7 @@
 .workspaceDetails .facts { grid-template-columns:minmax(0,1fr); gap:4px; }
 .workspaceDetails dt { margin-top:4px; }
 @media(max-width:480px){ .metric { padding:12px; } }
+.resourceName { display:grid; gap:3px; min-width:0; justify-items:start; white-space:normal; overflow-wrap:anywhere; }
+.resourceName small, .resourceName a + code { color:var(--muted); font-size:12px; }
+.destination code { display:block; font: 13px/1.6 var(--mono); overflow-wrap:anywhere; }
+.subscription { display:inline-block; padding:3px 6px; margin:0 6px 6px 0; color:var(--accent); background:var(--tint); border-radius:5px; max-width:100%; }

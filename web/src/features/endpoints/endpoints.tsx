@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useState } from "react";
+import { useState, useId } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   readSubscriptions,
@@ -26,6 +26,7 @@ import {
 } from "../dashboard/shared";
 function EndpointForm({ appId, ep }: { appId: string; ep?: Endpoint }) {
   const { api, owner, base } = useWorkspace();
+  const hint = useId();
   return (
     <Action
       primary={!ep}
@@ -105,7 +106,9 @@ function EndpointForm({ appId, ep }: { appId: string; ep?: Endpoint }) {
         />
       </label>
       <p className="muted">
-        Any valid public HTTPS endpoint URL is accepted.
+        {ep && !owner
+          ? "Only owners can change the URL."
+          : "Use a public HTTPS address permitted by the operator’s destination policy."}
       </p>
       {ep && owner && (
         <label>
@@ -128,11 +131,12 @@ function EndpointForm({ appId, ep }: { appId: string; ep?: Endpoint }) {
         Subscriptions
         <textarea
           name="subscriptions"
+          aria-describedby={hint}
           defaultValue={ep?.subscriptions.join("\n")}
           placeholder="document.completed"
         />
       </label>
-      <p className="muted">
+      <p className="muted" id={hint}>
         Up to 50 exact, case-sensitive names separated by commas or lines. Empty
         matches nothing.
       </p>
@@ -173,7 +177,20 @@ export function EndpointList({ app }: { app: Application }) {
                 <td>
                   <Status value={e.is_enabled ? "enabled" : "disabled"} />
                 </td>
-                <td>{e.subscriptions.length}</td>
+                <td>
+                  <div className="resourceName">
+                    {e.subscriptions.length ? (
+                      <>
+                        <code>{e.subscriptions[0]}</code>
+                        {e.subscriptions.length > 1 && (
+                          <small>+{e.subscriptions.length - 1} more</small>
+                        )}
+                      </>
+                    ) : (
+                      "No matching events"
+                    )}
+                  </div>
+                </td>
                 <td>{date(e.created_at)}</td>
               </tr>
             ))}
@@ -240,11 +257,18 @@ export function EndpointView({ id }: { id: string }) {
     <Result q={q}>
       {ep && (
         <>
-          <Heading title="Endpoint" description={ep.url}>
+          <Heading
+            title="Endpoint"
+            description="Signed HTTP requests go to this receiver."
+          >
             <EndpointForm appId={ep.application_id} ep={ep} />
           </Heading>
           <section className="panel grid gap-5">
             <dl className="facts">
+              <dt>Destination</dt>
+              <dd className="destination">
+                <code>{ep.url}</code>
+              </dd>
               <dt>Endpoint ID</dt>
               <dd>
                 <Id id={id} />
@@ -267,7 +291,7 @@ export function EndpointView({ id }: { id: string }) {
               <dd>
                 {ep.subscriptions.length
                   ? ep.subscriptions.map((s) => (
-                      <code key={s} className="block">
+                      <code key={s} className="subscription">
                         {s}
                       </code>
                     ))
@@ -292,8 +316,11 @@ export function EndpointView({ id }: { id: string }) {
                   };
                 }}
               >
-                Send a synthetic sluice.test webhook to {ep.url}? This creates a
-                real event regardless of subscriptions.
+                <p>
+                  Send a synthetic <code>sluice.test</code> webhook to{" "}
+                  <strong>{ep.url}</strong>? This creates a real event
+                  regardless of subscriptions.
+                </p>
               </Action>
             )}
             <Action
@@ -317,8 +344,11 @@ export function EndpointView({ id }: { id: string }) {
                   message: "Update the receiver before resuming delivery.",
                 })}
               >
-                Replace the signing secret immediately? The old one stops
-                working. The new secret appears once.
+                <p>
+                  Replace the signing secret for <strong>{ep.url}</strong>{" "}
+                  immediately? The old one stops working. The new secret appears
+                  once.
+                </p>
               </Action>
             )}
           </div>
