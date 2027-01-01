@@ -22,6 +22,7 @@ import {
   Check,
   RefreshCw,
   Plus,
+  Terminal,
 } from "lucide-react";
 import { Brand } from "@/components/ui/brand";
 import { ThemeToggle, useTheme } from "@/components/ui/theme";
@@ -51,6 +52,7 @@ const pages = [
   ["endpoints", "Endpoints", Webhook],
   ["events", "Events", Radio],
   ["deliveries", "Deliveries", Send],
+  ["events/publish", "Playground", Terminal],
   ["api-keys", "API keys", KeyRound],
   ["workspace", "Workspace", Settings],
 ] as const;
@@ -78,12 +80,7 @@ export function Console(props: Props) {
     </Cache>
   );
 }
-function Shell({
-  api,
-  account,
-  name,
-  children,
-}: Props) {
+function Shell({ api, account, name, children }: Props) {
   const path = usePathname();
   const router = useRouter();
   const [id = "", section = "", detail] = path.split("/").slice(2);
@@ -138,6 +135,8 @@ function Shell({
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
+  const active =
+    section === "events" && detail === "publish" ? "events/publish" : section;
   const heading = pages.find(([slug]) => section === slug)?.[1] ?? "Dashboard";
   function links(search = "") {
     return (
@@ -158,7 +157,8 @@ function Shell({
           .map(([slug, label, Icon]) => (
             <Link
               key={label}
-              aria-current={section === slug ? "page" : undefined}
+              data-page={slug}
+              aria-current={active === slug ? "page" : undefined}
               href={base + (slug ? "/" + slug : "")}
               onClick={() => setDialog(null)}
             >
@@ -177,7 +177,13 @@ function Shell({
   }
   const switcher = (
     <button className="switcher" onClick={() => setDialog("switch")}>
-      <span className="truncate">{ws?.name ?? "Workspaces"}</span>
+      <span className="workspaceInitial" aria-hidden>
+        {ws?.name.slice(0, 1)}
+      </span>
+      <span className="workspaceName">
+        {ws?.name ?? "Workspaces"}
+        <small>{ws?.role}</small>
+      </span>
       <ChevronDown size={16} />
     </button>
   );
@@ -228,10 +234,11 @@ function Shell({
               }}
             >
               <Search size={16} />
-              Quick find <kbd>⌘ / Ctrl K</kbd>
+              Quick find <kbd>Ctrl K</kbd>
             </button>
+            <span className="railLabel">Workspace</span>
             {links()}
-            <div className="mt-auto">
+            <div className="railAccount mt-auto">
               <div className="flex gap-2 items-center">
                 <span className="truncate">{name}</span>
                 {controls}
@@ -260,7 +267,12 @@ function Shell({
                 {detail && (
                   <>
                     {" "}
-                    / <code>{detail.slice(0, 8)}</code>
+                    /{" "}
+                    {detail === "publish" ? (
+                      "Playground"
+                    ) : (
+                      <code>{detail.slice(0, 8)}</code>
+                    )}
                   </>
                 )}
               </div>
@@ -301,7 +313,7 @@ function Shell({
               {workspaceList}
             </>
           ) : list.data && !first && !id ? (
-            <section className="panel grid gap-4">
+            <section className="panel onboard grid gap-4">
               <p className="eyebrow">Welcome to Sluice</p>
               <h1>Create your first workspace</h1>
               <p className="muted">
@@ -335,6 +347,10 @@ function Shell({
             void list.refetch();
           }}
         >
+          <p className="muted">
+            You’ll own this workspace. Its credentials and delivery history are
+            separate from your other workspaces.
+          </p>
           <label>
             Name
             <input
@@ -364,15 +380,40 @@ function Shell({
           title={dialog === "menu" ? "Navigate" : "Quick find"}
           close={close}
         >
-          {dialog === "search" && (
-            <input
-              aria-label="Find a page"
-              placeholder="Find a page…"
-              value={term}
-              onChange={(e) => setTerm(e.target.value)}
-            />
-          )}
-          <div className="command">{links(dialog === "menu" ? "" : term)}</div>
+          <div
+            className="palette"
+            onKeyDown={(e) => {
+              const entries = Array.from(
+                e.currentTarget.querySelectorAll<HTMLElement>("input,a"),
+              );
+              if (e.key === "Enter" && e.target instanceof HTMLInputElement) {
+                e.preventDefault();
+                entries[1]?.click();
+              }
+              if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+              e.preventDefault();
+              const index = entries.indexOf(e.target as HTMLElement);
+              entries[
+                (index + (e.key === "ArrowDown" ? 1 : -1) + entries.length) %
+                  entries.length
+              ]?.focus();
+            }}
+          >
+            {dialog === "search" && (
+              <input
+                aria-label="Find a page"
+                placeholder="Find a page…"
+                value={term}
+                onChange={(e) => setTerm(e.target.value)}
+              />
+            )}
+            <div className="command">
+              {links(dialog === "menu" ? "" : term.trim())}
+            </div>
+            {dialog === "search" && (
+              <p className="keyHelp">↑ ↓ Navigate · Enter Open · Esc Close</p>
+            )}
+          </div>
         </Modal>
       )}
     </>

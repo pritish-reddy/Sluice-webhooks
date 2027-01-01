@@ -3,6 +3,8 @@ import {
   createContext,
   useContext,
   useState,
+  useRef,
+  useId,
   type ReactNode,
   type FormEvent,
   type CSSProperties,
@@ -58,7 +60,10 @@ export function Failure({
       {e?.message ??
         "Couldn’t reach Sluice. Check the connection and refresh before retrying."}
       {e?.requestId && (
-        <code className="block break-all mt-2">{e.requestId}</code>
+        <div className="requestId">
+          Request ID <code>{e.requestId}</code>
+          <CopyButton compact value={e.requestId} label="Copy request ID" />
+        </div>
       )}
       {e?.status === 401 && (
         <Link className="link ml-2" href="/sign-in">
@@ -81,9 +86,11 @@ export function Failure({
 }
 export function Loading() {
   return (
-    <div role="status" className="flex items-center gap-2 p-6 muted">
+    <div role="status" className="loadingRows">
       <LoaderCircle size={18} className="motion-safe:animate-spin" />
       Loading…
+      <span aria-hidden />
+      <span aria-hidden />
     </div>
   );
 }
@@ -120,7 +127,7 @@ export function Empty({
   children?: ReactNode;
 }) {
   return (
-    <div className="empty">
+    <div className="empty" role="status">
       <Inbox size={23} />
       <h3>{title}</h3>
       {children}
@@ -167,7 +174,7 @@ export function Status({ value }: { value: string }) {
 }
 export function Id({ id }: { id: string }) {
   return (
-    <span className="inline-flex items-center gap-1 min-w-0">
+    <span className="publicId">
       <code className="break-all">{id}</code>
       <CopyButton compact label="Copy ID" value={id} />
     </span>
@@ -258,6 +265,7 @@ export function Modal({
   close: () => void;
   locked?: boolean;
 }) {
+  const previous = useRef<HTMLElement | null>(null);
   return (
     <Dialog.Root
       open
@@ -270,6 +278,26 @@ export function Modal({
         <Dialog.Content
           className="dialog consoleForm"
           aria-describedby={undefined}
+          data-drawer={title === "Navigate" || undefined}
+          onOpenAutoFocus={(event) => {
+            if (document.activeElement instanceof HTMLElement)
+              previous.current = document.activeElement;
+            const field = (
+              event.target as HTMLElement
+            ).querySelector<HTMLElement>(
+              "input:not(:disabled),textarea:not(:disabled),select:not(:disabled)",
+            );
+            if (field) {
+              event.preventDefault();
+              field.focus();
+            }
+          }}
+          onCloseAutoFocus={(event) => {
+            if (previous.current?.isConnected) {
+              event.preventDefault();
+              previous.current.focus({ preventScroll: true });
+            }
+          }}
         >
           <div className="flex items-center justify-between mb-4">
             <Dialog.Title>{title}</Dialog.Title>
@@ -319,6 +347,7 @@ export function Task({
   title,
 }: FormProps) {
   const cache = useQueryClient();
+  const description = useId();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>();
   const [result, setResult] = useState<Outcome>();
@@ -351,7 +380,7 @@ export function Task({
       >
         {result.secret && (
           <>
-            <p className="mb-4">
+            <p className="secretNotice mb-4">
               Visible only once. Copy this value into your secret manager now.
               You can’t retrieve it later.
             </p>
@@ -377,16 +406,24 @@ export function Task({
     );
   return (
     <Modal title={title ?? action} close={dismiss} locked={busy}>
-      <form onSubmit={submit} className="grid gap-4">
+      <form
+        onSubmit={submit}
+        aria-busy={busy}
+        aria-describedby={error ? description : undefined}
+        className="grid gap-4"
+      >
         {children}
-        {!!error &&
-          (error instanceof Validation ? (
-            <p role="alert" className="failure">
-              {error.message}
-            </p>
-          ) : (
-            <Failure error={error} />
-          ))}
+        {!!error && (
+          <div id={description}>
+            {error instanceof Validation ? (
+              <p role="alert" className="failure">
+                {error.message}
+              </p>
+            ) : (
+              <Failure error={error} />
+            )}
+          </div>
+        )}
         <div className="flex flex-wrap justify-end gap-3">
           <button
             className="btn"

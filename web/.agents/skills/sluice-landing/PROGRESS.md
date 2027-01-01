@@ -2,7 +2,7 @@
 
 Baseline cd16fa4 on feat/frontend-redesign, clean. [Inventory and decisions](references/inventory.md) · [Gates](references/verification.md)
 
-**Next action** — Navigate scoped views, dialogs, errors and mobile drawer
+**Next action** — Inspect each feature with synthetic data and role checks
 
 | ID | State | Work and acceptance | Files | Evidence, commit or limitation |
 |---|---|---|---|---|
@@ -18,8 +18,8 @@ Baseline cd16fa4 on feat/frontend-redesign, clean. [Inventory and decisions](ref
 | M9 Recovery and close | VERIFIED | Preserve ID and history. Verify FAQ, source and CTA | replay, page, faq | 2908ab9 · landing/ full suite passed on lint retest, 16 unit tests |
 | M10 Guides | VERIFIED | Search, deep links, operations and mobile navigation work | app/docs, features/docs | docs/ + docs2/ · all 18 guide links checked, operation search and reload at 320–1440 |
 | M11 Account | IMPLEMENTED | Keep Clerk routing, unavailable state and noindex | (account), layout | auth3/ and auth4/ · sign-in/up unavailable, recovery and guide navigation. Real Clerk blocked. |
-| M12 Shell | IN PROGRESS | Navigate scoped views, dialogs, errors and mobile drawer | dashboard | — |
-| M13 Operations | PENDING | Inspect each feature with synthetic data and role checks | features, console tests | — |
+| M12 Shell | VERIFIED | Navigate scoped views, dialogs, errors and mobile drawer | dashboard | shell3/ · built CSS, fixture passed including drawer focus loop, Escape restore, palette and form focus |
+| M13 Operations | IN PROGRESS | Inspect each feature with synthetic data and role checks | features, console tests | — |
 | M14 Final | PENDING | Complete production matrix, scope, performance and remote check | verification, progress | — |
 
 ## Evidence and open gates

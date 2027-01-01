@@ -18,6 +18,7 @@ export async function shot(page, label) {
     `${label} at ${width}px overflowed by ${overflow}px`,
   );
   if (!process.env.SLUICE_SCREENSHOTS) return;
+  await page.evaluate(() => Promise.all(document.getAnimations().filter(a=>a.animationName==="dialog-in").map(a=>a.finished)));
   const dir = process.env.SLUICE_SCREENSHOTS;
   await mkdir(dir, { recursive: true });
   await writeFile(`${dir}/${label}-${width}.png`, await page.screenshot());
