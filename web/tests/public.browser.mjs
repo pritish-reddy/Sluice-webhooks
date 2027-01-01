@@ -30,8 +30,13 @@ try {
     await nav.focus();
     await page.keyboard.press("Enter");
     await page.getByRole("menuitem", { name: /Delivery trace/ }).waitFor();
+    assert.ok(await page.locator(".floatNav").evaluate(n => n.scrollWidth <= n.clientWidth));
+    const signIn = page.locator('a[href="/sign-in"]:visible');
+    assert.equal(await signIn.count(), 1);
+    assert.ok(await signIn.evaluate(n => n.offsetHeight < 2 * parseFloat(getComputedStyle(n).lineHeight) || n.classList.contains("mobileSignIn")));
     await shot(page, "nav");
     await page.keyboard.press("Escape");
+    await page.locator(".floatNav [aria-haspopup=menu]:focus").waitFor();
     if (width === 375 || width === 768 || width === 1440) {
       for (let i = 0; i < 4; i++) {
         await page.waitForTimeout(3000);

@@ -1,5 +1,5 @@
 "use client";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import * as Menu from "@radix-ui/react-dropdown-menu";
 import {
@@ -11,6 +11,7 @@ import {
   ScanSearch,
   Terminal,
   BookOpen,
+  LogIn,
   CodeXml,
   SlidersHorizontal,
   LayoutDashboard,
@@ -48,8 +49,23 @@ const features = [
     id: "inspect",
     icon: ScanSearch,
   },
-];
-function Product({ mobile = false }: { mobile?: boolean }) {
+] as const;
+const previews = {
+  trace: "M2 12H18C28 12 24 4 36 4H46M18 12H46M18 12C28 12 24 20 36 20H46",
+  showcase: "M2 5H46M2 12H32M2 19H40",
+  features: "M8 10V8A6 6 0 1 1 20 10M5 10H23V22H5ZM30 9H46M30 16H40",
+  publish: "M14 5L6 12L14 19M31 5L39 12L31 19M26 2L20 22",
+  inspect: "M5 12H42M10 7V17M25 7V17M40 7V17",
+} as const;
+
+function Product({
+  mobile = false,
+  signed,
+}: {
+  mobile?: boolean;
+  signed: boolean;
+}) {
+  const [active, setActive] = useState("");
   // When navigating within this document, let the fragment receive focus.
   const destination = useRef<string | null>(null);
   return (
@@ -86,22 +102,45 @@ function Product({ mobile = false }: { mobile?: boolean }) {
             <Menu.Item
               key={id}
               onSelect={() => {
+                setActive(id);
                 destination.current = id;
               }}
               asChild
             >
-              <a className="menuItem" href={"#" + id}>
+              <a
+                className="menuItem"
+                aria-current={active === id ? "location" : undefined}
+                href={"#" + id}
+              >
                 <Icon aria-hidden size={20} />
                 <span>
                   {title}
                   <small>{summary}</small>
                 </span>
+                <svg
+                  className="menuPreview"
+                  viewBox="0 0 48 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  aria-hidden
+                >
+                  <path d={previews[id]} />
+                </svg>
               </a>
             </Menu.Item>
           ))}
           {mobile && (
             <>
               <Menu.Separator className="menuSeparator" />
+              {!signed && (
+                <Menu.Item asChild>
+                  <Link className="menuItem mobileSignIn" href="/sign-in">
+                    <LogIn size={19} />
+                    Sign in
+                  </Link>
+                </Menu.Item>
+              )}
               <Menu.Item asChild>
                 <Link className="menuItem" href="/docs">
                   <BookOpen size={19} />
@@ -126,7 +165,7 @@ export function Navigation({ signed }: { signed: boolean }) {
     <nav aria-label="Main" className="floatNav">
       <Brand />
       <div className="desktopLinks">
-        <Product />
+        <Product signed={signed} />
         <Link href="/docs">Docs</Link>
         <a href={repo} className="navLink">
           GitHub <ArrowUpRight size={15} />
@@ -140,7 +179,7 @@ export function Navigation({ signed }: { signed: boolean }) {
         <ArrowRight size={16} />
       </Link>
       <div className="mobileLinks">
-        <Product mobile />
+        <Product mobile signed={signed} />
       </div>
     </nav>
   );

@@ -27,17 +27,22 @@
 }
 .floatNav,
 .desktopLinks {
-  gap: 2.35vw;
+  gap: clamp(16px, 2vw, 36px);
 }
 .floatNav {
   position: absolute;
-  left: 6%;
-  width: 88%;
-  top: 3%;
+  inset-inline: 0;
+  margin-inline: auto;
+  width: min(90%, 1520px);
+  top: clamp(18px, 3svh, 36px);
+  z-index: 2;
   padding: 12px 16px 12px 24px;
   background: var(--paper);
   border: 1px solid var(--line);
-  border-radius: 17px;
+  border-radius: 14px;
+  white-space: nowrap;
+  background: color-mix(in srgb, var(--paper) 92%, transparent);
+  backdrop-filter: blur(12px);
   font-size: clamp(14px, 1.09vw, 19px);
   letter-spacing: -0.035em;
   font-weight: 540;
@@ -114,10 +119,9 @@
     display: block;
   }
   .floatNav {
-    left: 4%;
     width: 92%;
     padding: 10px 8px 10px 15px;
-    gap: 10px;
+    gap: 7px;
     font-size: 13px;
   }
   .floatNav img {
@@ -952,5 +956,37 @@
     ),
   .productMenu {
     animation: none;
+  }
+}
+
+.floatNav .brand img {
+  transition: transform 200ms var(--ease);
+}
+.floatNav .brand:hover img { transform: translateY(-2px) rotate(-2deg); }
+.floatNav .themeToggle { box-shadow: none; background: transparent; border-color: transparent; }
+.floatNav .themeToggle:hover { background: var(--tint); }
+.productMenu .menuItem .menuPreview {
+  margin-left: auto;
+  padding: 0;
+  width: 42px;
+  height: 24px;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  color: var(--subtle);
+  box-shadow: none;
+}
+.productMenu :is([data-highlighted], [aria-current]) .menuPreview { color: var(--accent); }
+.productMenu [aria-current] { box-shadow: inset 3px 0 var(--accent); }
+@media (min-width: 411px) { .productMenu .mobileSignIn { display: none; } }
+@media (max-width: 410px) {
+  .floatNav > a[href="/sign-in"], .productMenu .menuPreview { display: none; }
+  .floatNav .btn.primary { padding-inline: 9px; }
+  .floatNav .themeToggle { width: 36px; height: 36px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: scroll()) {
+    .floatNav { animation: nav-depth linear both; animation-timeline: scroll(); animation-range: 0 100px; }
+    @keyframes nav-depth { to { box-shadow: none; border-color: var(--edge); } }
   }
 }

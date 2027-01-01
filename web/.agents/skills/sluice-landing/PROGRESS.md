@@ -2,15 +2,15 @@
 
 Baseline cd16fa4 on feat/frontend-redesign, clean. [Inventory and decisions](references/inventory.md) · [Gates](references/verification.md)
 
-**Next action** — Reach every section with pointer and keyboard
+**Next action** — Compare two compositions and exercise fallback, pause and theme
 
 | ID | State | Work and acceptance | Files | Evidence, commit or limitation |
 |---|---|---|---|---|
 | M0 Audit | VERIFIED | Record routes, initial states and production captures | inventory, tests | ee9fb9a · production and fixture captures |
 | M1 Cleanup | VERIFIED | Remove optional scene and packages. Verify saved preference ignored | app, marketing, models, npm | a123d79 · clean/ all checks passed, see build note |
 | M2 Foundation | VERIFIED | Unify surfaces, states, interaction and focus | globals.css, ui | tokens/ · 390 dark CTA focus and 1440 light menu, Escape |
-| M3 Navigation | IN PROGRESS | Reach every section with pointer and keyboard | nav, site.css | — |
-| M4 Hero | PENDING | Compare two compositions and exercise fallback, pause and theme | flow, mark, page | — |
+| M3 Navigation | VERIFIED | Reach every section with pointer and keyboard | nav, site.css | nav/ + nav2/ · 320, 390, 430, 801, 1440. Escape focus and zero bar overflow |
+| M4 Hero | IN PROGRESS | Compare two compositions and exercise fallback, pause and theme | flow, mark, page | — |
 | M5 Simulation | PENDING | Guard run identity, selection, replay and reset | simulation, tests | — |
 | M6 Routing | PENDING | Connect destination buttons with signed branches and acceptance | trace | — |
 | M7 Inspection | PENDING | Link the table, attempts, readouts and six features | showcase, explorer | — |
