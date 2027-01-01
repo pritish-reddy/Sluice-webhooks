@@ -1019,3 +1019,29 @@
 .demoAction a { padding-block: 6px; }
 .demoAction :is(button,a):hover { text-decoration: underline; text-underline-offset: 4px; }
 @media(max-width:800px) { .demoAction { margin-top: 14px; margin-right: 5%; font-size: 12px; } }
+#publish { --focus: #8deaff; }
+.runExample {
+  display: flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:12px;
+  border-top:1px solid #454a74;
+  padding:18px;
+  font-size:14px;
+  color:#cbd1e4;
+}
+.runExample input {
+  flex: 0 0 100%;
+  min-width:0;
+  width:100%;
+  padding:12px;
+  border-radius:6px;
+  background:#191b34;
+  border:1px solid #555d82;
+  font:13px var(--mono);
+  color:white;
+}
+.runExample input[aria-invalid=true] { border-color:#ff99a1; }
+.runExample input[aria-invalid=true] + div { color:#ffb6bc; overflow-wrap:anywhere; }
+.runExample button { margin-left:auto; }
+.runExample a,.runExample button:not(.btn) { color:#97dfff; text-decoration:underline; text-underline-offset:3px; }

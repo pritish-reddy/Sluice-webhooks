@@ -250,6 +250,14 @@ try {
     }
     console.log(width, "passed");
   }
+  await button("Request").click();
+  await select("#sampleData").fill("{");
+  assert.ok(await button("Run example").isDisabled());
+  await select("#sampleData").fill('{"document_id":"doc_789"}');
+  await button("Run example").click();
+  assert.equal(JSON.parse(await select("#publish pre").textContent()).id,
+    await select(".sampleEvent code[title]").getAttribute("title"));
+  await button("Reset",select("#inspect")).click();
   const auditId = () => select("#inspect .idStrip code").innerText();
   const original = await auditId();
   await button("Send test event").click();
