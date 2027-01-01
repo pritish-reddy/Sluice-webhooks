@@ -193,7 +193,7 @@
   --tone: var(--bad);
 }
 .marketing [data-tone="amber"] {
-  --tone: var(--warn);
+  --tone: var(--unknown);
 }
 .productStories,
 .publisherLayout,
