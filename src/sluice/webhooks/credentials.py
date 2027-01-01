@@ -50,7 +50,11 @@ def digest(value: str) -> str:
 
 
 async def authenticate(
-    session: AsyncSession, credentials: HTTPAuthorizationCredentials | None, request: Request
+    session: AsyncSession,
+    credentials: HTTPAuthorizationCredentials | None,
+    request: Request,
+    *,
+    allow_idempotency: bool = False,
 ) -> ApiKey:
     if (
         credentials is None
@@ -71,7 +75,7 @@ async def authenticate(
         raise error(401, "invalid_publisher")
     if "x-workspace-id" in request.headers or request.query_params:
         raise error(422, "publisher_override_forbidden")
-    if "idempotency-key" in request.headers:
+    if not allow_idempotency and "idempotency-key" in request.headers:
         raise error(422, "idempotency_unsupported")
     key.last_used_at = datetime.now(UTC)
     return key

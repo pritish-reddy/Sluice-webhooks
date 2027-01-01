@@ -1,7 +1,9 @@
 """Commit obligations before dispatch. A crash never implies receiver failure."""
 
 import asyncio
+import hashlib
 import json
+import re
 import time
 from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4
@@ -11,6 +13,7 @@ from cryptography.fernet import InvalidToken
 from fastapi import APIRouter, Request, Response
 from pydantic import Field
 from sqlalchemy import func, or_, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from sluice.core.errors import problem_responses
@@ -57,13 +60,86 @@ class Replay(Input):
     reason: str = Field(min_length=1, max_length=255)
 
 
+IDEMPOTENCY_PATTERN = re.compile(r"^[\x21-\x7e]{1,255}$")
+
+
+def parse_idempotency_key(request: Request) -> str | None:
+    """Validate optional Idempotency-Key header (printable ASCII, 1..255 chars)."""
+    values = request.headers.getlist("idempotency-key")
+    if not values:
+        return None
+    if len(values) > 1:
+        raise error(422, "invalid_idempotency_key")
+    key = values[0].strip()
+    if not IDEMPOTENCY_PATTERN.fullmatch(key):
+        raise error(422, "invalid_idempotency_key")
+    return key
+
+
+def canonical_request_hash(app_public_id: UUID, body: Publication) -> str:
+    """Deterministic SHA-256 hash over semantic publication inputs (excludes generated IDs)."""
+    canonical = json.dumps(
+        {
+            "application_id": str(app_public_id),
+            "type": body.type,
+            "data": body.data,
+            "metadata": body.metadata,
+        },
+        sort_keys=True,
+        separators=(",", ":"),
+        ensure_ascii=False,
+        allow_nan=False,
+    ).encode("utf-8")
+    return hashlib.sha256(canonical).hexdigest()
+
+
+async def _existing_idempotent_view(
+    session: AsyncSession,
+    app: Application,
+    idempotency_key: str,
+    request_hash: str,
+) -> Record | None:
+    existing = await session.scalar(
+        select(Event).where(
+            Event.workspace_id == app.workspace_id,
+            Event.application_id == app.id,
+            Event.idempotency_key == idempotency_key,
+        )
+    )
+    if existing is None:
+        return None
+    if existing.request_hash != request_hash:
+        raise error(409, "idempotency_key_conflict")
+    count = int(
+        await session.scalar(
+            select(func.count()).select_from(Delivery).where(Delivery.event_id == existing.id)
+        )
+        or 0
+    )
+    return {
+        "id": existing.public_id,
+        "application_id": app.public_id,
+        "type": existing.event_type,
+        "status": "accepted",
+        "delivery_count": count,
+        "created_at": existing.created_at,
+    }
+
+
 async def persist(
     session: AsyncSession,
     app: Application,
     body: Publication,
     out: Outbound,
     test: Endpoint | None = None,
-) -> tuple[Record, list[UUID]]:
+    *,
+    idempotency_key: str | None = None,
+) -> tuple[Record, list[UUID], bool]:
+    req_hash = canonical_request_hash(app.public_id, body) if idempotency_key is not None else None
+    if idempotency_key is not None and req_hash is not None:
+        replayed = await _existing_idempotent_view(session, app, idempotency_key, req_hash)
+        if replayed is not None:
+            return replayed, [], True
     if not app.is_active:
         raise error(409, "application_disabled")
     settings = out.settings
@@ -102,13 +178,29 @@ async def persist(
         application_id=app.id,
         workspace_id=app.workspace_id,
         event_type=body.type,
+        idempotency_key=idempotency_key,
+        request_hash=req_hash,
         payload=body.data,
         extra=body.metadata,
         body=raw,
         synthetic=test is not None,
     )
-    session.add(event)
-    await session.flush()
+    if idempotency_key is not None and req_hash is not None:
+        try:
+            async with session.begin_nested():
+                session.add(event)
+                await session.flush()
+        except IntegrityError as exc:
+            constraint = getattr(getattr(exc.orig, "__cause__", None), "constraint_name", None)
+            if constraint != "uq_event_idempotency":
+                raise
+            replayed = await _existing_idempotent_view(session, app, idempotency_key, req_hash)
+            if replayed is not None:
+                return replayed, [], True
+            raise
+    else:
+        session.add(event)
+        await session.flush()
     deliveries = [
         Delivery(
             application_id=app.id,
@@ -138,14 +230,18 @@ async def persist(
             for d in deliveries
         )
         await session.flush()
-    return {
-        "id": eid,
-        "application_id": app.public_id,
-        "type": body.type,
-        "status": "accepted",
-        "delivery_count": len(deliveries),
-        "created_at": event.created_at,
-    }, [d.public_id for d in deliveries]
+    return (
+        {
+            "id": eid,
+            "application_id": app.public_id,
+            "type": body.type,
+            "status": "accepted",
+            "delivery_count": len(deliveries),
+            "created_at": event.created_at,
+        },
+        [d.public_id for d in deliveries],
+        False,
+    )
 
 
 async def claim(
@@ -333,12 +429,17 @@ async def publish(
     request: Request,
     response: Response,
 ) -> Record:
+    out: Outbound = request.app.state.outbound
+    worker_mode = out.settings.webhook_delivery_mode == "worker"
     async with transaction(session):
-        key = await authenticate(session, credentials, request)
+        key = await authenticate(session, credentials, request, allow_idempotency=worker_mode)
+        idem_key = parse_idempotency_key(request) if worker_mode else None
         app = await application(session, key.workspace_id, body.application_id)
-        view, ids = await persist(session, app, body, request.app.state.outbound)
+        view, ids, replayed = await persist(session, app, body, out, idempotency_key=idem_key)
     response.headers["Location"] = f"{request.url.path}/{view['id']}"
-    if request.app.state.outbound.settings.webhook_delivery_mode == "direct":
+    if replayed:
+        response.headers["Idempotency-Replayed"] = "true"
+    elif not worker_mode:
         await dispatch(request, key.workspace_id, ids)
     return view
 
@@ -357,7 +458,7 @@ async def test_endpoint(
         ep, aid = await endpoint(session, ws.id, id)
         app = await application(session, ws.id, aid)
         body = Publication(application_id=aid, type="sluice.test", data={"synthetic": True})
-        view, ids = await persist(session, app, body, out, ep)
+        view, ids, _ = await persist(session, app, body, out, ep)
     response.headers["Location"] = f"{out.settings.api_prefix}/events/{view['id']}"
     await dispatch(request, ws.id, ids)
     return view
