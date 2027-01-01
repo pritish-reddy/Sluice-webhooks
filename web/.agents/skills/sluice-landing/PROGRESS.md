@@ -2,7 +2,7 @@
 
 Baseline cd16fa4 on feat/frontend-redesign, clean. [Inventory and decisions](references/inventory.md) · [Gates](references/verification.md)
 
-**Next action** — Compare two compositions and exercise fallback, pause and theme
+**Next action** — Check production results, then share the synthetic event across views.
 
 | ID | State | Work and acceptance | Files | Evidence, commit or limitation |
 |---|---|---|---|---|
@@ -10,7 +10,7 @@ Baseline cd16fa4 on feat/frontend-redesign, clean. [Inventory and decisions](ref
 | M1 Cleanup | VERIFIED | Remove optional scene and packages. Verify saved preference ignored | app, marketing, models, npm | a123d79 · clean/ all checks passed, see build note |
 | M2 Foundation | VERIFIED | Unify surfaces, states, interaction and focus | globals.css, ui | tokens/ · 390 dark CTA focus and 1440 light menu, Escape |
 | M3 Navigation | VERIFIED | Reach every section with pointer and keyboard | nav, site.css | nav/ + nav2/ · 320, 390, 430, 801, 1440. Escape focus and zero bar overflow |
-| M4 Hero | IN PROGRESS | Compare two compositions and exercise fallback, pause and theme | flow, mark, page | — |
+| M4 Hero | IMPLEMENTED | Compare two compositions and exercise fallback, pause and theme | flow, mark, page | art/ and hero/ · context loss, tilt, dark and mobile inspected. Full suite underway |
 | M5 Simulation | PENDING | Guard run identity, selection, replay and reset | simulation, tests | — |
 | M6 Routing | PENDING | Connect destination buttons with signed branches and acceptance | trace | — |
 | M7 Inspection | PENDING | Link the table, attempts, readouts and six features | showcase, explorer | — |
@@ -30,3 +30,5 @@ Baseline cd16fa4 on feat/frontend-redesign, clean. [Inventory and decisions](ref
 - M1 removed all eight seasonal models, their register and five components. npm uninstall restored both manifests to ad06ded. Only regression tests reference retired preferences. The flow lights array is ordinary ribbon artwork. At 1440 light, 741208 resource bytes, LCP 104 ms and CLS 0. No change in heading or CTA coordinates across five samples. Lighthouse desktop 100 performance and 99 accessibility, heading order and tab label need attention in explorer.
 
 - M1 npm ci, lint, typecheck, 13 unit tests, build, tsc and all three Chromium suites passed. Theme switch stable. Pre-existing multiple-lockfile warning led to 5f7dff2, typegen and dev passed with explicit web root. Confirm next production build. 0d42157 checked all guides against baseline. npm reports ESLint 9 deprecation and blocked esbuild postinstall, esbuild fixture works.
+
+- M4 chose the larger mark at 77% desktop, 53% mobile. The smaller, shifted alternative crowded the heading and weakened the branch split. Toned down specular wash at maximum tilt after inspection. Procedural GLSL and bevels derived from the project SVG, no external assets, texture or mesh downloads. Initial lazy renderer 3488 JS bytes before compression. At 1440 light LCP 108 ms, CLS 0, resources 745280 bytes. WebGL loss preserved the static mark. SwiftShader reported driver stalls with capture readbacks.

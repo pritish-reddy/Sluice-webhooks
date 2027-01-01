@@ -1,4 +1,4 @@
-// One 12-second cycle. The second cubic reflects the preceding control point.
+// A 12-second ribbon cycle converges on the mark before splitting three ways.
 const lightColors = ["#61dcff", "#4793ff", "#4d3bff", "#682dff", "#ad81ff"];
 const darkColors = ["#82e5ff", "#80baff", "#9d91ff", "#b28cff", "#d0b1ff"];
 
@@ -13,7 +13,12 @@ function mixColor(from, to, amount) {
   return `#${channel(1)}${channel(3)}${channel(5)}`;
 }
 
-export function drawFlow(canvas, seconds, themeMix = 0) {
+export function drawFlow(
+  canvas,
+  seconds,
+  themeMix = 0,
+  pointer = { x: 0, y: 0 },
+) {
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
   const mix = Math.max(0, Math.min(1, themeMix));
@@ -28,40 +33,51 @@ export function drawFlow(canvas, seconds, themeMix = 0) {
     [0.8, 3],
     [1, 4],
   ])
-    grad.addColorStop(pos, mixColor(lightColors[index], darkColors[index], mix));
+    grad.addColorStop(
+      pos,
+      mixColor(lightColors[index], darkColors[index], mix),
+    );
   ctx.strokeStyle = grad;
   const lights = [];
-  for (let n = 0; n <= 180; n++) {
-    const t = n / 180;
+  const small = canvas.clientWidth <= 800;
+  const count = small ? 72 : 126;
+  const center = small ? 638 : 925;
+  for (let n = 0; n < count; n++) {
+    const t = n / (count - 1);
+    const branch = (n % 3) - 1;
     const twist = Math.sin(p + t * 3.8);
-    const a = [-80, 516 + 340 * t + 42 * Math.sin(p + t * 2)];
+    const a = [-60, (small ? 260 : 690) + 300 * t + 45 * Math.sin(p + 2 * t)];
     const b = [
-      550 - 300 * t + 80 * Math.sin(p),
-      1010 - 600 * t + 53 * Math.cos(p + t * 2),
+      center * 0.48 - 170 * t + 55 * Math.sin(p),
+      (small ? 525 : 920) - 345 * t + 40 * twist + pointer.y * 42,
     ];
     const c = [
-      790 + 165 * t + 62 * Math.sin(p + 2 * t),
-      625 - 340 * t + 55 * twist,
+      center * 0.72 + 120 * t + pointer.x * 45,
+      630 - 285 * t + 42 * twist,
     ];
-    const d = [
-      832 + 175 * t + 40 * twist,
-      228 + 158 * t + 63 * Math.cos(p + t * 3),
-    ];
-    const e = [2 * d[0] - c[0], 2 * d[1] - c[1]];
+    const d = [center, 320 + 32 * (t - 0.5)];
+    const e = [center + 120, 310 + branch * 28 + 38 * (0.5 - t)];
     const f = [
-      1270 + 220 * t + 65 * Math.cos(p),
-      -78 + 602 * t + 83 * Math.sin(p + 2 * t),
+      1100 + 35 * twist,
+      320 +
+        branch * (small ? 295 : 225) +
+        120 * (t - 0.5) +
+        35 * Math.sin(p + t) +
+        pointer.y * 30,
     ];
-    const h = [1420, 210 + 364 * t + 65 * Math.sin(p)];
-    ctx.globalAlpha = (0.46 + 0.38 * t) * (1 - 0.2 * mix);
-    ctx.lineWidth = n % 15 === 0 ? 1.65 : 1.09;
+    const h = [
+      1310,
+      300 + branch * 205 + 135 * (t - 0.5) + 55 * Math.cos(p + t),
+    ];
+    ctx.globalAlpha = (0.42 + 0.34 * t) * (1 - 0.06 * mix);
+    ctx.lineWidth = n % 14 === 0 ? 1.7 : 0.88;
     ctx.beginPath();
     ctx.moveTo(...a);
     ctx.bezierCurveTo(...b, ...c, ...d);
     ctx.bezierCurveTo(...e, ...f, ...h);
     ctx.stroke();
-    if (n % 30 === 0) {
-      const u = (seconds / 6 + t * 2.51) % 1;
+    if (n >= count / 2 && n < count / 2 + 3) {
+      const u = (seconds / 6) % 1;
       const q = u < 0.65 ? [a, b, c, d] : [d, e, f, h];
       const r = u < 0.65 ? u / 0.65 : (u - 0.65) / 0.35,
         v = 1 - r;
@@ -92,7 +108,7 @@ export function drawFlow(canvas, seconds, themeMix = 0) {
   ctx.globalAlpha = 1;
 }
 
-export function mountFlow(canvas) {
+export function mountFlow(canvas, pointer = { x: 0, y: 0 }) {
   const reduce = matchMedia("(prefers-reduced-motion: reduce)");
   let themeMix = document.documentElement.dataset.theme === "dark" ? 1 : 0;
   let themeFrom = themeMix;
@@ -111,7 +127,7 @@ export function mountFlow(canvas) {
       themeMix = themeFrom + (themeTarget - themeFrom) * eased;
       if (progress === 1) themeStarted = null;
     }
-    drawFlow(canvas, elapsed / 1000, themeMix);
+    drawFlow(canvas, elapsed / 1000, themeMix, pointer);
     frame = requestAnimationFrame(tick);
   }
   function sync() {
@@ -128,7 +144,7 @@ export function mountFlow(canvas) {
       themeMix = themeTarget;
       themeStarted = null;
     }
-    drawFlow(canvas, elapsed / 1000, themeMix);
+    drawFlow(canvas, elapsed / 1000, themeMix, pointer);
     if (!reduce.matches && visible && !document.hidden)
       frame = requestAnimationFrame(tick);
   }

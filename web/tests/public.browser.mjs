@@ -236,6 +236,7 @@ try {
   await page.waitForTimeout(600);
   const still = () =>
     page.locator("canvas.flow").evaluate((canvas) => canvas.toDataURL());
+  assert.equal(await page.locator(".heroMark [data-ready]").count(), 0);
   const frame = await still();
   await page.waitForTimeout(300);
   assert.ok(frame === (await still()) && frame.length > 10000);
@@ -272,6 +273,23 @@ try {
   );
   assert.match(await page.locator('meta[name="robots"]').first().getAttribute("content"), /noindex/);
   if (process.env.CI === "true") await page.getByText(/Sign-in is unavailable/).waitFor();
+  const fallback = await browser.newPage();
+  await fallback.addInitScript(() => {
+    const get = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function(type, ...args) {
+      return type.startsWith("webgl") ? null : get.call(this, type, ...args);
+    };
+  });
+  await fallback.goto(base);
+  await fallback.locator(".themeToggleIcon").waitFor();
+  await fallback.mouse.move(950, 420);
+  await fallback.waitForTimeout(400);
+  assert.equal(await fallback.locator(".heroMark [data-ready]").count(), 0);
+  assert.match(await fallback.locator(".heroMark").evaluate(el =>
+    getComputedStyle(el, "::before").backgroundImage), /sluice-icon/);
+  await fallback.getByRole("button", {name:"Timeout", exact:true}).click();
+  await fallback.locator(".beamNote").getByText("Unknown").waitFor();
+  await fallback.close();
   assert.deepEqual(problems, []);
 } finally {
   await browser.close();

@@ -3,4 +3,7 @@ export function drawFlow(
   seconds: number,
   themeMix?: number,
 ): void;
-export function mountFlow(canvas: HTMLCanvasElement): () => void;
+export function mountFlow(
+  canvas: HTMLCanvasElement,
+  pointer?: { x: number; y: number },
+): () => void;
