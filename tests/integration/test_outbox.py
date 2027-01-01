@@ -1,80 +1,16 @@
 """B1 transactional outbox tests: atomic job persistence, rollback, mode boundary, constraints."""
 
-from collections.abc import AsyncIterator
 from typing import Any
-from uuid import uuid4
 
 import httpx
 import pytest
-from alembic import command
-from alembic.config import Config
-from cryptography.fernet import Fernet
-from httpx import ASGITransport, AsyncClient
-from pydantic import SecretStr
-from sqlalchemy import event, text
+from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.schema import CreateSchema, DropSchema
 
-from sluice.app import create_app
-from sluice.core.config import Settings
-from sluice.db.engine import Database
-from tests.integration.portal import Portal, verify_target
+from tests.integration.portal import Portal
 from tests.integration.test_direct import DEL, EVENTS, Stream, payload, register, setup
-from tests.signing import SigningKey
 
 pytestmark = pytest.mark.integration
-
-
-@pytest.fixture
-async def worker_portal(
-    clerk_configuration: None,
-    postgres_settings: Settings,
-    database: Database,
-) -> AsyncIterator[Portal]:
-    schema = f"test_{uuid4().hex}"
-
-    def migrate(conn: Any) -> None:
-        config = Config("alembic.ini")
-        config.attributes["connection"] = conn
-        command.upgrade(config, "head")
-
-    async with database.engine.begin() as conn:
-        await verify_target(conn)
-        await conn.execute(CreateSchema(schema))
-        await conn.execute(
-            text("SELECT set_config('search_path', :schema, true)"), {"schema": schema}
-        )
-        await conn.run_sync(migrate)
-
-    try:
-        settings = postgres_settings.model_copy(
-            update={
-                "database_pool_size": 4,
-                "webhook_delivery_mode": "worker",
-                "webhook_encryption_key": SecretStr(Fernet.generate_key().decode()),
-                "webhook_destinations": tuple(f"http://127.0.0.1:19876/{i}" for i in range(12)),
-            }
-        )
-        app = create_app(settings)
-        async with (
-            app.router.lifespan_context(app),
-            AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client,
-        ):
-            db: Database = app.state.database
-
-            @event.listens_for(db.engine.sync_engine, "do_connect")
-            def select_schema(
-                dialect: object, record: object, args: list[Any], params: dict[str, Any]
-            ) -> None:
-                params["server_settings"] = {"search_path": schema}
-
-            signer = SigningKey()
-            app.state.verifier = signer.verifier(settings)
-            yield Portal(app, client, db, signer)
-    finally:
-        async with database.engine.begin() as conn:
-            await verify_target(conn)
-            await conn.execute(DropSchema(schema, cascade=True))
 
 
 async def test_worker_mode_persists_jobs_atomically_without_sending(

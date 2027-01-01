@@ -156,23 +156,29 @@ async def claim(
     actor: int | None = None,
     reason: str | None = None,
 ) -> tuple[Delivery, Attempt, bytes, bytes] | None:
+    # Lock order matches queue.py: DeliveryJob first, then Delivery (prevents deadlocks).
+    delivery_id = required(
+        await session.scalar(
+            select(Delivery.id).where(Delivery.workspace_id == wid, Delivery.public_id == uid)
+        )
+    )
+    job: DeliveryJob | None = await session.scalar(
+        select(DeliveryJob)
+        .where(DeliveryJob.workspace_id == wid, DeliveryJob.delivery_id == delivery_id)
+        .with_for_update()
+    )
+    if job is not None and job.status in {"queued", "leased"}:
+        raise error(409, "delivery_ineligible")
     query = (
         select(Delivery, Endpoint, Event.body, Application.is_active)
         .select_from(Delivery)
         .join(Endpoint, Endpoint.id == Delivery.endpoint_id)
         .join(Event, Event.id == Delivery.event_id)
         .join(Application, Application.id == Delivery.application_id)
-        .where(Delivery.workspace_id == wid, Delivery.public_id == uid)
+        .where(Delivery.workspace_id == wid, Delivery.id == delivery_id)
         .with_for_update(of=Delivery)
     )
     delivery, ep, raw, active = required((await session.execute(query)).one_or_none())
-    job: DeliveryJob | None = await session.scalar(
-        select(DeliveryJob)
-        .where(DeliveryJob.workspace_id == wid, DeliveryJob.delivery_id == delivery.id)
-        .with_for_update()
-    )
-    if job is not None and job.status in {"queued", "leased"}:
-        raise error(409, "delivery_ineligible")
     allowed = {"failed", "unknown"} if actor else {"pending"}
     if delivery.status not in allowed:
         raise error(409, "delivery_ineligible")

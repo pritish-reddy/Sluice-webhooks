@@ -104,3 +104,52 @@ async def portal(
         async with database.engine.begin() as conn:
             await verify_target(conn)
             await conn.execute(DropSchema(schema, cascade=True))
+
+
+@pytest.fixture
+async def worker_portal(
+    request: pytest.FixtureRequest,
+    clerk_configuration: None,
+    postgres_settings: Settings,
+    database: Database,
+) -> AsyncIterator[Portal]:
+    schema = f"test_{uuid4().hex}"
+    async with database.engine.begin() as conn:
+        await verify_target(conn)
+        await conn.execute(CreateSchema(schema))
+        await conn.execute(
+            text("SELECT set_config('search_path', :schema, true)"), {"schema": schema}
+        )
+        assert await conn.scalar(text("SELECT current_schemas(false)")) == [schema]
+        await conn.run_sync(migrate)
+
+    try:
+        overrides: dict[str, Any] = {
+            "database_pool_size": 4,
+            "webhook_delivery_mode": "worker",
+            "webhook_encryption_key": SecretStr(Fernet.generate_key().decode()),
+            "webhook_destinations": tuple(f"http://127.0.0.1:19876/{i}" for i in range(12)),
+        }
+        if hasattr(request, "param") and isinstance(request.param, dict):
+            overrides.update(request.param)
+        settings = postgres_settings.model_copy(update=overrides)
+        app = create_app(settings)
+        async with (
+            app.router.lifespan_context(app),
+            AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client,
+        ):
+            db: Database = app.state.database
+
+            @event.listens_for(db.engine.sync_engine, "do_connect")
+            def select_schema(
+                dialect: object, record: object, args: list[Any], params: dict[str, Any]
+            ) -> None:
+                params["server_settings"] = {"search_path": schema}
+
+            signer = SigningKey()
+            app.state.verifier = signer.verifier(settings)
+            yield Portal(app, client, db, signer)
+    finally:
+        async with database.engine.begin() as conn:
+            await verify_target(conn)
+            await conn.execute(DropSchema(schema, cascade=True))
