@@ -2,7 +2,7 @@
 
 Baseline cd16fa4 on feat/frontend-redesign, clean. [Inventory and decisions](references/inventory.md) · [Gates](references/verification.md)
 
-**Next action** — Preserve ID and history. Verify FAQ, source and CTA
+**Next action** — Finish browser gates and guide verification.
 
 | ID | State | Work and acceptance | Files | Evidence, commit or limitation |
 |---|---|---|---|---|
@@ -15,8 +15,8 @@ Baseline cd16fa4 on feat/frontend-redesign, clean. [Inventory and decisions](ref
 | M6 Routing | VERIFIED | Connect destination buttons with signed branches and acceptance | trace | trace/ + trace2/ · inspected three outcomes, rerouted mobile line around label |
 | M7 Inspection | VERIFIED | Link the table, attempts, readouts and six features | showcase, explorer | inspect/ and inspect2/ · expanded attempt log, tab inspection, timeout and mobile receipt |
 | M8 Publisher | VERIFIED | Run local examples and match response ID to trace | publisher, snippets | pub/ and pub2/ · invalid JSON, Python draft, response ID matched at 320/390/1440 |
-| M9 Recovery and close | IN PROGRESS | Preserve ID and history. Verify FAQ, source and CTA | replay, page, faq | — |
-| M10 Guides | PENDING | Search, deep links, operations and mobile navigation work | app/docs, features/docs | — |
+| M9 Recovery and close | IMPLEMENTED | Preserve ID and history. Verify FAQ, source and CTA | replay, page, faq | landing/ · suite running. Replay, FAQ, source and footer inspected at 320/1440 |
+| M10 Guides | IN PROGRESS | Search, deep links, operations and mobile navigation work | app/docs, features/docs | Operation search and responsive outlines |
 | M11 Account | PENDING | Keep Clerk routing, unavailable state and noindex | (account), layout | — |
 | M12 Shell | PENDING | Navigate scoped views, dialogs, errors and mobile drawer | dashboard | — |
 | M13 Operations | PENDING | Inspect each feature with synthetic data and role checks | features, console tests | — |
@@ -32,3 +32,5 @@ Baseline cd16fa4 on feat/frontend-redesign, clean. [Inventory and decisions](ref
 - M1 npm ci, lint, typecheck, 13 unit tests, build, tsc and all three Chromium suites passed. Theme switch stable. Pre-existing multiple-lockfile warning led to 5f7dff2, typegen and dev passed with explicit web root. Confirm next production build. 0d42157 checked all guides against baseline. npm reports ESLint 9 deprecation and blocked esbuild postinstall, esbuild fixture works.
 
 - M4 chose the larger mark at 77% desktop, 53% mobile. The smaller, shifted alternative crowded the heading and weakened the branch split. Toned down specular wash at maximum tilt after inspection. Procedural GLSL and bevels derived from the project SVG, no external assets, texture or mesh downloads. Initial lazy renderer 3488 JS bytes before compression. At 1440 light LCP 108 ms, CLS 0, resources 745280 bytes. WebGL loss preserved the static mark. SwiftShader reported driver stalls with capture readbacks.
+
+- The new Turbopack root left stale generated chunks in web/web/.next after switching roots. Moved those to the temporary review directory. Unmodified ESLint passed on rerun. Source links match transport.py line 238 and receiver.py on main at cd16fa4.

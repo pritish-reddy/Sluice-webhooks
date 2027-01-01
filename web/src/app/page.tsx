@@ -51,129 +51,145 @@ export default async function Home() {
   );
   return (
     <div className="marketing">
-      <Simulation><main>
-        <section className="hero">
-          <SluiceFlow className="flow" />
-          <Navigation signed={signed} />
-          <div className="headline">
-            <h1>
-              Signed webhooks.
-              <br />
-              Every attempt in view.
-            </h1>
-            <p>
-              Send events to your customers, see what each endpoint returned,
-              and replay failed deliveries.
-            </p>
+      <Simulation>
+        <main>
+          <section id="top" className="hero">
+            <SluiceFlow className="flow" />
+            <Navigation signed={signed} />
+            <div className="headline">
+              <h1>
+                Signed webhooks.
+                <br />
+                Every attempt in view.
+              </h1>
+              <p>
+                Send events to your customers, see what each endpoint returned,
+                and replay failed deliveries.
+              </p>
+              <div className="heroActions">
+                {action}
+                <Link href="/docs">
+                  Read the docs <ArrowUpRight size={18} />
+                </Link>
+              </div>
+              <DemoAction />
+            </div>
+          </section>
+
+          <div className="productStories">
+            <section tabIndex={-1} id="trace" className="story">
+              <div className="editorial">
+                <h2>One event. Three delivery records.</h2>
+                <p className="lead">
+                  A <code>201</code> means Sluice accepted your event. Each
+                  subscribed endpoint gets a separate signed request and its own
+                  delivery record.
+                </p>
+              </div>
+              <Trace />
+            </section>
+            <section tabIndex={-1} id="showcase" className="story">
+              <div className="editorial">
+                <h2>Inspect the selected delivery.</h2>
+                <p className="lead">
+                  Compare response codes and timings. Select any destination to
+                  follow its signed request and attempt history.
+                </p>
+              </div>
+              <Showcase />
+            </section>
+            <section tabIndex={-1} id="features" className="story">
+              <Explorer />
+            </section>
+          </div>
+          <section tabIndex={-1} id="publish">
+            <div className="publisherLayout">
+              <div className="editorCopy">
+                <code className="methodLine">POST /events</code>
+                <h2>Publish from your backend.</h2>
+                <p>
+                  Choose a language, set <code>SLUICE_API_KEY</code> on your
+                  server and replace the example application ID with your
+                  recipient’s UUID.
+                </p>
+                <p>
+                  Each request creates a new event. Check history before
+                  resending.
+                </p>
+                <Link className="link" href="/docs/quickstart">
+                  Follow the quickstart <ArrowRight size={18} />
+                </Link>
+              </div>
+              <Publisher />
+            </div>
+          </section>
+          <div className="productStories">
+            <section tabIndex={-1} id="inspect" className="story debugStory">
+              <div>
+                <h2>Retry just the delivery that failed.</h2>
+                <p className="lead">
+                  The audit service is back online. Replay its delivery without
+                  sending the event to anyone else.
+                </p>
+                <p>
+                  An owner can replay a failed or unknown outcome. Check the
+                  receiver first. Each replay uses a fresh signature and keeps
+                  the original delivery ID.
+                </p>
+                <Link className="link" href="/docs/replay">
+                  Review the replay rules <ArrowRight size={18} />
+                </Link>
+              </div>
+              <Replay />
+            </section>
+            <section className="source">
+              <GitBranch size={30} />
+              <div>
+                <h2>Open source, down to the signature.</h2>
+                <p>
+                  Follow one POST from the signing call to the receiver’s
+                  duplicate check.
+                </p>
+                <div className="sourceLinks">
+                  <a
+                    href={
+                      repo + "/blob/main/src/sluice/webhooks/transport.py#L238"
+                    }
+                  >
+                    transport.py ↗
+                  </a>
+                  <a href={repo + "/blob/main/src/sluice/webhooks/receiver.py"}>
+                    receiver.py ↗
+                  </a>
+                </div>
+              </div>
+              <a className="btn" href={repo}>
+                Explore GitHub <ArrowUpRight size={18} />
+              </a>
+            </section>
+            <section className="story questions">
+              <div>
+                <h2>Delivery questions</h2>
+                <Link className="link" href="/docs">
+                  Browse the guides <ArrowRight size={18} />
+                </Link>
+              </div>
+              <Questions items={faq} />
+            </section>
+          </div>
+          <section className="finalPitch">
+            <ClosingArt />
+            <h2>Trace your first webhook.</h2>
+            <p>Start with a workspace and a receiver you control.</p>
             <div className="heroActions">
               {action}
-              <Link href="/docs">
-                Read the docs <ArrowUpRight size={18} />
+              <Link href="/docs/quickstart">
+                Read the quickstart <ArrowUpRight size={18} />
               </Link>
             </div>
-            <DemoAction />
-          </div>
-        </section>
-
-        <div className="productStories">
-          <section tabIndex={-1} id="trace" className="story">
-            <div className="editorial">
-              <h2>One event. Three delivery records.</h2>
-              <p className="lead">
-                A <code>201</code> means Sluice accepted your event. Each
-                subscribed endpoint gets a separate signed request and its own
-                delivery record.
-              </p>
-            </div>
-            <Trace />
           </section>
-          <section tabIndex={-1} id="showcase" className="story">
-            <div className="editorial">
-              <h2>Inspect the selected delivery.</h2>
-              <p className="lead">
-                Compare response codes and timings. Select any destination to follow its signed request and attempt history.
-              </p>
-            </div>
-            <Showcase />
-          </section>
-          <section tabIndex={-1} id="features" className="story">
-            <Explorer />
-          </section>
-        </div>
-        <section tabIndex={-1} id="publish">
-          <div className="publisherLayout">
-            <div className="editorCopy">
-              <code className="methodLine">POST /events</code>
-              <h2>Publish from your backend.</h2>
-              <p>
-                Choose a language, set <code>SLUICE_API_KEY</code> on your
-                server and replace the example application ID with your
-                recipient’s UUID.
-              </p>
-              <p>
-                Each request creates a new event. Check history before
-                resending.
-              </p>
-              <Link className="link" href="/docs/quickstart">
-                Follow the quickstart <ArrowRight size={18} />
-              </Link>
-            </div>
-            <Publisher />
-          </div>
-        </section>
-        <div className="productStories">
-          <section tabIndex={-1} id="inspect" className="story debugStory">
-            <div>
-              <h2>Retry just the delivery that failed.</h2>
-              <p className="lead">
-                The audit service is back online. Replay its delivery without
-                sending the event to anyone else.
-              </p>
-              <p>
-                An owner can replay a failed or unknown outcome. Check the
-                receiver first. Each replay uses a fresh signature and keeps the
-                original delivery ID.
-              </p>
-              <Link className="link" href="/docs/replay">
-                Review the replay rules <ArrowRight size={18} />
-              </Link>
-            </div>
-            <Replay />
-          </section>
-          <section className="source">
-            <GitBranch size={30} />
-            <div>
-              <h2>Open source, down to the signature.</h2>
-              <p>
-                Read the transport code or run a signed delivery against the
-                test receiver.
-              </p>
-            </div>
-            <a className="btn" href={repo}>
-              Explore GitHub <ArrowUpRight size={18} />
-            </a>
-          </section>
-          <section className="story questions">
-            <div>
-              <h2>Common questions</h2>
-              <Link className="link" href="/docs">
-                Browse the guides <ArrowRight size={18} />
-              </Link>
-            </div>
-            <Questions items={faq} />
-          </section>
-        </div>
-        <section className="finalPitch">
-          <ClosingArt />
-          <h2>Trace your first webhook.</h2>
-          <div className="heroActions">
-            {action}
-            <Link href="/docs/quickstart">
-              Read the quickstart <ArrowUpRight size={18} />
-            </Link>
-          </div>
-        </section>
-      </main></Simulation>
+        </main>
+      </Simulation>
       <footer>
         <div className="footerGrid">
           <div>
@@ -203,6 +219,7 @@ export default async function Home() {
             <a href={repo}>GitHub ↗</a>
             <Link href="/docs/limitations">MVP limits</Link>
             <Link href="/dashboard">Dashboard</Link>
+            <a href="#top">Back to top ↑</a>
           </div>
         </div>
       </footer>

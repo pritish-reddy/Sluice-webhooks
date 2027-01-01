@@ -1045,3 +1045,15 @@
 .runExample input[aria-invalid=true] + div { color:#ffb6bc; overflow-wrap:anywhere; }
 .runExample button { margin-left:auto; }
 .runExample a,.runExample button:not(.btn) { color:#97dfff; text-decoration:underline; text-underline-offset:3px; }
+.sourceLinks { display:flex; flex-wrap:wrap; gap:12px 24px; margin-top:20px; font:14px var(--mono); color:var(--accent); }
+.sourceLinks a:hover, .footerGrid a:hover { text-decoration:underline; text-underline-offset:4px; }
+.retryDemo li.restored { min-height: 50px; }
+.retryDemo li.restored:before { background:var(--ok); }
+.retryDemo li small { font:13px var(--mono); color:var(--muted); }
+.marketing .retryBottom button[aria-disabled=true] { background:var(--wash); color:var(--text); border-color:var(--line); cursor:default; box-shadow:none; }
+.retryTop button { min-height:32px; }
+.finalPitch p { color:var(--muted); margin-top:16px; padding-inline:20px; text-align:center; }
+@media(max-width:520px){
+ .retryDemo li:not(.restored):has(code) { display:grid; grid-template-columns:1fr auto; gap:6px; }
+ .retryDemo li:before { top:calc(50% - 5px); }
+}

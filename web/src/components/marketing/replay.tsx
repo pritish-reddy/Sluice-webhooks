@@ -11,21 +11,25 @@ export function Replay() {
   return (
     <div className="retryDemo">
       <div className="retryTop">
-        <ExampleLabel>Manual replay demo</ExampleLabel>
+        <ExampleLabel>Audit trail · Replay</ExampleLabel>
         <button onClick={() => dispatch({ type: "reset" })}>
           <RotateCcw size={16} /> Reset
         </button>
       </div>
       <div className="idStrip">
-        Delivery ID <code>{deliveries[1].id}</code>
+        Original delivery ID <code>{deliveries[1].id}</code>
       </div>
       <ol aria-live="polite" aria-label="Example attempt history">
         <li>
           <span>Attempt 01</span>
-          <code>HTTP 503</code>
+          <code>HTTP 503</code>{" "}
+          <small>{deliveries[1].attempts[0].duration} ms</small>
           <span className="demoOutcome" data-tone="red">
             Failed
           </span>
+        </li>
+        <li className="restored">
+          <p>Receiver restored · {done || sending ? "Owner replay requested" : "Ready for owner replay"}</p>
         </li>
         <motion.li
           className={done ? "resolved" : ""}
@@ -36,14 +40,14 @@ export function Replay() {
           {done ? (
             <>
               <span>Attempt 02</span>
-              <code>HTTP 204</code>
+              <code>HTTP 204</code> <small>{deliveries[1].duration} ms</small>
               <Outcome item={deliveries[1]} />
             </>
           ) : (
             <p>
               {sending
                 ? "Sending the signed request…"
-                : "Receiver restored. Ready for an owner replay."}
+                : "Waiting for your replay. Only /audit will receive it."}
             </p>
           )}
         </motion.li>
@@ -51,8 +55,10 @@ export function Replay() {
       <div className="retryBottom">
         <button
           className="btn primary"
-          onClick={() => dispatch({ type: "replay" })}
-          disabled={sending || done}
+          onClick={() => {
+            if (!sending && !done) dispatch({ type: "replay" });
+          }}
+          aria-disabled={sending || done}
         >
           {sending ? (
             <LoaderCircle className="motion-safe:animate-spin" size={17} />
@@ -67,7 +73,7 @@ export function Replay() {
         </button>
         <small>
           {done
-            ? "Same delivery ID, new attempt."
+            ? "Same ID. No other delivery changed."
             : "Simulation only. No request is sent."}
         </small>
       </div>
