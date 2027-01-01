@@ -1,6 +1,7 @@
 """B2 worker integration tests: SKIP LOCKED claims, no held DB conn, leases, recovery, fencing."""
 
 import asyncio
+from dataclasses import replace
 from datetime import UTC, datetime
 from typing import Any
 
@@ -228,6 +229,267 @@ async def test_presend_policy_revalidation_quarantines_without_http(
             await conn.execute(text("SELECT status, quarantine_reason FROM delivery_jobs"))
         ).one() == ("quarantined", "endpoint_disabled")
         assert await conn.scalar(text("SELECT status FROM deliveries")) == "failed"
+
+
+async def test_claim_due_jobs_finishes_terminal_delivery_states(worker_portal: Portal) -> None:
+    h, m, aid = await setup(worker_portal)
+    for index in range(6):
+        await register(worker_portal, h, aid, index)
+    await worker_portal.client.post(EVENTS, headers=m, json=payload(aid))
+
+    async with worker_portal.db.engine.begin() as conn:
+        await conn.execute(
+            text(
+                "UPDATE deliveries SET status = 'delivered' WHERE id = "
+                "(SELECT delivery_id FROM delivery_jobs ORDER BY id OFFSET 0 LIMIT 1)"
+            )
+        )
+        await conn.execute(
+            text(
+                "UPDATE deliveries SET status = 'delivering' WHERE id = "
+                "(SELECT delivery_id FROM delivery_jobs ORDER BY id OFFSET 1 LIMIT 1)"
+            )
+        )
+        await conn.execute(
+            text(
+                "UPDATE delivery_jobs SET expires_at = now() - interval '1 second' "
+                "WHERE id = (SELECT id FROM delivery_jobs ORDER BY id OFFSET 2 LIMIT 1)"
+            )
+        )
+        await conn.execute(
+            text(
+                "UPDATE delivery_jobs SET expires_at = now() - interval '1 second' "
+                "WHERE id = (SELECT id FROM delivery_jobs ORDER BY id OFFSET 3 LIMIT 1)"
+            )
+        )
+        await conn.execute(
+            text(
+                "UPDATE deliveries SET status = 'failed' WHERE id = "
+                "(SELECT delivery_id FROM delivery_jobs ORDER BY id OFFSET 3 LIMIT 1)"
+            )
+        )
+        await conn.execute(
+            text(
+                "UPDATE delivery_jobs SET attempts_used = attempt_limit "
+                "WHERE id IN (SELECT id FROM delivery_jobs ORDER BY id OFFSET 4 LIMIT 2)"
+            )
+        )
+        await conn.execute(
+            text(
+                "UPDATE deliveries SET status = 'failed' WHERE id = "
+                "(SELECT delivery_id FROM delivery_jobs ORDER BY id OFFSET 5 LIMIT 1)"
+            )
+        )
+
+    claimed = await claim_due_jobs(
+        worker_portal.db,
+        worker_portal.app.state.outbound,
+        worker_id="w-terminal",
+        batch_size=10,
+        lease_seconds=30,
+    )
+    assert claimed == []
+    async with worker_portal.db.engine.connect() as conn:
+        jobs = (
+            await conn.execute(
+                text("SELECT status, quarantine_reason FROM delivery_jobs ORDER BY id")
+            )
+        ).all()
+        deliveries = (
+            (await conn.execute(text("SELECT status FROM deliveries ORDER BY id"))).scalars().all()
+        )
+    assert jobs == [
+        ("succeeded", None),
+        ("quarantined", "delivery_in_flight"),
+        ("quarantined", "max_age_exceeded"),
+        ("quarantined", "max_age_exceeded"),
+        ("quarantined", "retry_budget_exhausted"),
+        ("quarantined", "retry_budget_exhausted"),
+    ]
+    assert deliveries == ["delivered", "delivering", "failed", "failed", "failed", "failed"]
+
+
+async def test_claim_due_jobs_quarantines_unusable_signing_secrets(worker_portal: Portal) -> None:
+    h, m, aid = await setup(worker_portal)
+    for index in range(4):
+        await register(worker_portal, h, aid, index)
+    await worker_portal.client.post(EVENTS, headers=m, json=payload(aid))
+
+    async with worker_portal.db.engine.begin() as conn:
+        await conn.execute(
+            text(
+                "DELETE FROM endpoint_secrets WHERE endpoint_id = "
+                "(SELECT endpoint_id FROM delivery_jobs ORDER BY id OFFSET 0 LIMIT 1)"
+            )
+        )
+        await conn.execute(
+            text(
+                "UPDATE endpoint_secrets SET revoked_at = now() WHERE endpoint_id = "
+                "(SELECT endpoint_id FROM delivery_jobs ORDER BY id OFFSET 1 LIMIT 1)"
+            )
+        )
+        await conn.execute(
+            text(
+                "UPDATE endpoint_secrets SET expires_at = now() - interval '1 second' "
+                "WHERE endpoint_id = "
+                "(SELECT endpoint_id FROM delivery_jobs ORDER BY id OFFSET 2 LIMIT 1)"
+            )
+        )
+        await conn.execute(
+            text(
+                "UPDATE endpoint_secrets SET encrypted_secret = :invalid WHERE endpoint_id = "
+                "(SELECT endpoint_id FROM delivery_jobs ORDER BY id OFFSET 3 LIMIT 1)"
+            ),
+            {"invalid": b"not-a-fernet-token"},
+        )
+
+    claimed = await claim_due_jobs(
+        worker_portal.db,
+        worker_portal.app.state.outbound,
+        worker_id="w-secret",
+        batch_size=10,
+        lease_seconds=30,
+    )
+    assert claimed == []
+    async with worker_portal.db.engine.connect() as conn:
+        reasons = (
+            (await conn.execute(text("SELECT quarantine_reason FROM delivery_jobs ORDER BY id")))
+            .scalars()
+            .all()
+        )
+    assert reasons == [
+        "secret_unavailable",
+        "secret_unavailable",
+        "secret_unavailable",
+        "secret_decrypt_failed",
+    ]
+
+
+async def test_claim_due_jobs_rechecks_application_and_transport_policy(
+    worker_portal: Portal,
+) -> None:
+    h, m, aid = await setup(worker_portal)
+    endpoint = await register(worker_portal, h, aid, 0)
+    out = worker_portal.app.state.outbound
+    settings = out.settings
+    cipher = out.cipher
+    destination = "http://127.0.0.1:19876/changed"
+
+    await worker_portal.client.post(EVENTS, headers=m, json=payload(aid))
+    async with worker_portal.db.engine.begin() as conn:
+        await conn.execute(text("UPDATE applications SET is_active = false"))
+    assert (
+        await claim_due_jobs(
+            worker_portal.db, out, worker_id="w-policy", batch_size=1, lease_seconds=30
+        )
+        == []
+    )
+    async with worker_portal.db.engine.begin() as conn:
+        await conn.execute(text("UPDATE applications SET is_active = true"))
+    out.cipher = None
+    await worker_portal.client.post(EVENTS, headers=m, json=payload(aid))
+    assert (
+        await claim_due_jobs(
+            worker_portal.db, out, worker_id="w-policy", batch_size=1, lease_seconds=30
+        )
+        == []
+    )
+
+    out.cipher = cipher
+    out.settings = settings.model_copy(update={"webhook_destinations": ()})
+    await worker_portal.client.post(EVENTS, headers=m, json=payload(aid))
+    assert (
+        await claim_due_jobs(
+            worker_portal.db, out, worker_id="w-policy", batch_size=1, lease_seconds=30
+        )
+        == []
+    )
+
+    out.settings = settings
+    await worker_portal.client.post(EVENTS, headers=m, json=payload(aid))
+    async with worker_portal.db.engine.begin() as conn:
+        await conn.execute(
+            text("UPDATE endpoints SET url = :url WHERE public_id = :id"),
+            {"url": destination + "/changed", "id": endpoint["id"]},
+        )
+    assert (
+        await claim_due_jobs(
+            worker_portal.db, out, worker_id="w-policy", batch_size=1, lease_seconds=30
+        )
+        == []
+    )
+
+    async with worker_portal.db.engine.connect() as conn:
+        reasons = (
+            (await conn.execute(text("SELECT quarantine_reason FROM delivery_jobs ORDER BY id")))
+            .scalars()
+            .all()
+        )
+    assert reasons == [
+        "application_disabled",
+        "encryption_unavailable",
+        "destination_blocked",
+        "destination_changed",
+    ]
+
+
+async def test_recovery_preserves_non_delivering_delivery_state(worker_portal: Portal) -> None:
+    h, m, aid = await setup(worker_portal)
+    await register(worker_portal, h, aid, 0)
+    await worker_portal.client.post(EVENTS, headers=m, json=payload(aid))
+    assert (
+        len(
+            await claim_due_jobs(
+                worker_portal.db,
+                worker_portal.app.state.outbound,
+                worker_id="w-expired",
+                batch_size=1,
+                lease_seconds=30,
+            )
+        )
+        == 1
+    )
+
+    async with worker_portal.db.engine.begin() as conn:
+        await conn.execute(text("UPDATE deliveries SET status = 'failed'"))
+        await conn.execute(
+            text("UPDATE delivery_jobs SET lease_expires_at = now() - interval '1 second'")
+        )
+
+    assert await recover_expired_leases(worker_portal.db) == 1
+    async with worker_portal.db.engine.connect() as conn:
+        assert await conn.scalar(text("SELECT status FROM deliveries")) == "failed"
+        assert await conn.scalar(text("SELECT status FROM delivery_attempts")) == "unknown"
+
+
+async def test_finalize_job_tolerates_missing_delivery_and_attempt(worker_portal: Portal) -> None:
+    h, m, aid = await setup(worker_portal)
+    await register(worker_portal, h, aid, 0)
+    await worker_portal.client.post(EVENTS, headers=m, json=payload(aid))
+    claimed = (
+        await claim_due_jobs(
+            worker_portal.db,
+            worker_portal.app.state.outbound,
+            worker_id="w-orphan",
+            batch_size=1,
+            lease_seconds=30,
+        )
+    )[0]
+    async with worker_portal.db.engine.begin() as conn:
+        await conn.execute(
+            text("DELETE FROM delivery_attempts WHERE id = :id"), {"id": claimed.attempt_id}
+        )
+
+    assert await finalize_job(
+        worker_portal.db,
+        replace(claimed, delivery_id=claimed.delivery_id + 1),
+        Outcome("delivered", 204),
+        signed_at=datetime.now(UTC),
+        duration_ms=10,
+    )
+    async with worker_portal.db.engine.connect() as conn:
+        assert await conn.scalar(text("SELECT status FROM delivery_jobs")) == "succeeded"
+        assert await conn.scalar(text("SELECT status FROM deliveries")) == "delivering"
 
 
 async def test_legacy_pending_deliveries_ignored_by_worker(

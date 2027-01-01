@@ -2,7 +2,7 @@ import asyncio
 from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 from typing import cast
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, Mock
 from uuid import uuid4
 
 import pytest
@@ -10,7 +10,13 @@ import pytest
 from sluice.core.config import Settings
 from sluice.db.engine import Database
 from sluice.webhooks import worker as worker_module
-from sluice.webhooks.queue import ClaimedJob
+from sluice.webhooks.queue import (
+    ClaimedJob,
+    FinalizeDecision,
+    RedriveError,
+    _default_decision,
+    redrive_job,
+)
 from sluice.webhooks.transport import Outbound, Outcome
 from sluice.webhooks.worker import DeliveryWorker, default_worker_id
 
@@ -57,6 +63,21 @@ def test_default_worker_id_is_bounded_and_unique() -> None:
     assert first != second
     assert len(first.split(":")[0]) <= 48
     assert first.split(":")[1].isdigit()
+
+
+@pytest.mark.parametrize(
+    ("outcome", "reason", "error_code"),
+    [
+        (Outcome("failed", 503), "delivery_failed", "http_503"),
+        (Outcome("unknown", failure="transport_error"), "transport_error", "transport_error"),
+    ],
+)
+def test_default_finalize_decision_preserves_safe_error_details(
+    outcome: Outcome, reason: str, error_code: str
+) -> None:
+    assert _default_decision(outcome) == FinalizeDecision(
+        action="quarantine", reason=reason, error_code=error_code
+    )
 
 
 async def test_run_once_recovers_claims_and_drains(
@@ -130,6 +151,27 @@ async def test_execute_waits_for_previous_signature_timestamp(
     assert worker.failed_count == 1
 
 
+async def test_execute_skips_wait_after_previous_signature_window(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    signed_at = datetime.now(UTC) - timedelta(seconds=5)
+    outbound = SimpleNamespace(
+        slots=asyncio.Semaphore(1),
+        send=AsyncMock(return_value=Outcome("delivered", 204)),
+    )
+    worker = make_worker(outbound)
+    sleep = AsyncMock()
+    monkeypatch.setattr(worker_module.time, "time", lambda: signed_at.timestamp() + 5)
+    monkeypatch.setattr(worker_module.asyncio, "sleep", sleep)
+    monkeypatch.setattr(worker_module, "finalize_job", AsyncMock(return_value=True))
+
+    await worker._sem.acquire()
+    await worker._execute(make_job(previous_signed_at=signed_at))
+
+    sleep.assert_not_awaited()
+    assert worker.processed_count == 1
+
+
 async def test_run_loop_backs_off_and_stops(monkeypatch: pytest.MonkeyPatch) -> None:
     worker = make_worker()
     worker.settings = worker.settings.model_copy(
@@ -154,6 +196,19 @@ async def test_run_loop_backs_off_and_stops(monkeypatch: pytest.MonkeyPatch) -> 
     assert worker._stop_event.is_set()
 
 
+async def test_run_loop_logs_errors_and_stops(monkeypatch: pytest.MonkeyPatch) -> None:
+    worker = make_worker()
+
+    async def fail_once() -> int:
+        worker.request_stop()
+        raise RuntimeError("queue unavailable")
+
+    monkeypatch.setattr(worker, "run_once", fail_once)
+    await worker.run()
+
+    assert worker._stop_event.is_set()
+
+
 async def test_drain_cancels_work_after_timeout() -> None:
     worker = make_worker()
     worker.settings = worker.settings.model_copy(update={"webhook_worker_shutdown_timeout": 0.001})
@@ -163,3 +218,115 @@ async def test_drain_cancels_work_after_timeout() -> None:
     await worker.drain()
 
     assert pending.cancelled()
+
+
+@pytest.mark.parametrize(
+    ("reason", "extra_attempts"),
+    [("", 1), ("x" * 256, 1), ("operator retry", 0), ("operator retry", 11)],
+)
+async def test_redrive_rejects_invalid_input_without_database_access(
+    reason: str, extra_attempts: int
+) -> None:
+    with pytest.raises(RedriveError):
+        await redrive_job(
+            cast(Database, object()),
+            cast(Outbound, object()),
+            workspace_public_id=uuid4(),
+            delivery_public_id=uuid4(),
+            reason=reason,
+            extra_attempts=extra_attempts,
+        )
+
+
+async def test_worker_cli_starts_and_disposes_resources(monkeypatch: pytest.MonkeyPatch) -> None:
+    settings = Settings()
+    database = SimpleNamespace(engine=SimpleNamespace(dispose=AsyncMock()))
+    outbound = object()
+    worker = SimpleNamespace(run=AsyncMock(), request_stop=lambda: None)
+    loop = SimpleNamespace(add_signal_handler=Mock())
+
+    async def to_thread(func: object, *args: object) -> object:
+        return func(*args)  # type: ignore[operator]
+
+    monkeypatch.setattr(worker_module, "configure_structlog", lambda _: None)
+    monkeypatch.setattr(worker_module, "Database", lambda _: database)
+    monkeypatch.setattr(worker_module, "Outbound", lambda _: outbound)
+    monkeypatch.setattr(worker_module, "DeliveryWorker", lambda *_: worker)
+    monkeypatch.setattr(worker_module.asyncio, "to_thread", to_thread)
+    monkeypatch.setattr(worker_module.asyncio, "get_running_loop", lambda: loop)
+
+    await worker_module._run_cli(settings)
+
+    assert worker.run.await_count == 1
+    assert loop.add_signal_handler.call_count == 2
+    assert database.engine.dispose.await_count == 1
+
+
+@pytest.mark.parametrize(("failure", "exit_code"), [(False, 0), (True, 1)])
+async def test_redrive_cli_reports_result_and_disposes_resources(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    failure: bool,
+    exit_code: int,
+) -> None:
+    settings = Settings()
+    database = SimpleNamespace(engine=SimpleNamespace(dispose=AsyncMock()))
+    outbound = object()
+    delivery_id = uuid4()
+    workspace_id = uuid4()
+    redrive = AsyncMock(
+        return_value=delivery_id,
+        side_effect=RedriveError("job_not_quarantined") if failure else None,
+    )
+
+    async def to_thread(func: object, *args: object) -> object:
+        return func(*args)  # type: ignore[operator]
+
+    monkeypatch.setattr(worker_module, "configure_structlog", lambda _: None)
+    monkeypatch.setattr(worker_module, "Database", lambda _: database)
+    monkeypatch.setattr(worker_module, "Outbound", lambda _: outbound)
+    monkeypatch.setattr(worker_module, "redrive_job", redrive)
+    monkeypatch.setattr(worker_module.asyncio, "to_thread", to_thread)
+
+    result = await worker_module._redrive_cli(
+        settings,
+        workspace_id=workspace_id,
+        delivery_id=delivery_id,
+        reason="operator retry",
+        extra_attempts=1,
+    )
+
+    assert result == exit_code
+    assert capsys.readouterr().out.startswith(
+        "Redrive refused:" if failure else "Redriven delivery"
+    )
+    assert database.engine.dispose.await_count == 1
+
+
+def test_worker_main_dispatches_cli_commands(monkeypatch: pytest.MonkeyPatch) -> None:
+    calls: list[object] = []
+
+    def run(coro: object) -> int:
+        calls.append(coro)
+        coro.close()  # type: ignore[attr-defined]
+        return 0
+
+    monkeypatch.setattr(worker_module.asyncio, "run", run)
+    monkeypatch.setattr(worker_module, "Settings", Settings)
+
+    assert worker_module.main(["run"]) == 0
+    assert (
+        worker_module.main(
+            [
+                "redrive",
+                "--workspace-id",
+                str(uuid4()),
+                "--delivery-id",
+                str(uuid4()),
+                "--reason",
+                "operator retry",
+            ]
+        )
+        == 0
+    )
+    assert len(calls) == 2
