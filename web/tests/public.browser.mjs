@@ -1,3 +1,4 @@
+import { checkGuides } from "./guides.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import { observe, shot, sizes } from "./browser-helpers.mjs";
@@ -234,6 +235,7 @@ try {
   await page.waitForTimeout(300);
   assert.ok(frame === (await still()) && frame.length > 10000);
   await page.setViewportSize({ width: 390, height: 844 });
+  await checkGuides(page, base, locations);
   for (const [slug, entries] of Object.entries(figures)) {
     await page.goto(base + (slug ? "/docs/" + slug : "/docs"));
     for (const { path, width, height, alt } of entries) {
