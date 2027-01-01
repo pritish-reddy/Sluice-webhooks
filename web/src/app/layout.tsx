@@ -67,7 +67,7 @@ export default function RootLayout({
                   colorInput: "var(--wash)",
                   colorInputForeground: "var(--text)",
                   colorBorder: "var(--line)",
-                  colorRing: "var(--blue)",
+                  colorRing: "var(--focus)",
                   colorPrimary: "#5048fa",
                   colorDanger: "var(--bad)",
                   colorSuccess: "var(--ok)",
@@ -76,7 +76,11 @@ export default function RootLayout({
                   borderRadius: "0.65rem",
                 },
                 elements: {
-                  cardBox: "shadow-lg border border-[var(--line)]",
+                  cardBox: "accountCard",
+                  headerTitle: "tracking-tight",
+                  formFieldInput: "rounded-lg",
+                  socialButtonsBlockButton:"rounded-lg",
+                  footerActionLink:"font-semibold",
                   formButtonPrimary: "font-semibold",
                 },
               }}

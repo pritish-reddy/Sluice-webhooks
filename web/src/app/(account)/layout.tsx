@@ -1,7 +1,7 @@
 import { ClerkFailed, ClerkLoaded, ClerkLoading } from "@clerk/nextjs";
 import { clerkConfigured } from "@/lib/clerk-config";
-import { Brand } from "@/components/ui/brand";
-import { ThemeToggle } from "@/components/ui/theme";
+import { AccountFrame } from "@/components/ui/account-frame";
+import { LoaderCircle, ShieldAlert } from "lucide-react";
 export const metadata = { robots: { index: false, follow: false } };
 function Notice({
   message,
@@ -11,13 +11,26 @@ function Notice({
   error?: boolean;
 }) {
   return (
-    <main className="authScreen">
-      <Brand />
-      <ThemeToggle className="authTheme" />
-      <p className="panel" role={error ? "alert" : "status"}>
-        {message}
-      </p>
-    </main>
+    <AccountFrame>
+      <section className="accountNotice" role={error ? "alert" : "status"}>
+        {error ? (
+          <ShieldAlert size={30} aria-hidden />
+        ) : (
+          <LoaderCircle
+            size={28}
+            className="motion-safe:animate-spin"
+            aria-hidden
+          />
+        )}
+        <h1>{error ? "Sign-in is unavailable" : "Checking your session…"}</h1>
+        <p>{message}</p>
+        {error && (
+          <a href="" className="btn primary">
+            Try again
+          </a>
+        )}
+      </section>
+    </AccountFrame>
   );
 }
 export default function AccountLayout({
@@ -29,13 +42,13 @@ export default function AccountLayout({
     return (
       <Notice
         error
-        message="Sign-in is unavailable. Configure the existing Clerk application in web/.env.local and restart Next.js."
+        message="Account access is not configured for this site. Contact your operator or continue reading the public guides."
       />
     );
   return (
     <>
       <ClerkLoading>
-        <Notice message="Checking your session…" />
+        <Notice message="Connecting to Clerk to verify your account." />
       </ClerkLoading>
       <ClerkFailed>
         <Notice

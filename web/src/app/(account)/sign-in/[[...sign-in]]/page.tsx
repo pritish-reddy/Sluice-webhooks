@@ -1,13 +1,10 @@
 import { SignIn } from "@clerk/nextjs";
-import { Brand } from "@/components/ui/brand";
-import { ThemeToggle } from "@/components/ui/theme";
+import { AccountFrame } from "@/components/ui/account-frame";
 export const metadata = { title: "Sign in" };
 export default function Page() {
   return (
-    <main className="authScreen">
-      <Brand />
-      <ThemeToggle className="authTheme" />
+    <AccountFrame>
       <SignIn routing="path" path="/sign-in" />
-    </main>
+    </AccountFrame>
   );
 }

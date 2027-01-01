@@ -258,11 +258,6 @@ body {
       radial-gradient(ellipse at 50% 95%, var(--hero-glow), transparent 60%),
       var(--cloud);
   }
-  .authTheme {
-    position: absolute;
-    top: 20px;
-    right: 20px;
-  }
   .codeBlock {
     --focus: #88ddff;
     min-width: 0;
@@ -380,4 +375,37 @@ body {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+.accountFrame {
+  isolation:isolate;
+  padding: clamp(18px,4vw,52px);
+  gap:clamp(32px,6vh,72px);
+  justify-content:space-between;
+}
+.accountFrame header, .accountFrame footer {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  width:100%;
+}
+.accountFrame footer a { display:flex; align-items:center; gap:4px; font:var(--label);color:var(--muted);padding-block:8px; }
+.accountFrame footer a:hover { color:var(--accent); }
+.accountLines { position:absolute; bottom:7%; height:52%; width:100%; z-index:-1; pointer-events:none; }
+.accountBody { display:grid; justify-items:center; width:100%; min-width:0; grid-template-columns:minmax(0,1fr); }
+.accountCard,.accountNotice {
+  border:1px solid var(--line);
+  box-shadow:var(--float);
+  max-width:100%;
+  border-radius:16px;
+  background:var(--paper);
+}
+.accountNotice { width:min(100%,420px); padding:clamp(22px,4vw,40px); }
+.accountNotice > svg { color:var(--accent); }
+.accountNotice h1 { font-weight:630; font-size:clamp(22px,3vw,27px); margin-block:20px 10px; letter-spacing:-.045em; }
+.accountNotice p { color:var(--muted); line-height:1.65; font-size:15px; }
+.accountNotice a { margin-top:24px; }
+@media(max-width:430px) {
+  .accountLines { height:33%; }
+  .accountFrame .brand img { width:98px; }
 }

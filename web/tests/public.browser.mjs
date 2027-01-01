@@ -286,7 +286,15 @@ try {
     await page.locator(".cl-signIn-root").isVisible(),
   );
   assert.match(await page.locator('meta[name="robots"]').first().getAttribute("content"), /noindex/);
-  if (process.env.CI === "true") await page.getByText(/Sign-in is unavailable/).waitFor();
+  if (process.env.CI === "true") {
+    for (const path of ["/sign-in","/sign-up"]) {
+      await page.goto(base+path);
+      await page.getByRole("alert").getByText(/Sign-in is unavailable/).waitFor();
+      assert.equal(await page.locator(".cl-rootBox").count(),0);
+      await page.getByRole("link",{name:"Authentication guide"}).click();
+      await page.waitForURL("**/docs/authentication");
+    }
+  }
   const fallback = await browser.newPage();
   await fallback.addInitScript(() => {
     const get = HTMLCanvasElement.prototype.getContext;
