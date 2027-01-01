@@ -78,9 +78,9 @@
   background-image:
     linear-gradient(var(--grid-line) 1px, transparent 1px),
     linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
-  background-size: 48px 48px;
+  background-size: 32px 32px;
   background-position: center;
-  border-radius: 14px;
+  border-radius: var(--surface-radius);
   border: 1px solid var(--rule);
   padding: clamp(32px, 4vw, 72px);
 }
@@ -108,14 +108,14 @@
   border: 1px solid var(--line);
   box-shadow: var(--float);
   padding: clamp(23px, 2.8vw, 46px);
-  border-radius: 14px;
+  border-radius: var(--surface-radius);
   min-height: 355px;
   display: flex;
   flex-direction: column;
   justify-content: center;
   gap: 0;
 }
-.settingsWindow h4 {
+.settingsWindow h3 {
   font-size: clamp(23px, 1.78vw, 31px);
   letter-spacing: -0.036em;
   font-weight: 590;

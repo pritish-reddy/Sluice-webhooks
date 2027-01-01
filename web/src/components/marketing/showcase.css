@@ -4,39 +4,7 @@
   gap: clamp(14px, 1.5vw, 26px);
   font-size: clamp(14px, 1.1vw, 17px);
 }
-.consoleBackdrop {
-  position: relative;
-  isolation: isolate;
-  display: grid;
-  align-items: center;
-  padding: clamp(24px, 4.1vw, 76px) clamp(20px, 3.1vw, 56px);
-  background:
-    radial-gradient(ellipse at 0 110%, #34b8ff 2%, transparent 69%),
-    radial-gradient(ellipse at 96% -18%, #ad86ff, transparent 57%),
-    linear-gradient(125deg, #436bff, #5035f3 68%);
-  border-radius: 14px;
-  /* Decorative gradients must never create a scrollable ancestor for a focused row. */
-  overflow: clip;
-}
-.consoleBackdrop:before,
-.consoleBackdrop:after {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: -40% -55% 5% 10%;
-  border-radius: 100%;
-  transform: rotate(-33deg);
-  background: repeating-radial-gradient(
-    ellipse at center,
-    transparent 0 8px,
-    #fff2 9px 10px
-  );
-  mask-image: linear-gradient(0deg, #000, transparent 65%);
-}
-.consoleBackdrop:after {
-  inset: 0 24% -60% -69%;
-  transform: rotate(-24deg);
-}
+.consoleBackdrop { display:grid; min-width:0; }
 .browserFrame {
   position: relative;
   border-radius: 12px;
@@ -223,23 +191,24 @@ button.deliveryCols[aria-pressed="true"] {
 .readouts {
   display: grid;
   grid-template-rows: 1fr 1fr;
-  gap: inherit;
+  gap: 0;
+  border:1px solid var(--line);
+  border-radius:12px;
+  overflow:clip;
 }
 .readouts > div {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  background: var(--cloud);
-  padding: clamp(24px, 2.3vw, 42px);
-  border-radius: 12px;
-  border: 1px solid var(--line);
+  background: var(--wash);
+  padding: clamp(20px, 1.7vw, 32px);
 }
 .readouts h3 {
   font-size: clamp(16px, 1.25vw, 20px);
   font-weight: 530;
 }
 .readouts strong {
-  font-size: clamp(54px, 5vw, 82px);
+  font-size: clamp(40px, 4vw, 64px);
   line-height: 1.12;
   margin: 10px 0 6px;
   font-weight: 500;
@@ -283,15 +252,12 @@ button.deliveryCols[aria-pressed="true"] {
 .readouts p {
   color: var(--muted);
   line-height: 1.5;
-  font-size: clamp(16px, 1.24vw, 20px);
-  margin-top: auto;
+  font-size: clamp(15px, 1.1vw, 18px);
+  margin-top: 16px;
 }
 @media (max-width: 1180px) {
   .showcase {
     grid-template-columns: minmax(0, 2.32fr) minmax(0, 1fr);
-  }
-  .consoleBackdrop {
-    padding-inline: 18px;
   }
   .previewRail {
     padding-inline: 7px;
@@ -319,9 +285,6 @@ button.deliveryCols[aria-pressed="true"] {
     grid-template-columns: minmax(0, 1fr);
     font-size: 15px;
   }
-  .consoleBackdrop {
-    padding: 4%;
-  }
   .readouts {
     grid-template-rows: auto;
     grid-template-columns: 1fr 1fr;
@@ -339,9 +302,6 @@ button.deliveryCols[aria-pressed="true"] {
   }
   .previewRail {
     display: none;
-  }
-  .consoleBackdrop {
-    padding: 24px 12px;
   }
   .sampleHeading h3 {
     font-size: 21px;
@@ -457,3 +417,11 @@ button.deliveryCols[aria-pressed="true"] {
     height: 6px;
   }
 }
+
+.readouts > div + div { box-shadow: inset 0 1px var(--line); }
+.attemptLog { margin-top:16px; font: 13px/1.65 var(--mono); color:var(--muted); }
+.attemptLog summary { font:var(--label);color:var(--accent);padding:6px 0; }
+.attemptLog dt { margin-top:8px; }
+.attemptLog dd { color:var(--text);overflow-wrap:anywhere; }
+.attemptLog li { padding-block: 6px; border-top:1px solid var(--line); }
+.receipt .link { font-size:14px; margin-top:10px; }

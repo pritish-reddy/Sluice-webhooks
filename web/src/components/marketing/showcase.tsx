@@ -53,6 +53,7 @@ function Sidebar() {
   );
 }
 function Receipt({ item }: { item: Delivery }) {
+  const { documentId } = useSimulation();
   return (
     <div className="receipt">
       <div className="receiptLine">
@@ -65,6 +66,29 @@ function Receipt({ item }: { item: Delivery }) {
         <span>POST {item.path}</span>
         <span>{item.http ? "HTTP " + item.http : "Timed out"}</span>
       </div>
+      <details className="attemptLog">
+        <summary>Request and attempt history</summary>
+        <ol>
+          {item.attempts.map(({ http, duration }, i) => (
+            <li key={i}>
+              #{i + 1} · {http ? "HTTP " + http : "No response"} · {duration} ms
+            </li>
+          ))}
+        </ol>
+        <dl>
+          <dt>webhook-id</dt>
+          <dd>{item.id}</dd>
+          <dt>Signed request</dt>
+          <dd>POST {item.path} · document.completed</dd>
+          <dt>data.document_id</dt>
+          <dd>{documentId}</dd>
+        </dl>
+      </details>
+      {item.http === 503 && (
+        <a href="#inspect" className="link">
+          Review replay →
+        </a>
+      )}
     </div>
   );
 }

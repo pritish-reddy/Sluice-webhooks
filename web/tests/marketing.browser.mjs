@@ -270,6 +270,8 @@ try {
   await recovery.getByText("Attempt 02").waitFor();
   assert.equal(await select(".readouts strong").first().innerText(), "204");
   assert.equal(await select(".beamEnds .demoOutcome").last().innerText(), "Unknown");
+  await select(".attemptLog summary").click();
+  assert.match(await select(".attemptLog ol").innerText(), /503[\s\S]*204/);
   await button("Reset", recovery).click();
   await page.evaluate(() => {
     localStorage.setItem("sluice:holiday", "true");

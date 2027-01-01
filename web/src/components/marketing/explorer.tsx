@@ -25,7 +25,7 @@ function Keys() {
   return (
     <>
       <div className="sampleHeading">
-        <h4>Publisher keys</h4>
+        <h3>Publisher keys</h3>
         <KeyRound />
       </div>
       <div className="settingRow">
@@ -59,7 +59,7 @@ function Applications() {
   const [current, set] = useState(0);
   return (
     <>
-      <h4>Choose a recipient</h4>
+      <h3>Choose a recipient</h3>
       {["HireStack", "LegalFlow"].map((name, i) => (
         <button
           key={name}
@@ -87,7 +87,7 @@ function Subscriptions() {
   const [active, toggle] = useState(["document.completed", "document.signed"]);
   return (
     <>
-      <h4>Event subscriptions</h4>
+      <h3>Event subscriptions</h3>
       <p>HireStack · /audit</p>
       {["document.completed", "document.signed", "document.voided"].map(
         (name) => (
@@ -118,7 +118,7 @@ function Signatures() {
   const [edited, set] = useState(false);
   return (
     <>
-      <h4>Verify a signed request</h4>
+      <h3>Verify a signed request</h3>
       <p>Receiver · /audit</p>
       <div className="payloadExample">
         <code>
@@ -155,7 +155,9 @@ function Attempts() {
   const d = deliveries[i];
   return (
     <>
-      <h4>Inspect attempt 0{d.attempts.length}</h4>
+      <h3>
+        {d.name} · Attempt 0{d.attempts.length}
+      </h3>
       <label className="inspectChoice">
         Destination
         <select value={i} onChange={(e) => select(Number(e.target.value))}>
@@ -241,9 +243,10 @@ export function Explorer() {
       className="featureExplorer"
     >
       <div>
-        <h2>Decide what goes where.</h2>
+        <h2>From publisher key to receiver.</h2>
         <p className="lead">
-          Keep customers separate, from the publisher key to the last attempt.
+          Explore how Sluice selects a customer, matches subscriptions and signs
+          each delivery.
         </p>
         <Tabs.List
           onKeyDown={(event) => {
@@ -267,7 +270,7 @@ export function Explorer() {
           className="featureList"
         >
           {features.map(({ key, title, icon: Icon, text }) => (
-            <Tabs.Trigger key={key} value={key} aria-label={title}>
+            <Tabs.Trigger key={key} value={key}>
               {key === active && (
                 <motion.span
                   className="activeMark"
@@ -286,7 +289,7 @@ export function Explorer() {
         </Tabs.List>
       </div>
       <div className="featureStage">
-        <ExampleLabel>Interactive example</ExampleLabel>
+        <ExampleLabel>Simulation · No requests sent</ExampleLabel>
         <AnimatePresence initial={false} mode="popLayout">
           <Tabs.Content asChild key={active} value={active} forceMount>
             <motion.div

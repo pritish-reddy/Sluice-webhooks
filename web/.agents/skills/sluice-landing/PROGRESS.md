@@ -2,7 +2,7 @@
 
 Baseline cd16fa4 on feat/frontend-redesign, clean. [Inventory and decisions](references/inventory.md) · [Gates](references/verification.md)
 
-**Next action** — Link the table, attempts, readouts and six features
+**Next action** — Run local examples and match response ID to trace
 
 | ID | State | Work and acceptance | Files | Evidence, commit or limitation |
 |---|---|---|---|---|
@@ -13,8 +13,8 @@ Baseline cd16fa4 on feat/frontend-redesign, clean. [Inventory and decisions](ref
 | M4 Hero | VERIFIED | Compare two compositions and exercise fallback, pause and theme | flow, mark, page | 56ea2be · all gates passed in hero/, 13 unit tests and no build warning |
 | M5 Simulation | VERIFIED | Guard run identity, selection, replay and reset | simulation, tests | 12d4bde + integration · 3 reducer tests, linked timeout, replay, interruption at 390/1440 in demo/ |
 | M6 Routing | VERIFIED | Connect destination buttons with signed branches and acceptance | trace | trace/ + trace2/ · inspected three outcomes, rerouted mobile line around label |
-| M7 Inspection | IN PROGRESS | Link the table, attempts, readouts and six features | showcase, explorer | — |
-| M8 Publisher | PENDING | Run local examples and match response ID to trace | publisher, snippets | — |
+| M7 Inspection | VERIFIED | Link the table, attempts, readouts and six features | showcase, explorer | inspect/ and inspect2/ · expanded attempt log, tab inspection, timeout and mobile receipt |
+| M8 Publisher | IN PROGRESS | Run local examples and match response ID to trace | publisher, snippets | — |
 | M9 Recovery and close | PENDING | Preserve ID and history. Verify FAQ, source and CTA | replay, page, faq | — |
 | M10 Guides | PENDING | Search, deep links, operations and mobile navigation work | app/docs, features/docs | — |
 | M11 Account | PENDING | Keep Clerk routing, unavailable state and noindex | (account), layout | — |
