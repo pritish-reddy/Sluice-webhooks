@@ -2,7 +2,7 @@
 
 Baseline cd16fa4 on feat/frontend-redesign, clean. [Inventory and decisions](references/inventory.md) · [Gates](references/verification.md)
 
-**Next action** — Check production results, then share the synthetic event across views.
+**Next action** — Wire one event and replay across controls.
 
 | ID | State | Work and acceptance | Files | Evidence, commit or limitation |
 |---|---|---|---|---|
@@ -10,8 +10,8 @@ Baseline cd16fa4 on feat/frontend-redesign, clean. [Inventory and decisions](ref
 | M1 Cleanup | VERIFIED | Remove optional scene and packages. Verify saved preference ignored | app, marketing, models, npm | a123d79 · clean/ all checks passed, see build note |
 | M2 Foundation | VERIFIED | Unify surfaces, states, interaction and focus | globals.css, ui | tokens/ · 390 dark CTA focus and 1440 light menu, Escape |
 | M3 Navigation | VERIFIED | Reach every section with pointer and keyboard | nav, site.css | nav/ + nav2/ · 320, 390, 430, 801, 1440. Escape focus and zero bar overflow |
-| M4 Hero | IMPLEMENTED | Compare two compositions and exercise fallback, pause and theme | flow, mark, page | art/ and hero/ · context loss, tilt, dark and mobile inspected. Full suite underway |
-| M5 Simulation | PENDING | Guard run identity, selection, replay and reset | simulation, tests | — |
+| M4 Hero | VERIFIED | Compare two compositions and exercise fallback, pause and theme | flow, mark, page | 56ea2be · all gates passed in hero/, 13 unit tests and no build warning |
+| M5 Simulation | IN PROGRESS | Guard run identity, selection, replay and reset | simulation, tests | Reducer tests passed |
 | M6 Routing | PENDING | Connect destination buttons with signed branches and acceptance | trace | — |
 | M7 Inspection | PENDING | Link the table, attempts, readouts and six features | showcase, explorer | — |
 | M8 Publisher | PENDING | Run local examples and match response ID to trace | publisher, snippets | — |
