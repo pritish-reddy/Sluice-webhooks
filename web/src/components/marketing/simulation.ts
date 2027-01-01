@@ -1,5 +1,6 @@
 const initialId = "301ba785-7134-48e3-a937-9b371bceaa21";
-const original = [
+type Attempt = { http: number | null; duration: number };
+const original: { id: string; attempts: Attempt[] }[] = [
   {
     id: "6d64102c-8dd6-47ab-8295-e70c13a269c3",
     attempts: [{ http: 204, duration: 86 }],

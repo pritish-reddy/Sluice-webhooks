@@ -1,27 +1,18 @@
 "use client";
-import { useEffect, useState } from "react";
+
 import { motion, useReducedMotion } from "motion/react";
 import { RotateCcw, RefreshCw, LoaderCircle } from "lucide-react";
-import { deliveries, ExampleLabel, Outcome } from "./examples";
+import { useSimulation, ExampleLabel, Outcome } from "./examples";
 
 export function Replay() {
-  const [phase, change] = useState<"ready" | "sending" | "complete">("ready");
+  const { pending: sending, dispatch, deliveries } = useSimulation();
+  const done = deliveries[1].attempts.length > 1;
   const reduce = useReducedMotion();
-  const sending = phase === "sending",
-    done = phase === "complete";
-  useEffect(() => {
-    if (!sending) return;
-    const timer = window.setTimeout(
-      () => change("complete"),
-      reduce ? 400 : 1300,
-    );
-    return () => window.clearTimeout(timer);
-  }, [sending, reduce]);
   return (
     <div className="retryDemo">
       <div className="retryTop">
         <ExampleLabel>Manual replay demo</ExampleLabel>
-        <button disabled={phase === "ready"} onClick={() => change("ready")}>
+        <button onClick={() => dispatch({ type: "reset" })}>
           <RotateCcw size={16} /> Reset
         </button>
       </div>
@@ -32,7 +23,9 @@ export function Replay() {
         <li>
           <span>Attempt 01</span>
           <code>HTTP 503</code>
-          <Outcome item={deliveries[1]} />
+          <span className="demoOutcome" data-tone="red">
+            Failed
+          </span>
         </li>
         <motion.li
           className={done ? "resolved" : ""}
@@ -44,7 +37,7 @@ export function Replay() {
             <>
               <span>Attempt 02</span>
               <code>HTTP 204</code>
-              <Outcome item={deliveries[0]} />
+              <Outcome item={deliveries[1]} />
             </>
           ) : (
             <p>
@@ -58,7 +51,7 @@ export function Replay() {
       <div className="retryBottom">
         <button
           className="btn primary"
-          onClick={() => change("sending")}
+          onClick={() => dispatch({ type: "replay" })}
           disabled={sending || done}
         >
           {sending ? (

@@ -1,9 +1,9 @@
 "use client";
 import Image from "next/image";
-import { useRef, useState, useSyncExternalStore } from "react";
+import { useRef, useSyncExternalStore } from "react";
 import { useInView, useReducedMotion } from "motion/react";
 import { Braces, FileKey2, Server } from "lucide-react";
-import { deliveries, ExampleLabel, Outcome } from "./examples";
+import { useSimulation, ExampleLabel, Outcome } from "./examples";
 import "./trace.css";
 
 function subscribe(onChange: () => void) {
@@ -44,7 +44,7 @@ function Wires({ mobile, current }: { mobile: boolean; current: number }) {
   );
 }
 export function Trace() {
-  const [index, set] = useState(0);
+  const { selected: index, select: set, deliveries } = useSimulation();
   const ref = useRef<HTMLDivElement>(null);
   const visible = useInView(ref);
   const foreground = useSyncExternalStore(

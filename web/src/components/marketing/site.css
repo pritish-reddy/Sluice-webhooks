@@ -1019,3 +1019,17 @@
 @media(max-width:800px){
   .heroMark { left:53.17%; width:min(48vw, 76%); max-width: 280px; }
 }
+.demoAction {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin-top: clamp(24px, 4vh, 52px);
+  font-size: clamp(13px, 1vw, 16px);
+  color: var(--muted);
+}
+.demoAction button { display:inline-flex;align-items:center;gap:7px;color: var(--accent); font-weight: 600; min-height: 38px; }
+.demoAction a { padding-block: 6px; }
+.demoAction :is(button,a):hover { text-decoration: underline; text-underline-offset: 4px; }
+@media(max-width:800px) { .demoAction { margin-top: 14px; margin-right: 5%; font-size: 12px; } }

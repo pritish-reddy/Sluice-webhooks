@@ -1,16 +1,15 @@
-import { CircleCheck, CircleX, Timer } from "lucide-react";
+"use client";
+import { createContext, useContext, useEffect, useReducer } from "react";
+import { initial, simulation } from "./simulation";
+import { useReducedMotion } from "motion/react";
+import { CircleCheck, CircleX, Timer, Play } from "lucide-react";
 
-export const eventId = "301ba785-7134-48e3-a937-9b371bceaa21";
-
-export const deliveries = [
+const receivers = [
   {
     name: "People ops",
     path: "/hires",
-    id: "6d64102c-8dd6-47ab-8295-e70c13a269c3",
     scenario: "Success",
     state: "Delivered",
-    http: 204,
-    duration: 86,
     icon: CircleCheck,
     tone: "green",
     result:
@@ -20,11 +19,8 @@ export const deliveries = [
   {
     name: "Audit trail",
     path: "/audit",
-    id: "8ed465b1-c075-42c3-8334-fec0de3642ca",
     scenario: "Failed response",
     state: "Failed",
-    http: 503,
-    duration: 312,
     icon: CircleX,
     tone: "red",
     result:
@@ -34,11 +30,8 @@ export const deliveries = [
   {
     name: "Reporting",
     path: "/reports",
-    id: "ac90b21a-9eef-472e-b8c0-249045c94932",
     scenario: "Timeout",
     state: "Unknown",
-    http: null,
-    duration: 5000,
     icon: Timer,
     tone: "amber",
     result:
@@ -46,7 +39,75 @@ export const deliveries = [
     timing: "Sluice reached the example timeout without a response.",
   },
 ] as const;
-export type Delivery = (typeof deliveries)[number];
+
+function useScenario() {
+  const [state, dispatch] = useReducer(simulation, initial);
+  const { pending, generation } = state;
+  const reduce = useReducedMotion();
+  useEffect(() => {
+    if (!pending) return;
+    const timer = setTimeout(
+      () => dispatch({ type: "complete", generation }),
+      reduce ? 0 : 950,
+    );
+    return () => clearTimeout(timer);
+  }, [pending, generation, reduce]);
+  const deliveries = state.deliveries.map((item, index) => {
+    const latest = item.attempts.at(-1)!;
+    const recovered = item.attempts.length > 1;
+    return {
+      ...receivers[index],
+      ...item,
+      ...latest,
+      ...(recovered
+        ? {
+            state: "Delivered",
+            scenario: "Recovered",
+            icon: CircleCheck,
+            tone: "green",
+            timing: "Duration of the second attempt after recovery.",
+            result:
+              "Audit trail acknowledged the replay. Neither sibling received another request.",
+          }
+        : {}),
+    };
+  });
+  return {
+    ...state,
+    deliveries,
+    dispatch,
+    select: (index: number) => dispatch({ type: "select", index }),
+  };
+}
+type Scenario = ReturnType<typeof useScenario>;
+export type Delivery = Scenario["deliveries"][number];
+const Context = createContext<Scenario | null>(null);
+export function Simulation({ children }: { children: React.ReactNode }) {
+  const value = useScenario();
+  return <Context.Provider value={value}>{children}</Context.Provider>;
+}
+export function useSimulation() {
+  const value = useContext(Context);
+  if (!value) throw new Error("Missing simulation");
+  return value;
+}
+export function DemoAction() {
+  const { eventId, dispatch } = useSimulation();
+  const sent = eventId !== initial.eventId;
+  return (
+    <div className="demoAction">
+      <button type="button" onClick={() => dispatch({ type: "publish" })}>
+        <Play aria-hidden size={14} fill="currentColor" /> Send test event
+      </button>
+      <a href="#trace" aria-live="polite">
+        {sent
+          ? "Simulation · 201 · View trace →"
+          : "Simulation · No requests sent"}
+      </a>
+    </div>
+  );
+}
+
 export function Outcome({ item }: { item: Delivery }) {
   return (
     <span className="demoOutcome" data-tone={item.tone}>

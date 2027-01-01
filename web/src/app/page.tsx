@@ -11,6 +11,7 @@ import { clerkConfigured } from "@/lib/clerk-config";
 import { Brand, repo } from "@/components/ui/brand";
 import { Navigation } from "@/components/marketing/nav";
 import { Trace } from "@/components/marketing/trace";
+import { Simulation, DemoAction } from "@/components/marketing/examples";
 import SluiceFlow from "@/components/marketing/SluiceFlow";
 
 import "@/components/marketing/site.css";
@@ -50,7 +51,7 @@ export default async function Home() {
   );
   return (
     <div className="marketing">
-      <main>
+      <Simulation><main>
         <section className="hero">
           <SluiceFlow className="flow" />
           <Navigation signed={signed} />
@@ -70,6 +71,7 @@ export default async function Home() {
                 Read the docs <ArrowUpRight size={18} />
               </Link>
             </div>
+            <DemoAction />
           </div>
         </section>
 
@@ -173,7 +175,7 @@ export default async function Home() {
             </Link>
           </div>
         </section>
-      </main>
+      </main></Simulation>
       <footer>
         <div className="footerGrid">
           <div>

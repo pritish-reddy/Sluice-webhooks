@@ -250,6 +250,27 @@ try {
     }
     console.log(width, "passed");
   }
+  const auditId = () => select("#inspect .idStrip code").innerText();
+  const original = await auditId();
+  await button("Send test event").click();
+  const firstRun = await auditId();
+  assert.notEqual(firstRun, original);
+  await button("Timeout").click();
+  assert.equal(await select(".readouts strong").first().innerText(), "Timeout");
+  const recovery = select("#inspect");
+  await button("Replay delivery", recovery).click();
+  await button("Reset", recovery).click();
+  assert.equal(await auditId(), original);
+  await button("Replay delivery", recovery).click();
+  await button("Send test event").click();
+  await settle(1100);
+  assert.notEqual(await auditId(), firstRun);
+  assert.equal(await select(".readouts strong").first().innerText(), "503");
+  await button("Replay delivery", recovery).click();
+  await recovery.getByText("Attempt 02").waitFor();
+  assert.equal(await select(".readouts strong").first().innerText(), "204");
+  assert.equal(await select(".beamEnds .demoOutcome").last().innerText(), "Unknown");
+  await button("Reset", recovery).click();
   await page.evaluate(() => {
     localStorage.setItem("sluice:holiday", "true");
     window.scrollTo(0, 0);

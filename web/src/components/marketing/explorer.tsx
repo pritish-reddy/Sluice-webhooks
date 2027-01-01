@@ -16,7 +16,7 @@ import {
   ShieldCheck,
   ShieldAlert,
 } from "lucide-react";
-import { ExampleLabel, deliveries, Outcome } from "./examples";
+import { ExampleLabel, useSimulation, Outcome } from "./examples";
 import { Replay } from "./replay";
 import "./explorer.css";
 
@@ -114,6 +114,7 @@ function Subscriptions() {
   );
 }
 function Signatures() {
+  const { deliveries } = useSimulation();
   const [edited, set] = useState(false);
   return (
     <>
@@ -150,11 +151,11 @@ function Signatures() {
   );
 }
 function Attempts() {
-  const [i, select] = useState(2);
+  const { selected: i, select, deliveries } = useSimulation();
   const d = deliveries[i];
   return (
     <>
-      <h4>Inspect attempt 01</h4>
+      <h4>Inspect attempt 0{d.attempts.length}</h4>
       <label className="inspectChoice">
         Destination
         <select value={i} onChange={(e) => select(Number(e.target.value))}>

@@ -3,11 +3,10 @@ import { useState } from "react";
 import { Code } from "@/components/ui/code";
 import { apiBase } from "@/lib/api";
 import { examples, sample } from "@/lib/snippets";
-import { eventId } from "./examples";
+import { useSimulation } from "./examples";
 import type { Accepted } from "@/lib/resources";
 
-const accepted: Accepted = {
-  id: eventId,
+const accepted: Omit<Accepted, "id"> = {
   application_id: sample.application_id,
   type: sample.type,
   status: "accepted",
@@ -33,6 +32,7 @@ print(response.status_code)`,
 };
 
 export function Publisher() {
+  const { eventId } = useSimulation();
   const [lang, change] = useState<keyof typeof request>("curl");
   const [response, set] = useState(false);
   return (
@@ -76,7 +76,11 @@ export function Publisher() {
       )}
       <Code
         key={response ? "response" : lang}
-        value={response ? JSON.stringify(accepted, null, 2) : request[lang]}
+        value={
+          response
+            ? JSON.stringify({ id: eventId, ...accepted }, null, 2)
+            : request[lang]
+        }
         language={response ? "json" : lang.toLowerCase()}
       >
         <span className="sr-only">{response ? "Example response" : lang}</span>

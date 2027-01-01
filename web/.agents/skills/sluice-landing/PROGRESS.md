@@ -2,7 +2,7 @@
 
 Baseline cd16fa4 on feat/frontend-redesign, clean. [Inventory and decisions](references/inventory.md) · [Gates](references/verification.md)
 
-**Next action** — Wire one event and replay across controls.
+**Next action** — Connect destination buttons with signed branches and acceptance
 
 | ID | State | Work and acceptance | Files | Evidence, commit or limitation |
 |---|---|---|---|---|
@@ -11,8 +11,8 @@ Baseline cd16fa4 on feat/frontend-redesign, clean. [Inventory and decisions](ref
 | M2 Foundation | VERIFIED | Unify surfaces, states, interaction and focus | globals.css, ui | tokens/ · 390 dark CTA focus and 1440 light menu, Escape |
 | M3 Navigation | VERIFIED | Reach every section with pointer and keyboard | nav, site.css | nav/ + nav2/ · 320, 390, 430, 801, 1440. Escape focus and zero bar overflow |
 | M4 Hero | VERIFIED | Compare two compositions and exercise fallback, pause and theme | flow, mark, page | 56ea2be · all gates passed in hero/, 13 unit tests and no build warning |
-| M5 Simulation | IN PROGRESS | Guard run identity, selection, replay and reset | simulation, tests | Reducer tests passed |
-| M6 Routing | PENDING | Connect destination buttons with signed branches and acceptance | trace | — |
+| M5 Simulation | VERIFIED | Guard run identity, selection, replay and reset | simulation, tests | 12d4bde + integration · 3 reducer tests, linked timeout, replay, interruption at 390/1440 in demo/ |
+| M6 Routing | IN PROGRESS | Connect destination buttons with signed branches and acceptance | trace | — |
 | M7 Inspection | PENDING | Link the table, attempts, readouts and six features | showcase, explorer | — |
 | M8 Publisher | PENDING | Run local examples and match response ID to trace | publisher, snippets | — |
 | M9 Recovery and close | PENDING | Preserve ID and history. Verify FAQ, source and CTA | replay, page, faq | — |

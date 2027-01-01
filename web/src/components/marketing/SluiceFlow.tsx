@@ -1,8 +1,15 @@
 "use client";
 import { useEffect, useRef } from "react";
+import { useSimulation } from "./examples";
+import { initial } from "./simulation";
 import { mountFlow } from "./flow.mjs";
 
 export default function SluiceFlow({ className }: { className: string }) {
+  const { eventId } = useSimulation();
+  const pulse = useRef<number | null>(null);
+  useEffect(() => {
+    pulse.current = eventId === initial.eventId ? null : performance.now();
+  }, [eventId]);
   const ref = useRef<HTMLCanvasElement>(null);
   const mark = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
@@ -10,7 +17,7 @@ export default function SluiceFlow({ className }: { className: string }) {
       flow = ref.current!,
       hero = flow.closest("section")!;
     const pointer = { x: 0, y: 0 };
-    const unmount = mountFlow(flow, pointer);
+    const unmount = mountFlow(flow, pointer, pulse);
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
     let renderer: ReturnType<typeof import("./mark").mountMark>;
     let active = false,

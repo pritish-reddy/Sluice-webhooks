@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+
 import {
   Boxes,
   ChevronRight,
@@ -13,9 +13,8 @@ import {
 import { motion, useReducedMotion } from "motion/react";
 import { BrandMark } from "../ui/brand";
 import {
-  deliveries,
+  useSimulation,
   Outcome,
-  eventId,
   ExampleLabel,
   type Delivery,
 } from "./examples";
@@ -57,7 +56,7 @@ function Receipt({ item }: { item: Delivery }) {
   return (
     <div className="receipt">
       <div className="receiptLine">
-        <strong>Attempt 01</strong>
+        <strong>Attempt 0{item.attempts.length}</strong>
         <code title={item.id}>{item.id.slice(0, 8)}…</code>
         <Outcome item={item} />
       </div>
@@ -92,7 +91,9 @@ function Readout({ item }: { item: Delivery }) {
         <p>
           {item.http === 503
             ? "The receiver is unavailable. Check its health before an owner replays this delivery."
-            : item.result}
+            : item.http === null
+              ? "No response arrived. The receiver may still have applied the change."
+              : item.result}
         </p>
       </div>
       <div>
@@ -111,7 +112,7 @@ function Readout({ item }: { item: Delivery }) {
   );
 }
 export function Showcase() {
-  const [current, select] = useState(1);
+  const { deliveries, selected: current, select, eventId } = useSimulation();
   const item = deliveries[current];
   const reduced = useReducedMotion();
   return (

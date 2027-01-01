@@ -18,6 +18,7 @@ export function drawFlow(
   seconds,
   themeMix = 0,
   pointer = { x: 0, y: 0 },
+  pulse = null,
 ) {
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
@@ -77,7 +78,7 @@ export function drawFlow(
     ctx.bezierCurveTo(...e, ...f, ...h);
     ctx.stroke();
     if (n >= count / 2 && n < count / 2 + 3) {
-      const u = (seconds / 6) % 1;
+      const u = pulse ?? (seconds / 6) % 1;
       const q = u < 0.65 ? [a, b, c, d] : [d, e, f, h];
       const r = u < 0.65 ? u / 0.65 : (u - 0.65) / 0.35,
         v = 1 - r;
@@ -101,14 +102,18 @@ export function drawFlow(
       ctx.globalAlpha = alpha * (1 - 0.2 * mix);
       ctx.fillStyle = "#fff";
       ctx.beginPath();
-      ctx.arc(x, y, size, 0, 2 * Math.PI);
+      ctx.arc(x, y, pulse === null ? size : size * 2, 0, 2 * Math.PI);
       ctx.fill();
     }
   }
   ctx.globalAlpha = 1;
 }
 
-export function mountFlow(canvas, pointer = { x: 0, y: 0 }) {
+export function mountFlow(
+  canvas,
+  pointer = { x: 0, y: 0 },
+  pulse = { current: null },
+) {
   const reduce = matchMedia("(prefers-reduced-motion: reduce)");
   let themeMix = document.documentElement.dataset.theme === "dark" ? 1 : 0;
   let themeFrom = themeMix;
@@ -127,7 +132,15 @@ export function mountFlow(canvas, pointer = { x: 0, y: 0 }) {
       themeMix = themeFrom + (themeTarget - themeFrom) * eased;
       if (progress === 1) themeStarted = null;
     }
-    drawFlow(canvas, elapsed / 1000, themeMix, pointer);
+    const age =
+      pulse.current === null ? Infinity : Math.max(0, now - pulse.current);
+    drawFlow(
+      canvas,
+      elapsed / 1000,
+      themeMix,
+      pointer,
+      age < 1200 ? 0.35 + (age / 1200) * 0.65 : null,
+    );
     frame = requestAnimationFrame(tick);
   }
   function sync() {
